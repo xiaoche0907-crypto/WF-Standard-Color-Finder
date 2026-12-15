@@ -54,7 +54,7 @@ FONT_UI = '"Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei"'
 FONT_MONO = '"Cascadia Mono", "Consolas", "Microsoft YaHei UI"'
 
 APP_NAME = 'WF沃芙 标准色查询助手'
-APP_VERSION = 'V3.8.11'
+APP_VERSION = 'V3.8.12'
 APP_ICON = base.asset_path('WF沃芙.ico')
 BRAND_MARK = base.asset_path('brand_mark.png')
 EMPTY_ART = base.asset_path('empty_cards.png')
@@ -1965,12 +1965,18 @@ class MainWindow(QtWidgets.QMainWindow):
                     '这张图片记录本身没有写产品品名；没有套用色单文字。\n'
                     + (rec.get('fname') or ''))
         else:
+            # 没找到标准卡也必须显示色单自己的面料品名，不能显示「品名 —」。
+            name_txt = (getattr(row.req, 'fabric_name', '') or
+                        row.req.code or row.req.brand or '').strip()
             if self.test_only_chk.isChecked():
-                w['sub'].setText('品名 — · 测试表无此色')
-                w['sub'].setToolTip('严格模式不跨表，不套用色单品名')
+                w['sub'].setText(
+                    f'品名 {name_txt or "—"} · 测试表无此色')
+                w['sub'].setToolTip(
+                    f'色单面料品名：{name_txt or "未识别"}\n'
+                    '测试表没有这个色号的标准卡；严格模式不跨表、不套用色单品名。')
             else:
-                code_txt = row.req.code or row.req.brand or '—'
-                kind = '品名' if row.req.code else '底布'
+                code_txt = name_txt or '—'
+                kind = '品名' if name_txt else '底布'
                 w['sub'].setText(f'{kind} {code_txt}')
                 w['sub'].setToolTip(row.req.raw)
         std = std_label_for(row.req) or '—'

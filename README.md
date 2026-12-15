@@ -2,16 +2,17 @@
 
 WF 沃芙 **标准色查询助手**（ColorSync 对色工作台）的源码仓库。
 
-当前版本：**V3.8.11**（2026-12-15）
+当前版本：**V3.8.12**（2026-12-15）
 
 - GitHub 仓库：<https://github.com/xiaoche0907-crypto/WF-Standard-Color-Finder>
-- V3.8.11 发布与安装包下载：<https://github.com/xiaoche0907-crypto/WF-Standard-Color-Finder/releases/tag/v3.8.11>
+- V3.8.12 发布与安装包下载：<https://github.com/xiaoche0907-crypto/WF-Standard-Color-Finder/releases/tag/v3.8.12>
 
 ## 功能
 
 - 粘贴色单，按「品类 + 厂家 + 面料款号/品名 + 标准色号 + 颜色」匹配钉钉测试表中的标准色卡。
 - 支持多行色单、左右/大身/里布等部位拆分，按色单行首名称导出图片。
 - V3.8.8 增加四道硬守卫：色号结构精确、厂家对得上、面料款号/品名有证据、颜色对得上。
+- V3.8.12 修复结果行不显示品名：即使测试表没有这个色号，也显示色单自己的完整面料品名，例如「品名 2/28S高弹包芯纱 · 测试表无此色」，不再出现「品名 —」。
 - V3.8.11 新增「面料品名」独立字段：品名不再被 (WFxxx)/款号顶掉，确认表分列显示品名、款号、色号；盛氏 SD301-1、瑞利 A73 均显示「彩棉拉架」。
 - V3.8.11 品名相似查找：2/28S 与 2_28S 归一后互认；4 个连续字相同且覆盖一半以上才放行，不同纱支不互认。
 - V3.8.11 继续保留「缺失标准色审查」：查不到的标准色自动落盘，按颜色聚合，六层诊断字段/召回/守卫/测试表缺卡，可导出 CSV。
@@ -58,10 +59,10 @@ python 源码/app_qt_v2.py
 ```powershell
 python -m PyInstaller --noconfirm --clean `
   --distpath .\源码\dist --workpath .\源码\build `
-  .\源码\WF沃芙_标准色查询助手_v3.8.11_onedir.spec
+  .\源码\WF沃芙_标准色查询助手_v3.8.12_onedir.spec
 ```
 
-4. 用 Inno Setup 编译 `安装包/WF沃芙_标准色查询助手_v3.8.11.iss`。
+4. 用 Inno Setup 编译 `安装包/WF沃芙_标准色查询助手_v3.8.12.iss`。
 5. 将安装包作为 GitHub Release 资产上传；共享盘 `update.json` 指向同一版本。
 
 ## 准确度基线（V3.8.8）
@@ -82,10 +83,10 @@ python -m PyInstaller --noconfirm --clean `
 
 发布时放置：
 
-- `WF沃芙_标准色查询助手_安装包_v3.8.11.exe`
+- `WF沃芙_标准色查询助手_安装包_v3.8.12.exe`
 - `update.json`（version / installer / size / sha256 / published_at）
 
-客户端启动后自动检查；顶栏出现「更新到 V3.8.11」，点一次完成下载、校验、静默安装和重启。
+客户端启动后自动检查；顶栏出现「更新到 V3.8.12」，点一次完成下载、校验、静默安装和重启。
 
 ## 说明
 
