@@ -54,7 +54,7 @@ FONT_UI = '"Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei"'
 FONT_MONO = '"Cascadia Mono", "Consolas", "Microsoft YaHei UI"'
 
 APP_NAME = 'WF沃芙 标准色查询助手'
-APP_VERSION = 'V3.8.9'
+APP_VERSION = 'V3.8.10'
 APP_ICON = base.asset_path('WF沃芙.ico')
 BRAND_MARK = base.asset_path('brand_mark.png')
 EMPTY_ART = base.asset_path('empty_cards.png')
@@ -3048,8 +3048,10 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def on_dd_done(self, items):
         core.heal_test_fields(items)
-        self.dd_records = items
         dd.save_index(items)
+        # 索引已经落盘，再在内存里补品名别名；不要把临时字段写进 json。
+        core.prepare_fabric_aliases(items)
+        self.dd_records = items
         self.prog.hide()
         self.prog.setMaximum(100)
         self.load_dd_index()

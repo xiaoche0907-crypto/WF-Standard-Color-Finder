@@ -18,7 +18,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from collections import Counter
 
-from core import is_color_text, extract_color, parse_stem
+from core import is_color_text, extract_color, parse_stem, prepare_fabric_aliases
 
 DOC_NODE = 'EpGBa2Lm8aRje3RyCEeRbNO6WgN7R35y'
 DOC_ID = '6270109539'
@@ -1154,6 +1154,9 @@ def load_index():
             data = json.load(f)
         if data.get('doc') != DOC_NODE:
             return None
+        # 把测试表同品名组里的真实品类（彩棉拉架 / 高弹包芯纱）记到每条记录上，
+        # 供严格查询时认品名；不改单元格，只在内存里补字段。
+        prepare_fabric_aliases(data.get('records') or [])
         return data
     except Exception:
         return None

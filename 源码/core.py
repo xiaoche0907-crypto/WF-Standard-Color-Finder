@@ -471,7 +471,8 @@ def is_test_table_standard(rec, req=None):
         b_norm = product_code_key(brand) or brand
         m_norm = product_code_key(maker) or maker
         if b_norm not in m_norm and m_norm not in b_norm:
-            return False
+            if not _test_record_brand_match(req, rec):
+                return False
     code = str(getattr(req, 'code', '') or '').strip()
     fabric_name = record_fabric_name(rec)
     note_blob = product_code_key(
@@ -666,7 +667,9 @@ def test_table_candidate(rec, req=None):
         b_norm = product_code_key(brand) or brand
         m_norm = product_code_key(maker) or maker
         if b_norm not in m_norm and m_norm not in b_norm:
-            return False
+            # 杰盛毛纱 vs 杰盛纺织 是同一家，不能用全串包含把整组 601 卡判死。
+            if not _test_record_brand_match(req, rec):
+                return False
     # 厂家 + 面料品名 + 色号三项同时命中时，测试表这条记录就是权威：
     # 不能再被颜色中文（如“浅色配白色深色配黑色”）或组合卡判断挡掉。
     if code:
@@ -1056,7 +1059,10 @@ def wf_style_color(fabric):
         if last2 and not _is_spec_token(last2):
             for j in range(len(toks2) - 2, -1, -1):
                 t = toks2[j]
-                if t and not _is_spec_token(t):
+                # 2/28S 高弹包芯纱、230g 彩棉拉架 这类“纱支/克重 + 品类”
+                # 是面料品名，不是要跳过的规格。以前直接跳过它们，品名就只剩
+                # E601 / WF006，色号反而被顶成品名。
+                if t and (not _is_spec_token(t) or _is_fabric_type_word(t)):
                     return t[:40], last2
     return '', ''
 
@@ -1127,6 +1133,10 @@ def _apply_wf_fields(req, fabric):
     if code and re.search(r'[\u4e00-\u9fff]', code):
         for m in re.finditer(r'(?<![A-Za-z0-9])([A-Za-z]{2,}\d{2,}[A-Za-z0-9]*)', fabric or ''):
             cand = m.group(1)
+            # (WFxxx) 是内部色组编号，不是面料品名。以前这里把 WF111/WF006
+            # 抽成 code，确认表“品名”就显示成 WF111，测试表按品名永远对不上。
+            if re.fullmatch(r'(?:WF|wf)\d{1,6}', cand):
+                continue
             if norm_code(cand) != norm_code(req.std_code):
                 req.code = cand
                 break
@@ -1305,6 +1315,179 @@ def heal_test_fields(records):
                 rec['fabric_name'] = fabric
                 changed += 1
     return changed
+
+
+_FABRIC_ALIAS_CACHE = {'id': None, 'aliases': {}}
+
+
+def _fabric_terms(text):
+    """从一条记录里抽“面料品类词”，用来把测试表的品名/款号与色单品名连起来。
+
+    只收 3 个字以上的真实品类（彩棉拉架 / 高弹包芯纱 / 日本棉 / 世博绒），
+    不让「拉架」「棉」这类两个字泛词互相冒充。
+    """
+    text = str(text or '')
+    terms = set()
+    for w in sorted(FABRIC_TYPE_WORDS, key=len, reverse=True):
+        if len(w) >= 3 and w in text:
+            terms.add(w)
+    for h in PRODUCT_HINTS:
+        if len(h) >= 3 and h in text:
+            terms.add(h)
+    return terms
+
+
+def _prune_fabric_terms(terms):
+    """只留最长的品类词：彩棉拉架 保留，棉拉架/拉架 丢掉。
+    否则「棉拉架」会把彩棉拉架色单放到普通棉拉架卡上，精确率会掉。
+    """
+    out = set(terms)
+    for t in list(out):
+        nt = norm_code(t)
+        for o in out:
+            if o == t:
+                continue
+            no = norm_code(o)
+            if len(no) > len(nt) and nt and nt in no:
+                out.discard(t)
+                break
+    return out
+
+
+def alias_test_table_fallback(req, records):
+    """严格查询完全没候选时，用测试表「同品名组」的唯一一张卡兜底。
+
+    只在字段匹配失败（例如 A73 只写 image.png）时启用；要求：
+    色号精确、厂家同根、品名组别名、标准卡、颜色不冲突，且全表唯一。
+    有第二张同码同品类的卡就不猜，避免为提升召回把精确率拉低。
+    """
+    std = (getattr(req, 'std_code', '') or getattr(req, 'seq', '') or '').strip().strip('#')
+    if not std:
+        return None
+    hits = []
+    for rec in records or []:
+        if not str((rec or {}).get('sheet') or '').startswith('测试表'):
+            continue
+        if not is_standard_record(rec) or not test_table_code_exact(rec, std):
+            continue
+        if not _test_record_brand_match(req, rec):
+            continue
+        if not fabric_alias_matches(rec, getattr(req, 'fabric', '') or '',
+                                    getattr(req, 'code', '') or ''):
+            continue
+        if record_is_combo(rec) and not request_is_pattern(req):
+            continue
+        target = str(getattr(req, 'target', '') or getattr(req, 'color', '') or '').strip()
+        rec_colors = [str(rec.get('color') or '').strip()] + [
+            str(c or '').strip() for c in (rec.get('colors') or [])]
+        rec_colors = [c for c in rec_colors if c]
+        if target and rec_colors:
+            if max(color_similarity(target, c) for c in rec_colors) < 75 \
+                    and not test_color_equivalent(target, rec_colors):
+                continue
+        hits.append(rec)
+    return hits[0] if len(hits) == 1 else None
+
+
+def prepare_fabric_aliases(records):
+    """把测试表同一「面料品名」组里的真实品类写成别名，供匹配时记牢。
+
+    例：C-41428 组里有「瑞利彩棉拉架 / 瑞利180g彩棉拉架」，
+    即使 A73 这条本身只写 image.png，也能认出它是彩棉拉架；
+    LS063 组里有「天壹毛纱-2/28S高弹包芯纱」，就能认出高弹包芯纱。
+    这不是放宽颜色匹配，只是把测试表已有的品名/厂家字段补成可用的产品证据。
+    """
+    records = records or []
+    heal_test_fields(records)
+    by_name = {}
+    by_maker_name = {}
+    for rec in records:
+        if not str((rec or {}).get('sheet') or '').startswith('测试表'):
+            continue
+        fn = record_fabric_name(rec)
+        if not fn:
+            continue
+        maker = record_maker(rec)
+        text = ' '.join(str(rec.get(k) or '') for k in
+                        ('fabric', 'text', 'fname', 'fabric_name', 'code', 'std_code'))
+        terms = _fabric_terms(text)
+        if fn.upper() not in {t.upper() for t in terms}:
+            terms.add(fn)
+        by_name.setdefault(fn.upper(), set()).update(terms)
+        if maker:
+            by_maker_name.setdefault((maker.upper(), fn.upper()), set()).update(terms)
+    for rec in records:
+        if not str((rec or {}).get('sheet') or '').startswith('测试表'):
+            continue
+        fn = record_fabric_name(rec)
+        if not fn:
+            continue
+        maker = record_maker(rec)
+        aliases = set(by_name.get(fn.upper(), set()))
+        if maker:
+            aliases.update(by_maker_name.get((maker.upper(), fn.upper()), set()))
+        aliases.update(_fabric_terms(' '.join(str(rec.get(k) or '') for k in
+                                              ('fabric', 'text', 'fname'))))
+        aliases = _prune_fabric_terms(aliases)
+        rec['fabric_aliases'] = sorted(a for a in aliases if len(str(a)) >= 3)
+    _FABRIC_ALIAS_CACHE['id'] = id(records)
+    _FABRIC_ALIAS_CACHE['aliases'] = {
+        id(rec): list(rec.get('fabric_aliases') or []) for rec in records
+    }
+    return records
+
+
+def record_fabric_aliases(rec):
+    rec = rec or {}
+    aliases = rec.get('fabric_aliases')
+    if aliases:
+        return list(aliases)
+    # 没经过 prepare_fabric_aliases 的单条记录，至少用自己的文件名/品名兜底。
+    text = ' '.join(str(rec.get(k) or '') for k in
+                    ('fabric', 'text', 'fname', 'fabric_name'))
+    out = _fabric_terms(text)
+    fn = record_fabric_name(rec)
+    if fn:
+        out.add(fn)
+    out = _prune_fabric_terms(out)
+    return sorted(a for a in out if len(str(a)) >= 3)
+
+
+def fabric_alias_matches(rec, fabric_text, req_code=''):
+    """测试表这条记录的品名/同组品类，是否真的出现在色单面料里。
+
+    不能拿「棉拉架」这种短词去匹配「彩棉拉架」：彩棉拉架和普通棉拉架
+    是两种面料，短词会把盛氏 SD301 的色单错误放行到瑞利日本棉卡上。
+    只认色单里最长的品类词，或带数字/字母的真实款号。
+    """
+    text = norm_code(fabric_text)
+    if not text:
+        return False
+    # 只给「面料品名是编码」的测试卡补品类别名（C-41428 / LS063 / SD301）。
+    # 世博绒/日本棉/涤氨网布 这类中文品名本身可以是很多款共用，
+    # 拿它当别名会把同品类不同款全部放行，精确率会从 99% 掉到 92%。
+    fname = record_fabric_name(rec)
+    if not fname or not re.fullmatch(r'[A-Za-z0-9#/._\-]+', fname):
+        return False
+    # 色单面料里真正出现的最长品类词（彩棉拉架 / 高弹包芯纱 / 日本棉）
+    req_terms = [w for w in FABRIC_TYPE_WORDS
+                 if len(w) >= 3 and norm_code(w) and norm_code(w) in text]
+    max_terms = {norm_code(w) for w in req_terms
+                 if not any(norm_code(w) != norm_code(o) and norm_code(w) in norm_code(o)
+                            for o in req_terms)}
+    for alias in record_fabric_aliases(rec):
+        a = norm_code(alias)
+        if len(a) < 3:
+            continue
+        if a in max_terms:
+            return True
+        # 款号/品名编码（SD301 / C-41428）必须和色单款号完全一致，
+        # 不能让 B005 去匹配 6B005，否则同品类不同款会整批放行。
+        if re.search(r'\d', a):
+            rc = norm_code(req_code)
+            if rc and a == rc:
+                return True
+    return False
 
 
 def record_is_combo(rec):
@@ -1831,8 +2014,32 @@ def parse_fabric_color(body):
     return s, extract_color(s), '', ''
 
 
+PRODUCT_NAME_WORDS = tuple(FABRIC_TYPE_WORDS) + (
+    '涤氨网布', '涤安网布', '网布', '牛奶丝', '植绒', '棉纱', '腈棉', '晴棉',
+    '罗马布', '华夫格', '摇粒绒', '抓绒', '法兰绒', '灯芯绒', '斜纹', '平纹',
+    '珠地', '卫衣', '汗布', '双面布', '单面布', '提花', '印花',
+)
+
+
+def extract_fabric_name(fabric):
+    """面料品名必须单独留住，不能被 (WFxxx) 或款号顶掉。
+
+    例：
+      盛氏布行-盛氏彩棉拉架SD301-1(WF002) -> 彩棉拉架
+      瑞利纺织-瑞利230g彩棉拉架-A73号定制白 -> 彩棉拉架
+      杰盛毛纱-2/28S 高弹包芯纱-E601        -> 高弹包芯纱
+      天壹毛纱-2/28S高弹包芯纱-9213          -> 高弹包芯纱
+    只取最长品类词，'包芯纱' 不会盖掉 '高弹包芯纱'。
+    """
+    s = str(fabric or '')
+    hits = [w for w in PRODUCT_NAME_WORDS if w and w in s]
+    if not hits:
+        return ''
+    return max(hits, key=len)
+
+
 class Request:
-    __slots__ = ('color', 'fabric', 'brand', 'vendor', 'code', 'seq', 'std_code', 'auth_std', 'wf_code',
+    __slots__ = ('color', 'fabric', 'fabric_name', 'brand', 'vendor', 'code', 'seq', 'std_code', 'auth_std', 'wf_code',
                  'inner', 'raw', 'part', 'is_print', 'is_stripe', 'stripe_codes', 'is_denim')
 
     def __init__(self, color, fabric, inner, raw, part=''):
@@ -1852,6 +2059,7 @@ class Request:
                     break
         self.color = color
         self.fabric = fabric
+        self.fabric_name = extract_fabric_name(fabric)
         self.inner = inner
         self.raw = raw
         self.part = part
@@ -2268,6 +2476,9 @@ def parse_requests(text):
             for m in re.finditer(r'(?<![A-Za-z0-9])([A-Za-z]{2,}\d{2,}[A-Za-z0-9]*)',
                                  r.fabric or ''):
                 cand = m.group(1)
+                # 同上：(WFxxx) 是内部色组编号，不是面料品名。
+                if re.fullmatch(r'(?:WF|wf)\d{1,6}', cand):
+                    continue
                 if norm_code(cand) != norm_code(r.std_code):
                     r.code = cand
                     break
@@ -2639,9 +2850,16 @@ def test_table_code_exact(rec, code):
     c = norm_code(code).strip().strip('#')
     if not c:
         return False
+    # 测试表把天壹 9213 写成 E9213；E 只是测试表的色卡前缀，
+    # 不能因为多一个 E 就把 9213 判成“测试表没有”，用户会看到整组缺卡。
+    variants = {c}
+    if re.fullmatch(r'E\d{2,5}', c, re.I):
+        variants.add(c[1:])
+    elif c.isdigit() and 3 <= len(c) <= 5:
+        variants.add('E' + c)
     rec = rec or {}
     for key in ('std_code', 'code'):
-        if norm_code(rec.get(key)) == c:
+        if norm_code(rec.get(key)) in variants:
             return True
     # 测试表的印花记录常把 50 写成「50号花」；数字色号仍按同一个标准色处理。
     if c.isdigit():

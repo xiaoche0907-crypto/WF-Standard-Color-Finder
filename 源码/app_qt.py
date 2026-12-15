@@ -67,6 +67,13 @@ def search_dd_test_first(reqs, shared, records, category='', topn=6, dd_topn=5):
             # 不让同一色号的错误产品候选顶上来。
             direct = [r for r in primary
                       if core.test_table_candidate(r, x['req'])]
+            if not direct:
+                # 字段匹配失败但同品名组唯一：A73 只写 image.png 的卡也能取回，
+                # 前提是全表唯一，避免放宽成同品类整批猜测。
+                one = core.alias_test_table_fallback(x['req'], primary)
+                if one:
+                    direct = [one]
+                    x['_alias_hit'] = True
             if direct:
                 direct.sort(key=lambda r: (
                     -core.record_text_color_score(r, x['req']),
@@ -79,8 +86,9 @@ def search_dd_test_first(reqs, shared, records, category='', topn=6, dd_topn=5):
     # 测试表里同码异色、组合条纹卡、或产品款号对不上时，必须回正式分表找正确标准卡。
     missing = [
         x['req'] for x in out
-        if not x['cands']
-        or not core.is_test_table_standard(x['cands'][0][1], x['req'])
+        if not x.get('_alias_hit')
+        and (not x['cands']
+             or not core.is_test_table_standard(x['cands'][0][1], x['req']))
     ]
     if missing and other:
         fallback = core.match_requests(missing, shared, other,
@@ -630,7 +638,8 @@ class SearchThread(QtCore.QThread):
                                       if (core.record_text_color_score(r, x['req']) >= 75
                                           or (core.record_fabric_name(r)
                                               and core.product_code_key(x['req'].code)
-                                              in core.product_code_key(core.record_fabric_name(r))))]
+                                              in core.product_code_key(core.record_fabric_name(r)))
+                                          or core.fabric_alias_matches(r, x['req'].fabric, x['req'].code))]
                         else:
                             direct = [r for r in direct
                                       if (core.record_text_color_score(r, x['req']) >= 75
@@ -640,7 +649,12 @@ class SearchThread(QtCore.QThread):
                                           # 不能因此把字段证据正确的 396 黄色标准卡清空。
                                           or (core.record_fabric_name(r)
                                               and core.product_code_key(x['req'].code)
-                                              in core.product_code_key(core.record_fabric_name(r))))]
+                                              in core.product_code_key(core.record_fabric_name(r)))
+                                          or core.fabric_alias_matches(r, x['req'].fabric, x['req'].code))]
+                        if not direct:
+                            one = core.alias_test_table_fallback(x['req'], dd_recs)
+                            if one:
+                                direct = [one]
                         if direct:
                             direct.sort(key=lambda r: (
                                 -core.record_text_color_score(r, x['req']),
@@ -793,8 +807,12 @@ class FixSearchDialog(QtWidgets.QDialog):
                            card.req.raw or '')
             if mm:
                 code_value = mm.group(0)
-        self.code_edit = self._field(form, 2, 0, '品名', code_value,
-                                     '如 SD2503 / Z30097 / BS-1255')
+        self.code_edit = self._field(form, 2, 0, '款号', code_value,
+                                     '如 SD301 / C-41428 / BS-1255')
+        self.fabric_name_edit = self._field(
+            form, 3, 0, '面料品名',
+            getattr(card.req, 'fabric_name', '') or '',
+            '如 彩棉拉架 / 高弹包芯纱 / 日本棉', colspan=2)
         # 真实色库表只有「品名 / 色号」两列；色号就是标准色，不再设重复输入框。
         # 牛仔色号只能取表里 9 列；表里为空就显示空，不能拿品名/编码顶替
         if getattr(card.req, 'is_denim', False):
@@ -813,11 +831,11 @@ class FixSearchDialog(QtWidgets.QDialog):
             '不要填成 SD2503-167，否则标准色会被重复截断。')
         # 兼容旧逻辑：标准色与色号是同一个字段
         self.std_edit = self.seq_edit
-        self.kw_edit = self._field(form, 3, 0, 'ID / 文件名 / 备注关键词', '',
+        self.kw_edit = self._field(form, 4, 0, 'ID / 文件名 / 备注关键词', '',
                                    '可选：锦高弹ID、SKU、彩棉小卫衣…', colspan=2)
         self.strict_chk = QtWidgets.QCheckBox('严格：所有填写的字段都要命中')
         self.strict_chk.setToolTip('不勾选时只要任一字段命中；找不到时建议取消严格或减少字段')
-        form.addWidget(self.strict_chk, 4, 0, 1, 2)
+        form.addWidget(self.strict_chk, 5, 0, 1, 2)
         lay.addLayout(form)
         hint = QtWidgets.QLabel('找不到时：先清空一个不确定字段，或只留“品名 / 色号 / 关键词”再搜。')
         hint.setObjectName('fixSub')
@@ -920,6 +938,7 @@ class FixSearchDialog(QtWidgets.QDialog):
             if mm:
                 code_value = mm.group(0)
         self.code_edit.setText(code_value)
+        self.fabric_name_edit.setText(getattr(r, 'fabric_name', '') or '')
         if getattr(r, 'is_denim', False):
             std_value = (r.std_display or '').strip()
         else:
@@ -951,6 +970,7 @@ class FixSearchDialog(QtWidgets.QDialog):
             req.brand = brand_text
         req.vendor = r.vendor
         req.code = core.norm_code(self.code_edit.text())
+        req.fabric_name = self.fabric_name_edit.text().strip()
         req.seq = self.seq_edit.text().strip()
         req.std_code = self.std_edit.text().strip() or (r.std_code or '')
         req.is_print = bool(getattr(r, 'is_print', False))
@@ -964,7 +984,8 @@ class FixSearchDialog(QtWidgets.QDialog):
             return
         if not std_only and not any(e.text().strip() for e in (
                 self.color_edit, self.brand_edit, self.code_edit,
-                self.seq_edit, self.std_edit, self.kw_edit)):
+                self.fabric_name_edit, self.seq_edit, self.std_edit,
+                self.kw_edit)):
             self.status.setText('至少填一个字段再搜；不确定的字段可以先清空。')
             return
         category = self.cat_combo.currentData() or ''
@@ -1917,12 +1938,12 @@ class ParseConfirmDialog(QtWidgets.QDialog):
         hint.setWordWrap(True)
         lay.addWidget(hint)
 
-        table = QtWidgets.QTableWidget(len(reqs), 6)
+        table = QtWidgets.QTableWidget(len(reqs), 6 if print_mode else 7)
         table.setObjectName('confirmTable')
         table.setHorizontalHeaderLabels(
             ['行', '部位', '印花 / 面料编号', '标准色 / 花型编号', '颜色', '面料']
             if print_mode else
-            ['行', '部位', '品名', '色号', '颜色', '面料'])
+            ['行', '部位', '面料品名', '款号', '色号', '颜色', '面料'])
         table.verticalHeader().setVisible(False)
         table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
         table.setSelectionMode(QtWidgets.QAbstractItemView.SingleSelection)
@@ -1933,28 +1954,46 @@ class ParseConfirmDialog(QtWidgets.QDialog):
         table.verticalHeader().setDefaultSectionSize(30)
         hh = table.horizontalHeader()
         widths = ((52, 92, 140, 126, 124, 0) if print_mode
-                  else (52, 92, 132, 108, 112, 0))
+                  else (52, 92, 112, 112, 108, 104, 0))
         for i, w in enumerate(widths):
             if w:
                 table.setColumnWidth(i, w)
-        hh.setSectionResizeMode(5, QtWidgets.QHeaderView.Stretch)
+        hh.setSectionResizeMode(5 if print_mode else 6,
+                                QtWidgets.QHeaderView.Stretch)
         table.setFixedHeight(min(430, 34 + len(reqs) * 30))
 
         for i, req in enumerate(reqs):
             table.setItem(i, 0, QtWidgets.QTableWidgetItem(str(i + 1)))
             table.item(i, 0).setFlags(Qt.ItemIsEnabled)
             table.setItem(i, 1, QtWidgets.QTableWidgetItem(req.part or '—'))
-            code_show = (req.code or req.std_code or '—') if print_mode else (req.code or '—')
-            table.setItem(i, 2, QtWidgets.QTableWidgetItem(code_show))
-            seq = req.std_display or '—'
-            table.setItem(i, 3, QtWidgets.QTableWidgetItem(seq))
-            table.setItem(i, 4, QtWidgets.QTableWidgetItem(req.color or '—'))
-            fabric_item = QtWidgets.QTableWidgetItem(req.fabric or '')
-            fabric_item.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
-            table.setItem(i, 5, fabric_item)
+            if print_mode:
+                table.setItem(i, 2, QtWidgets.QTableWidgetItem(
+                    req.code or req.std_code or '—'))
+                table.setItem(i, 3, QtWidgets.QTableWidgetItem(
+                    req.std_display or '—'))
+                table.setItem(i, 4, QtWidgets.QTableWidgetItem(req.color or '—'))
+                fabric_item = QtWidgets.QTableWidgetItem(req.fabric or '')
+                fabric_item.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
+                table.setItem(i, 5, fabric_item)
+                seq = req.std_display or '—'
+                seq_col = 3
+            else:
+                # 面料品名是独立字段：彩棉拉架 / 高弹包芯纱 / 日本棉。
+                # 款号单独一列（SD301 / C-41428），不能让款号或 (WFxxx) 顶成品名。
+                name_show = (getattr(req, 'fabric_name', '') or req.code or '—')
+                table.setItem(i, 2, QtWidgets.QTableWidgetItem(name_show))
+                table.setItem(i, 3, QtWidgets.QTableWidgetItem(req.code or '—'))
+                seq = req.std_display or '—'
+                table.setItem(i, 4, QtWidgets.QTableWidgetItem(seq))
+                table.setItem(i, 5, QtWidgets.QTableWidgetItem(req.color or '—'))
+                fabric_item = QtWidgets.QTableWidgetItem(req.fabric or '')
+                fabric_item.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
+                table.setItem(i, 6, fabric_item)
+                seq_col = 4
             if seq == '—':
-                table.item(i, 3).setForeground(QtGui.QBrush(QtGui.QColor(WARN)))
-                table.item(i, 3).setToolTip(
+                table.item(i, seq_col).setForeground(
+                    QtGui.QBrush(QtGui.QColor(WARN)))
+                table.item(i, seq_col).setToolTip(
                     '这一条没有识别到印花花型编号，确认后只按印花代码/颜色核对。'
                     if print_mode else
                     '这一条没有识别到 (WFxxx) 前的标准色号，确认后仍会按现有字段查索引。')
@@ -2001,8 +2040,15 @@ class ParseConfirmDialog(QtWidgets.QDialog):
                 return '' if text == '—' else text
 
             req.part = cell(1)
-            req.code = core.norm_code(cell(2)) or req.code
-            seq = cell(3)
+            if self.print_mode:
+                req.code = core.norm_code(cell(2)) or req.code
+                seq = cell(3)
+                req.color = cell(4)
+            else:
+                req.fabric_name = cell(2)
+                req.code = core.norm_code(cell(3)) or req.code
+                seq = cell(4)
+                req.color = cell(5)
             req.std_code = seq
             if not self.print_mode:
                 req.seq = seq
@@ -2011,7 +2057,6 @@ class ParseConfirmDialog(QtWidgets.QDialog):
                 sm = re.search(r'([0-9]{1,4})$', seq)
                 if sm:
                     req.seq = sm.group(1)
-            req.color = cell(4)
             out.append(req)
         # 一行只保留一个有效部位；表里已经是一行一条，不再额外拆分。
         self.result_reqs = out
