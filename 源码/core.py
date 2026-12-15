@@ -480,6 +480,7 @@ def is_test_table_standard(rec, req=None):
     if code and (
         (fabric_name and fabric_field_matches(fabric_name, getattr(req, 'fabric', '')))
         or (fabric_name and product_code_key(code) in product_code_key(fabric_name))
+        or (fabric_name and product_name_similar(code, fabric_name))
         or (note_blob and product_code_key(code) in note_blob)
     ):
         return True
@@ -497,7 +498,10 @@ def is_test_table_standard(rec, req=None):
         and (brand in blob or (maker and (maker in brand or brand in maker))))
     code_key = product_code_key(code)
     blob_key = product_code_key(blob)
-    code_hit = bool(code_key and len(code_key) >= 2 and code_key in blob_key)
+    name_hit = bool(code and fabric_name and product_name_similar(code, fabric_name))
+    code_hit = bool(
+        code_key and len(code_key) >= 2
+        and (code_key in blob_key or name_hit))
     if code:
         # 有产品款号时，必须款号真的写在这张图记录里。
         # 这条规则挡住了 SD3118-25 拿 SD2503 的黄色测试卡顶白色标准卡。
@@ -678,6 +682,8 @@ def test_table_candidate(rec, req=None):
         if fabric_name and fabric_field_matches(fabric_name, getattr(req, 'fabric', '')):
             return True
         if fabric_name and product_code_key(code) in product_code_key(fabric_name):
+            return True
+        if fabric_name and product_name_similar(code, fabric_name):
             return True
         if note_blob and product_code_key(code) in note_blob:
             return True
@@ -1195,6 +1201,54 @@ def product_code_key(v):
     s = str(v or '').upper()
     s = re.sub(r'[\s\-_/\\（）()#，,。.]+', '', s)
     return s.replace('支', '')
+
+
+def _product_spec(v):
+    """取品名里的纱支/规格前缀：2/28S、2_28S 视为同一个 2/28S。"""
+    s = str(v or '').upper().replace('＿', '_')
+    m = re.search(r'(\d{1,3}(?:[./\-]\d{1,3})?(?:[S]|支|D)?)', s)
+    if not m:
+        return ''
+    return m.group(1).replace('_', '/').replace('-', '/')
+
+
+def _lcs_len(a, b):
+    if not a or not b:
+        return 0
+    prev = [0] * (len(b) + 1)
+    best = 0
+    for ca in a:
+        cur = [0] * (len(b) + 1)
+        for j, cb in enumerate(b, 1):
+            if ca == cb:
+                cur[j] = prev[j - 1] + 1
+                if cur[j] > best:
+                    best = cur[j]
+        prev = cur
+    return best
+
+
+def product_name_similar(a, b):
+    """品名允许 2/28S 与 2_28S 这类写法差异，也允许 4-5 个字相同的近似。
+
+    只在两边都是中文品名时启用模糊；纯款号仍走精确/包含。
+    两边都带纱支时，2/28S 与 2/32S 不能因为“高弹包芯纱”相同就互认。
+    """
+    ka, kb = product_code_key(a), product_code_key(b)
+    if not ka or not kb:
+        return False
+    if ka == kb:
+        return True
+    if min(len(ka), len(kb)) >= 4 and (ka in kb or kb in ka):
+        return True
+    if not (re.search(r'[\u4e00-\u9fff]', ka) and
+            re.search(r'[\u4e00-\u9fff]', kb)):
+        return False
+    sa, sb = _product_spec(a), _product_spec(b)
+    if sa and sb and sa != sb:
+        return False
+    common = _lcs_len(ka, kb)
+    return common >= 4 and common / min(len(ka), len(kb)) >= 0.5
 
 
 # 测试表颜色口径：测试表没有独立“颜色”列，颜色多是从图片文件名推出来的。
@@ -2024,18 +2078,54 @@ PRODUCT_NAME_WORDS = tuple(FABRIC_TYPE_WORDS) + (
 def extract_fabric_name(fabric):
     """面料品名必须单独留住，不能被 (WFxxx) 或款号顶掉。
 
-    例：
+    品名是一个完整字段，不能把纱支/克重和品类拆开：
       盛氏布行-盛氏彩棉拉架SD301-1(WF002) -> 彩棉拉架
       瑞利纺织-瑞利230g彩棉拉架-A73号定制白 -> 彩棉拉架
-      杰盛毛纱-2/28S 高弹包芯纱-E601        -> 高弹包芯纱
-      天壹毛纱-2/28S高弹包芯纱-9213          -> 高弹包芯纱
-    只取最长品类词，'包芯纱' 不会盖掉 '高弹包芯纱'。
+      杰盛毛纱-2/28S 高弹包芯纱-E601        -> 2/28S高弹包芯纱
+      天壹毛纱-2/28S高弹包芯纱-9213          -> 2/28S高弹包芯纱
+      40d涤安网布植绒HY246-82               -> 40D涤安网布植绒
+
+    “2/28S”是品名的一部分，不拆成款号；230g/克重则不算品名。
     """
     s = str(fabric or '')
-    hits = [w for w in PRODUCT_NAME_WORDS if w and w in s]
-    if not hits:
+    s = re.sub(r'\(\s*WF\d{1,6}\s*\)', '', s, flags=re.I)
+    segments = re.split(r'[-–—|]+', s)
+    candidates = []
+    for order, seg in enumerate(segments):
+        seg = seg.strip()
+        if not seg:
+            continue
+        hits = [(seg.find(w), w) for w in PRODUCT_NAME_WORDS if w and w in seg]
+        if not hits:
+            continue
+        start = min(h[0] for h in hits)
+        end = max(h[0] + len(h[1]) for h in hits)
+        prefix = seg[:start]
+        core_name = seg[start:end]
+        # 品类词前面紧跟的纱支/规格：2/28S、40D、32支、1*1。
+        m = re.search(
+            r'((?:\d{1,3}(?:\.\d+)?)(?:[./\-_]\d{1,3})?(?:[sS]|支|D|d)?)\s*$',
+            prefix)
+        spec = m.group(1).replace('_', '/') if m else ''
+        weight = bool(re.match(r'^\d{1,3}(?:\.\d+)?\s*(?:g|G|克|gsm|GSM)$',
+                               spec))
+        if spec and not weight:
+            name = spec + core_name
+        elif re.match(r'^\d', seg) and not weight:
+            # 1*1索罗娜螺纹 / 40D涤安网布植绒：从数字规格开始整段保留。
+            name = seg[:end]
+        else:
+            name = core_name
+        # 去掉紧跟品名后面的款号 HY246 / SD301 / C-41428。
+        name = re.sub(r'([A-Za-z]{1,5}\d{2,}[A-Za-z0-9]*)$', '', name)
+        name = name.replace(' ', '').strip('_-')
+        if name:
+            # “杰盛毛纱”里的毛纱只是厂家后缀，不能盖掉后面的
+            # “2/28S高弹包芯纱”；同名长度时优先更靠后的完整品名。
+            candidates.append((len(name), order, name))
+    if not candidates:
         return ''
-    return max(hits, key=len)
+    return max(candidates)[2]
 
 
 class Request:
@@ -2965,16 +3055,19 @@ def _test_record_product_evidence(req, rec):
     会互相冒充；这里要求款号/品名真的对上，或备注里出现色单款号。
     面料品名是 WF002/C-41428 这类内部色组编号时，允许用备注里的款号 99308 兜底。
     """
-    product = norm_code(record_fabric_name(rec))
-    req_code = norm_code(getattr(req, 'code', '') or '')
-    raw = norm_code(' '.join(str(rec.get(k) or '') for k in
-                             ('text', 'fname', 'fabric', 'pic_color', 'fabric_note')))
+    product = product_code_key(record_fabric_name(rec))
+    req_code = product_code_key(getattr(req, 'code', '') or '')
+    raw = product_code_key(' '.join(str(rec.get(k) or '') for k in
+                                    ('text', 'fname', 'fabric', 'pic_color',
+                                     'fabric_note')))
     if product:
         if fabric_field_matches(record_fabric_name(rec), getattr(req, 'fabric', '') or ''):
             return True
         if req_code and (req_code in product or product in req_code):
             return True
-        if req_code and req_code in raw and re.fullmatch(r'(?:WF|C-)\d+', product, re.I):
+        if product_name_similar(getattr(req, 'code', ''), record_fabric_name(rec)):
+            return True
+        if req_code and req_code in raw and re.fullmatch(r'(?:WF|C-?)\d+', product, re.I):
             return True
         return False
     return _test_record_brand_match(req, rec)

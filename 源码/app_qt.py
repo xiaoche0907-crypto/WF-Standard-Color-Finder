@@ -1982,7 +1982,9 @@ class ParseConfirmDialog(QtWidgets.QDialog):
                 # 款号单独一列（SD301 / C-41428），不能让款号或 (WFxxx) 顶成品名。
                 name_show = (getattr(req, 'fabric_name', '') or req.code or '—')
                 table.setItem(i, 2, QtWidgets.QTableWidgetItem(name_show))
-                table.setItem(i, 3, QtWidgets.QTableWidgetItem(req.code or '—'))
+                code_show = (req.code if (req.code and not re.search(
+                    r'[\u4e00-\u9fff]', req.code)) else '—')
+                table.setItem(i, 3, QtWidgets.QTableWidgetItem(code_show))
                 seq = req.std_display or '—'
                 table.setItem(i, 4, QtWidgets.QTableWidgetItem(seq))
                 table.setItem(i, 5, QtWidgets.QTableWidgetItem(req.color or '—'))
