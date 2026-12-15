@@ -4,6 +4,9 @@ WF 沃芙 **标准色查询助手**（ColorSync 对色工作台）的源码仓�
 
 当前版本：**V3.8.8**（2026-12-15）
 
+- GitHub 仓库：<https://github.com/xiaoche0907-crypto/WF-Standard-Color-Finder>
+- V3.8.8 发布与安装包下载：<https://github.com/xiaoche0907-crypto/WF-Standard-Color-Finder/releases/tag/v3.8.8>
+
 ## 功能
 
 - 粘贴色单，按「品类 + 厂家 + 面料款号/品名 + 标准色号 + 颜色」匹配钉钉测试表中的标准色卡。
