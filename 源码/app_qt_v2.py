@@ -54,7 +54,7 @@ FONT_UI = '"Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei"'
 FONT_MONO = '"Cascadia Mono", "Consolas", "Microsoft YaHei UI"'
 
 APP_NAME = 'WF沃芙 标准色查询助手'
-APP_VERSION = 'V3.8.12'
+APP_VERSION = 'V3.8.13'
 APP_ICON = base.asset_path('WF沃芙.ico')
 BRAND_MARK = base.asset_path('brand_mark.png')
 EMPTY_ART = base.asset_path('empty_cards.png')
@@ -833,8 +833,8 @@ class MainWindow(QtWidgets.QMainWindow):
             self.setWindowIcon(QtGui.QIcon(APP_ICON))
         scr = QtWidgets.QApplication.primaryScreen()
         avail = scr.availableGeometry() if scr else QtCore.QRect(0, 0, 1500, 940)
-        self.resize(max(1120, min(1500, int(avail.width() * 0.92))),
-                    max(640, min(940, int(avail.height() * 0.92))))
+        self.resize(max(1200, min(avail.width(), int(avail.width() * 0.96))),
+                    max(760, min(avail.height(), int(avail.height() * 0.92))))
         self.setMinimumSize(1120, 640)
         self.records = []
         self.dd_records = []
@@ -858,7 +858,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._tray_tip_shown = False
         self.tray = None
         self._detail_visible = True
-        self._detail_width = 380
+        self._detail_width = 420
         self._detail_pinned = False
         self._dd_built = 0
         self._review_query_id = ''
@@ -887,7 +887,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.body.setStretchFactor(0, 0)
         self.body.setStretchFactor(1, 1)
         self.body.setStretchFactor(2, 0)
-        self.body.setSizes([360, 760, 380])
+        self.body.setSizes([380, 820, 420])
         lay.addWidget(self.body, 1)
 
         lay.addWidget(self._build_footer())
@@ -901,6 +901,12 @@ class MainWindow(QtWidgets.QMainWindow):
             if self.width() > avail.width() or self.height() > avail.height():
                 self.resize(min(self.width(), avail.width()),
                              min(self.height(), avail.height()))
+            # 旧设置里存过很小的窗口，恢复后仍然只有 1350×830；
+            # 用户明确要求面板尽量大，低于 1440×860 就自动放大。
+            if (self.width() < min(1440, avail.width() - 40)
+                    or self.height() < min(860, avail.height() - 40)):
+                self.resize(min(1440, avail.width() - 20),
+                             min(880, avail.height() - 20))
         split = self.settings.value('split')
         if split:
             try:
@@ -2343,11 +2349,11 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _apply_detail(self, on):
         total = sum(self.body.sizes()) or self.body.width()
-        left = 360 if self.width() >= 1280 else 340
+        left = 380 if self.width() >= 1320 else 340
         if on:
-            detail = 320
+            detail = 420 if self.width() >= 1400 else 380
             self.detail_panel.setMinimumWidth(detail)
-            self.detail_panel.setMaximumWidth(460)
+            self.detail_panel.setMaximumWidth(560)
             self.detail_panel.show()
             center = max(460, total - left - detail - 2)
             self.body.setSizes([left, center, detail])

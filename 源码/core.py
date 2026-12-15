@@ -465,7 +465,11 @@ def is_test_table_standard(rec, req=None):
         return False
     # 厂家 + 面料品名 + 色号三项同时命中时，测试表这条记录就是产品侧标准卡。
     # 颜色列写“浅色配白色深色配黑色”这种备注，也不能再降级成同码异色。
-    brand = str(getattr(req, 'brand', '') or '').strip()
+    brand = str(getattr(req, 'brand', '') or '')
+    if brand and is_color_text(brand):
+        # 华楹满江红 / 红蜻蜓 这类厂家名里带颜色字，不能当颜色；
+        # 用完整厂家（含“纺织/布行”）判，避免被 is_color_text 误杀。
+        brand = str(getattr(req, 'vendor', '') or brand)
     maker = record_maker(rec)
     if brand and maker and not is_color_text(brand):
         b_norm = product_code_key(brand) or brand
@@ -490,7 +494,11 @@ def is_test_table_standard(rec, req=None):
     blob = ' '.join(str(v or '') for v in (
         rec.get('fabric'), rec.get('fname'), rec.get('text'),
         record_fabric_name(rec), record_maker(rec)))
-    brand = str(getattr(req, 'brand', '') or '').strip()
+    brand = str(getattr(req, 'brand', '') or '')
+    if brand and is_color_text(brand):
+        # 华楹满江红 / 红蜻蜓 这类厂家名里带颜色字，不能当颜色；
+        # 用完整厂家（含“纺织/布行”）判，避免被 is_color_text 误杀。
+        brand = str(getattr(req, 'vendor', '') or brand)
     maker = record_maker(rec)
     code = str(getattr(req, 'code', '') or '').strip()
     brand_hit = bool(
@@ -498,10 +506,11 @@ def is_test_table_standard(rec, req=None):
         and (brand in blob or (maker and (maker in brand or brand in maker))))
     code_key = product_code_key(code)
     blob_key = product_code_key(blob)
+    alias_hit = record_fabric_alias_match(rec, req, code)
     name_hit = bool(code and fabric_name and product_name_similar(code, fabric_name))
     code_hit = bool(
-        code_key and len(code_key) >= 2
-        and (code_key in blob_key or name_hit))
+        alias_hit or (code_key and len(code_key) >= 2
+        and (code_key in blob_key or name_hit)))
     if code:
         # 有产品款号时，必须款号真的写在这张图记录里。
         # 这条规则挡住了 SD3118-25 拿 SD2503 的黄色测试卡顶白色标准卡。
@@ -664,7 +673,11 @@ def test_table_candidate(rec, req=None):
             return False
     code = str(getattr(req, 'code', '') or '').strip()
     fabric_name = record_fabric_name(rec)
-    brand = str(getattr(req, 'brand', '') or '').strip()
+    brand = str(getattr(req, 'brand', '') or '')
+    if brand and is_color_text(brand):
+        # 华楹满江红 / 红蜻蜓 这类厂家名里带颜色字，不能当颜色；
+        # 用完整厂家（含“纺织/布行”）判，避免被 is_color_text 误杀。
+        brand = str(getattr(req, 'vendor', '') or brand)
     maker = record_maker(rec)
     # 厂家字段必须对得上；测试表里同款号同色号的不同厂家不能互相顶替。
     if brand and maker and not is_color_text(brand):
@@ -685,9 +698,16 @@ def test_table_candidate(rec, req=None):
             return True
         if fabric_name and product_name_similar(code, fabric_name):
             return True
+        if record_fabric_alias_match(rec, req, code):
+            return True
         if note_blob and product_code_key(code) in note_blob:
             return True
         # 测试表有品名字段时，同厂家同色号但面料品名不同的记录一律不算。
+        return False
+    # 10027（牛奶丝双面磨毛）这类色单没有单独款号，只剩「厂家 + 面料品名 + 色号」：
+    # 不能只靠厂家同就放行同厂家的其他面料卡，必须有品名/别名证据。
+    if (not code and re.match(r'^\d{4,5}（', getattr(req, 'fabric_name', ''))
+            and not record_fabric_alias_match(rec, req)):
         return False
     # 纯色色单不能拿组合条纹测试卡。
     if record_is_combo(rec) and not request_is_pattern(req):
@@ -1146,6 +1166,10 @@ def _apply_wf_fields(req, fabric):
             if norm_code(cand) != norm_code(req.std_code):
                 req.code = cand
                 break
+    # 10027（牛奶丝双面磨毛）这类是完整的「面料品名」，
+    # 10027 不是款号；确认表不能凭空多出一列款号。
+    if re.match(r'^\d{4,5}（.+）$', (req.fabric_name or '').strip()):
+        req.code = ''
 
 
 def _strip_std_from_code(req):
@@ -1316,6 +1340,42 @@ def fabric_field_matches(fabric_name, fabric_text):
     text = re.sub(r'[^0-9A-Z\u4e00-\u9fff]+', '', text)
     return bool(len(name) >= 4 and name in text)
 
+
+
+def record_fabric_alias_match(rec, req, code=None):
+    """测试表同一色组的面料别名也要认。
+
+    测试表的「面料品名」常写内部编号（C-41428），但同组记录里会附带
+    真实品类（彩棉拉架）。色号、厂家已经对上时，用这组别名补齐品名证据，
+    避免明明是正确的标准卡却被判成低置信。
+    """
+    req = req or {}
+    names = [record_fabric_name(rec)]
+    names += [str(a or '').strip() for a in (rec.get('fabric_aliases') or [])]
+    names = [n for n in names if n and n.lower() not in ('image.png', 'image.jpg')]
+    if not names:
+        return False
+    probe = (str(getattr(req, 'fabric_name', '') or '').strip()
+             or str(code or getattr(req, 'code', '') or '').strip())
+    fabric_text = str(getattr(req, 'fabric', '') or '')
+    for name in names:
+        if fabric_text and fabric_field_matches(name, fabric_text):
+            return True
+        if probe and product_name_similar(probe, name):
+            return True
+        # 「牛奶丝」这种三字品类词只在色单没有款号时作为品名证据；
+        # 有色号时必须靠色号/完整品名，避免「日本棉」这类三字品类把
+        # 同厂家但不同款的标准卡也放进来。
+        if (not (code or getattr(req, 'code', '')) and probe and len(name) >= 3
+                and any(w in name for w in PRODUCT_NAME_WORDS)
+                and name in probe):
+            return True
+        probe_key = product_code_key(probe)
+        if probe and len(probe_key) >= 4 and (
+                probe_key in product_code_key(name)
+                or product_code_key(name) in probe_key):
+            return True
+    return False
 
 
 MAKER_DISPLAY_ALIASES = {
@@ -2090,6 +2150,21 @@ def extract_fabric_name(fabric):
     s = str(fabric or '')
     s = re.sub(r'\(\s*WF\d{1,6}\s*\)', '', s, flags=re.I)
     segments = re.split(r'[-–—|]+', s)
+    # 色单里本来没有“款号”，10027 是面料品名的一部分：
+    #   华楹满江红纺织-10027-190g牛奶丝双面磨毛-1
+    # 测试表的面料品名就是「10027（牛奶丝双面磨毛）」。
+    # 不能把 10027 拆成款号，也不能把品名截成「190g牛奶丝」。
+    for i in range(len(segments) - 2):
+        num = segments[i].strip()
+        mid = segments[i + 1].strip()
+        if (re.fullmatch(r'\d{4,5}', num)
+                and any(w in mid for w in PRODUCT_NAME_WORDS)):
+            tail = [x.strip() for x in segments[i + 2:] if x.strip()]
+            if any(re.fullmatch(r'\d{1,4}', x) or _looks_color_name(x)
+                   for x in tail):
+                mid = re.sub(
+                    r'^\d{1,3}(?:\.\d+)?\s*(?:g|G|克|gsm|GSM)\s*', '', mid)
+                return f'{num}（{mid}）'
     candidates = []
     for order, seg in enumerate(segments):
         seg = seg.strip()
@@ -2560,6 +2635,10 @@ def parse_requests(text):
         r.code = _clean_seq_text(r.code)
         _apply_authoritative(getattr(r, 'raw', ''), [r])
         _apply_denim_fields(r)
+        # 10027（牛奶丝双面磨毛）是完整面料品名，最后再清一次款号，
+        # 防止 _apply_authoritative 从原始行里把 10027 又提回款号。
+        if re.match(r'^\d{4,5}（.+）$', (r.fabric_name or '').strip()):
+            r.code = ''
         # 兜底：解析阶段把「潮艺HX6002印花」拆成「潮艺6002」时，
         # 以面料里真正带数字的英文品名 HX6002 为准，否则测试表按字段查不到。
         if r.code and re.search(r'[\u4e00-\u9fff]', r.code):
@@ -3066,6 +3145,8 @@ def _test_record_product_evidence(req, rec):
         if req_code and (req_code in product or product in req_code):
             return True
         if product_name_similar(getattr(req, 'code', ''), record_fabric_name(rec)):
+            return True
+        if record_fabric_alias_match(rec, req, req_code):
             return True
         if req_code and req_code in raw and re.fullmatch(r'(?:WF|C-?)\d+', product, re.I):
             return True
@@ -3755,9 +3836,22 @@ def match_requests(reqs, recs, dd_recs=None, topn=6, dd_topn=5):
                 g_code, g_hits = group_meta.get(str(rec.get('sku') or '').strip(), (False, 0))
                 s = score_dd(req, rec, allowed_sheets, sheet_hint=sheet_hint,
                              group_code=g_code, group_hits=g_hits)
-                if s and s >= 50:
+                # 测试表标准卡即使图片打分偏低，也必须进候选：
+                # A73/C-41428 这类测试卡颜色列为空、品名是内部编号，
+                # 打分容易低于阈值，但三项证据（厂家+品名别名+标准色号）已对上。
+                std_ok = bool(
+                    std_req
+                    and str(rec.get('sheet') or '').startswith('测试表')
+                    and record_fabric_name(rec)
+                    and rec.get('fabric_aliases')
+                    and record_fabric_alias_match(rec, req, req.code)
+                    and not str(rec.get('color') or '').strip()
+                    and not (rec.get('colors') or [])
+                    and test_table_code_exact(rec, std_req)
+                    and is_test_table_standard(rec, req))
+                if (s and s >= 50) or std_ok:
                     ensure_product(rec, req, cn)
-                    ds.append((s, rec))
+                    ds.append((max(s or 0, 1), rec))
             ds.sort(key=lambda x: (
                 0 if is_test_table_standard(x[1], req) else 1,
                 0 if (std_req and std_code_in_rec(x[1], std_req, include_text=False)) else 1,

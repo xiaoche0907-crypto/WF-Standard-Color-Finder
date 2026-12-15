@@ -494,8 +494,12 @@ class ReviewPanel(QtWidgets.QDialog):
         super().__init__(parent)
         self.setWindowTitle('缺失标准色审查面板')
         self.setWindowFlags(self.windowFlags() | Qt.WindowMaximizeButtonHint)
-        self.resize(1180, 760)
-        self.setMinimumSize(980, 620)
+        # 审查面板信息密度高，默认铺到屏幕的 94%×90%，最小也给到 1180×700，
+        # 避免高频色组、诊断链路挤成一条窄缝。
+        avail = QtWidgets.QApplication.primaryScreen().availableGeometry()
+        self.resize(min(1520, int(avail.width() * 0.94)),
+                    min(960, int(avail.height() * 0.90)))
+        self.setMinimumSize(min(1180, avail.width() - 20), min(700, avail.height() - 40))
         self.version = version
         self.all_records = list(dd_records or [])
         self.std_recs = [r for r in self.all_records
