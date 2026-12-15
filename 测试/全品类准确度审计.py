@@ -262,7 +262,11 @@ def match_expected(req, records):
         cs = color_score(req_target, [rec.get('color')])
         if req_code and product:
             product_ok = (req_code in product or product in req_code
-                          or (product_name and product_name in req_fabric_name))
+                          or (product_name and product_name in req_fabric_name)
+                          # 测试表品名是 C-41428 / AC039 这类内部编码时，
+                          # 同品名组的真实品类（彩棉拉架 / 膨体晴棉）也要认。
+                          or core.fabric_alias_matches(
+                              rec, req.get('fabric') or '', req.get('code') or ''))
             # 测试表部分记录的面料品名填的是 WF002/C-41428 这类内部色组编号，
             # 真正的款号 99308 只写在备注/图片文件名里；按备注里的款号认这条标准色。
             if not product_ok and req_code in raw_rec and (
@@ -342,6 +346,9 @@ def main():
         rec['sku'] = ''
         rec['fabric'] = rec.get('fabric_name') or rec.get('fabric_note') or ''
         rec['colors'] = [rec['color']] if rec.get('color') else []
+    # 与软件真实加载一致：先补测试表空白厂家/品名，再生成品名别名。
+    core.heal_test_fields(test)
+    core.prepare_fabric_aliases(test)
     by_cat_req = collections.defaultdict(list)
     for i, req in enumerate(reqs):
         by_cat_req[req.get('cat') or ''].append((i, req))
@@ -377,6 +384,7 @@ def main():
     for i, req in enumerate(reqs):
         strict = match_expected(req, test)
         strict_by_index[i] = {r['rid'] for r in strict}
+    wrong_list = []
     for i, req in enumerate(reqs):
         cat = req.get('cat') or '未分类'
         top = top1_by_index.get(i)
@@ -392,6 +400,23 @@ def main():
         else:
             wrong_return += 1
             wrong_by_cat[cat] += 1
+            wrong_list.append({
+                'cat': cat,
+                'color': req.get('color'),
+                'fabric': req.get('fabric'),
+                'brand': effective_brand(req),
+                'code': req.get('code'),
+                'seq': req.get('seq'),
+                'std_code': req.get('std_code'),
+                'raw': req.get('raw'),
+                'top_rid': top.get('rid'),
+                'top_fabric': top.get('fabric_name'),
+                'top_code': top.get('code'),
+                'top_color': top.get('color'),
+                'top_brand': core.record_maker(top),
+            })
+    (DATA / 'wrong_top1.json').write_text(
+        json.dumps(wrong_list, ensure_ascii=False, indent=1), encoding='utf-8')
     precision = round(correct / returned * 100, 2) if returned else 0
     recall = round(correct / len(reqs) * 100, 2) if reqs else 0
     print(f'algorithm: returned={returned} correct={correct} wrong={wrong_return} none={no_result} precision={precision}% recall={recall}% {algorithm_seconds:.1f}s')

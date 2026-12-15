@@ -54,7 +54,7 @@ FONT_UI = '"Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei"'
 FONT_MONO = '"Cascadia Mono", "Consolas", "Microsoft YaHei UI"'
 
 APP_NAME = 'WF沃芙 标准色查询助手'
-APP_VERSION = 'V3.8.13'
+APP_VERSION = 'V3.8.17'
 APP_ICON = base.asset_path('WF沃芙.ico')
 BRAND_MARK = base.asset_path('brand_mark.png')
 EMPTY_ART = base.asset_path('empty_cards.png')
@@ -360,6 +360,9 @@ class ConfidenceBars(QtWidgets.QWidget):
     def paintEvent(self, event):
         p = QtGui.QPainter(self)
         p.setRenderHint(QtGui.QPainter.Antialiasing)
+        if self.level == '无':
+            p.end()
+            return
         color = {'高': QtGui.QColor(SUCCESS),
                  '中': QtGui.QColor(WARN)}.get(self.level, QtGui.QColor(DANGER))
         filled = {'高': 3, '中': 2}.get(self.level, 1)
@@ -1996,7 +1999,8 @@ class MainWindow(QtWidgets.QMainWindow):
             w['thumb'].setText('无图')
             w['thumb'].setStyleSheet(f'background:#FAFAFA;border:none;'
                                      f'color:{FAINT};font-size:9px;')
-            w['bars'].set_level('低')
+            w['bars'].set_level('无')
+            w['bars'].setToolTip('没有匹配到标准色卡，不显示置信度')
             w['lvl'].setText('—')
             w['lvl'].setStyleSheet(f'color:{FAINT};font-size:9px;background:transparent;')
             w['type_cell'].set_kind(
@@ -3750,4 +3754,6 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+
 

@@ -1170,6 +1170,11 @@ def _apply_wf_fields(req, fabric):
     # 10027 不是款号；确认表不能凭空多出一列款号。
     if re.match(r'^\d{4,5}（.+）$', (req.fabric_name or '').strip()):
         req.code = ''
+    # 「230g彩棉拉架」是克重+品名，不是款号；没有字母数字款号时留空。
+    code = (req.code or '').strip()
+    if (code and re.match(r'^\d{1,4}(?:\.\d+)?g[\u4e00-\u9fff]', code, re.I)
+            and not re.search(r'[A-Za-z]{1,8}\d{2,8}', code)):
+        req.code = ''
 
 
 def _strip_std_from_code(req):
@@ -1423,6 +1428,15 @@ def heal_test_fields(records):
         if maker and maker != cur:
             rec['manufacturer'] = maker
             changed += 1
+        fabric_cur = str(rec.get('fabric_name') or '').strip()
+        if re.fullmatch(r'WF\d{1,6}', fabric_cur, flags=re.I):
+            # 旧索引把测试表的「面料品名」单选字段学成了 WF002 这种内部编码。
+            # 从同一行的图片备注还原成真实品名（10027（牛奶丝双面磨毛））。
+            note = str(rec.get('fabric') or rec.get('text') or '')
+            real = extract_fabric_name(note)
+            if real and not re.fullmatch(r'WF\d{1,6}', real, flags=re.I):
+                rec['fabric_name'] = real
+                changed += 1
         if not str(rec.get('fabric_name') or '').strip():
             fabric = record_fabric_name(rec)
             if fabric:
@@ -1642,13 +1656,15 @@ def product_label(rec):
     # 测试表真正的“品名”优先取图片文件名里的产品名（273 是
     # 200G仿棉拉架定制版）；没有写产品名时才回退到「面料品名」字段。
     if str(rec.get('sheet') or '').startswith('测试表'):
+        # 测试表「面料品名」是唯一权威字段：10027（牛奶丝双面磨毛）
+        # 不能被文件名里的 190g 截断，也不能回退成 WF002。
+        fname_code = record_fabric_name(rec)
+        if fname_code and not is_color_text(fname_code):
+            return fname_code[:24]
         img_text = str(rec.get('fabric') or rec.get('text') or '')
         pm = re.search(r'(\d{2,4}\s*[Gg][^_\-\[\]()（）,，。;；]{2,20}(?:定制版|优化版|升级版)?)', img_text)
         if pm:
             return pm.group(1).strip()[:24]
-        fname_code = record_fabric_name(rec)
-        if fname_code and not is_color_text(fname_code):
-            return fname_code[:24]
     text = str(rec.get('fabric') or '').strip()
     if not text or text.lower() in ('image.png', 'image.jpg', 'image.jpeg'):
         # 文件名常只有「款号 · 颜色_随机码.png」，不能把它当产品品名。
@@ -2135,6 +2151,69 @@ PRODUCT_NAME_WORDS = tuple(FABRIC_TYPE_WORDS) + (
 )
 
 
+def _fallback_fabric_name(segments):
+    """没有中文品类词时，把产品编码本身认成品名。
+
+    色单里很多面料只写编码，不带“布/绒/棉”这类词：
+      宏兴布行-HX6002-3          -> HX6002
+      盛氏布行-SD2503-DSC139282   -> SD2503
+      杰盛纺织-V3118不抓毛-27     -> V3118
+      泰森纺织-0996#滑滑棉-93     -> 0996#滑滑棉
+      宏兴布行-锦仿棉4级牢度       -> 锦仿棉4级
+    """
+    company = re.compile(r'(?:纺织|布行|织造|纱业|毛织|植绒|绣品|公司|印染)$')
+    post = re.compile(r'(?:优化版|加厚|定制|不抓毛|抓毛|磨毛|复合|高牢度|订)$')
+    lead = re.compile(r'^(?:加厚|定制|特厚|高牢度)')
+    for idx, seg in enumerate(segments):
+        seg = re.sub(r'^.*:', '', seg.strip())
+        seg = re.sub(r'\(\s*WF\d{1,6}\s*\)', '', seg, flags=re.I)
+        seg = re.sub(r'（[^（）]{0,12}）|\([^()]{0,12}\)', '', seg)
+        seg = seg.strip(' -_#＃')
+        seg = lead.sub('', seg).strip(' -_#＃')
+        bad_color = (is_color_text(seg)
+                     and not re.search(r'[A-Za-z]|\d{4,5}', seg)
+                     and not re.search(r'面料|格|布|绒|棉|纱|呢|麻|丝', seg)
+                     and len(seg) <= 6)
+        if not seg or seg in PART_LABELS or company.search(seg) or bad_color:
+            continue
+        # 连字符品名被 split 拆开：RL-20 / QY-1280A / RL-60。
+        if re.fullmatch(r'[A-Za-z]{1,5}', seg) and idx + 1 < len(segments):
+            nxt = re.sub(r'\(\s*WF\d{1,6}\s*\)', '', segments[idx + 1],
+                         flags=re.I).strip(' -_#＃')
+            if re.match(r'\d{2,}[A-Za-z0-9]*$', nxt):
+                joined = f'{seg}-{nxt}'
+                if len(joined.replace('-', '')) >= 4:
+                    return lead.sub('', post.sub('', joined)).strip(' -_#')[:32]
+        # 纯数字品名：30099 / 21176 / 10007# / 619。
+        if re.fullmatch(r'\d{3,6}[#＃]?', seg) and idx + 1 < len(segments):
+            return seg.strip('#＃')[:32]
+        # 1293撞白牢度：数字品名后面跟工艺词时只取数字。
+        m = re.match(r'^(\d{4,5})[\u4e00-\u9fff]', seg)
+        if m:
+            return m.group(1)
+        # HX6002 / SD2503 / V3118 / RL-60 / KS060698CM
+        m = re.match(r'^([A-Za-z]{1,6}[-]?\d{2,}[A-Za-z0-9\-]*)', seg)
+        if m and len(m.group(1)) >= 4:
+            return lead.sub('', post.sub('', m.group(1))).strip(' -_#')[:32]
+        # 6B002 / WM2A671 / Z31013：字母数字混排的品名编码。
+        m = re.match(r'^([A-Za-z0-9][A-Za-z0-9._\-]{2,})', seg)
+        if (m and len(m.group(1).replace('-', '')) >= 4
+                and re.search(r'[A-Za-z]', m.group(1))
+                and re.search(r'\d', m.group(1))):
+            return lead.sub('', post.sub('', m.group(1))).strip(' -_#')[:32]
+        # 0996#滑滑棉
+        m = re.match(r'^(\d{4,5}[#＃][\u4e00-\u9fff]{2,})', seg)
+        if m:
+            return post.sub('', m.group(1))[:32]
+        # 锦仿棉4级牢度 / 群兴加密弹力缎 / 格子面料
+        if (re.search(r'[\u4e00-\u9fff]', seg)
+                and not re.fullmatch(r'[\u4e00-\u9fff]{0,6}(?:色|蓝|绿|红|棕|灰|黑|白|黄|紫)', seg)):
+            name = lead.sub('', post.sub('', seg)).strip(' -_#')
+            if len(name) >= 2:
+                return name[:32]
+    return ''
+
+
 def extract_fabric_name(fabric):
     """面料品名必须单独留住，不能被 (WFxxx) 或款号顶掉。
 
@@ -2155,12 +2234,16 @@ def extract_fabric_name(fabric):
     # 测试表的面料品名就是「10027（牛奶丝双面磨毛）」。
     # 不能把 10027 拆成款号，也不能把品名截成「190g牛奶丝」。
     for i in range(len(segments) - 2):
-        num = segments[i].strip()
+        raw_num = segments[i].strip()
+        # 测试表图片备注常带 `_大身_厂家-10027-190g...` 前缀，
+        # 10027 会和厂家粘在同一段末尾，不能因此漏掉。
+        num_match = re.search(r'(?<![0-9])(\d{4,5})$', raw_num)
+        num = num_match.group(1) if num_match else raw_num
         mid = segments[i + 1].strip()
         if (re.fullmatch(r'\d{4,5}', num)
                 and any(w in mid for w in PRODUCT_NAME_WORDS)):
             tail = [x.strip() for x in segments[i + 2:] if x.strip()]
-            if any(re.fullmatch(r'\d{1,4}', x) or _looks_color_name(x)
+            if any(re.match(r'^\d{1,4}', x) or _looks_color_name(x)
                    for x in tail):
                 mid = re.sub(
                     r'^\d{1,3}(?:\.\d+)?\s*(?:g|G|克|gsm|GSM)\s*', '', mid)
@@ -2179,7 +2262,8 @@ def extract_fabric_name(fabric):
         core_name = seg[start:end]
         # 品类词前面紧跟的纱支/规格：2/28S、40D、32支、1*1。
         m = re.search(
-            r'((?:\d{1,3}(?:\.\d+)?)(?:[./\-_]\d{1,3})?(?:[sS]|支|D|d)?)\s*$',
+            r'((?<![0-9A-Za-z])\d{1,5}(?:\.\d+)?(?:[./\-_]\d{1,5})?'
+            r'(?:[sS]|支|D|d|G|g)?)\s*$',
             prefix)
         spec = m.group(1).replace('_', '/') if m else ''
         weight = bool(re.match(r'^\d{1,3}(?:\.\d+)?\s*(?:g|G|克|gsm|GSM)$',
@@ -2199,7 +2283,7 @@ def extract_fabric_name(fabric):
             # “2/28S高弹包芯纱”；同名长度时优先更靠后的完整品名。
             candidates.append((len(name), order, name))
     if not candidates:
-        return ''
+        return _fallback_fabric_name(segments)
     return max(candidates)[2]
 
 
@@ -3851,7 +3935,13 @@ def match_requests(reqs, recs, dd_recs=None, topn=6, dd_topn=5):
                     and is_test_table_standard(rec, req))
                 if (s and s >= 50) or std_ok:
                     ensure_product(rec, req, cn)
-                    ds.append((max(s or 0, 1), rec))
+                    # 三项证据都齐全的测试表标准卡（厂家/品名别名/标准色号），
+                    # 图片分再低也不能显示成“低置信”。只抬这类严格卡，
+                    # 不能把所有同码卡一起抬高，否则会放大同色号错图。
+                    base = max(s or 0, 1)
+                    if std_ok and base < 160:
+                        base = 160
+                    ds.append((base, rec))
             ds.sort(key=lambda x: (
                 0 if is_test_table_standard(x[1], req) else 1,
                 0 if (std_req and std_code_in_rec(x[1], std_req, include_text=False)) else 1,

@@ -18,7 +18,8 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from collections import Counter
 
-from core import is_color_text, extract_color, parse_stem, prepare_fabric_aliases
+from core import (is_color_text, extract_color, parse_stem, prepare_fabric_aliases,
+                  extract_fabric_name)
 
 DOC_NODE = 'EpGBa2Lm8aRje3RyCEeRbNO6WgN7R35y'
 DOC_ID = '6270109539'
@@ -364,6 +365,11 @@ def _test_note_maker(note):
 def _test_note_product(note):
     """从测试表图片备注里取产品款号/面料品名，不能把颜色或行号当款号。"""
     head = (note or '')[:64]
+    # 测试表品名是「10027（牛奶丝双面磨毛）」这种数字组，
+    # 不能被后面的 (WF002) 顶成品名。
+    p = extract_fabric_name(head)
+    if re.match(r'^\d{4,5}（', p or ''):
+        return p
     # 测试表面料品名常写成「40d涤氨网布」「100d牛奶丝」这种克重+组织，
     # 不能只抓 HY246 这种款式码，否则字段会学成款式码。
     m = re.search(r'\d{2,4}[dD][\u4e00-\u9fff]{1,8}(?:网布|布|绒|棉|丝|呢|麻)', head)
@@ -563,6 +569,19 @@ def sheet_items(sheet_name, sheet_id, rows):
                     if cand and is_color_text(cand):
                         pic_color = cand
                         break
+        if not pic_color:
+            # 没有括号的测试表备注：取主面料段最后一个「-」后的中文色名。
+            # 例：瑞利-彩棉拉架-D-8-杏色；罗纹：... -> 杏色
+            #     瑞利彩棉拉架D33#西瓜红 -> 西瓜红
+            #     瑞利纺织-100g彩棉拉架-(48)海军蓝.jpg -> 海军蓝
+            main = re.split(r'[；;]', re.sub(
+                r'\.(?:jpg|jpeg|png|webp|bmp)$', '', fabric_note, flags=re.I))[0]
+            main = re.sub(r'[（(][^（）()]{0,24}[）)]', '', main)
+            tail = re.split(r'[-_/\s]+', main)[-1]
+            tail = tail.split('#')[-1].split('＃')[-1]
+            cand = extract_color(tail)
+            if cand and is_color_text(cand):
+                pic_color = cand
         if not cn and pic_color:
             cn = pic_color
             colors = [pic_color]
