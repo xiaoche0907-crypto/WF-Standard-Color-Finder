@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import core
 import dd
 import app_qt as base
+import review
 
 # 单文件版启动时后台线程会立即探测钉钉缩略图；先在主线程完成 PIL 插件导入，
 # 避免后台线程首次 import 触发 Pillow 懒加载在 Python 3.13 / PyInstaller 下崩溃。
@@ -53,7 +54,7 @@ FONT_UI = '"Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei"'
 FONT_MONO = '"Cascadia Mono", "Consolas", "Microsoft YaHei UI"'
 
 APP_NAME = 'WF沃芙 标准色查询助手'
-APP_VERSION = 'V3.8.8'
+APP_VERSION = 'V3.8.9'
 APP_ICON = base.asset_path('WF沃芙.ico')
 BRAND_MARK = base.asset_path('brand_mark.png')
 EMPTY_ART = base.asset_path('empty_cards.png')
@@ -860,6 +861,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self._detail_width = 380
         self._detail_pinned = False
         self._dd_built = 0
+        self._review_query_id = ''
+        self._review_scope = ''
 
         root = QtWidgets.QWidget()
         root.setObjectName('root')
@@ -891,6 +894,7 @@ class MainWindow(QtWidgets.QMainWindow):
         lay.addWidget(self._build_statusbar())
 
         self.load_index()
+        self._refresh_review_badge()
         geo = self.settings.value('geometry')
         if geo:
             self.restoreGeometry(geo)
@@ -992,6 +996,16 @@ class MainWindow(QtWidgets.QMainWindow):
         feedback_btn.setToolTip('提需求、记录满意度或优化建议；当前先存本机，后续同步到钉钉反馈表')
         feedback_btn.clicked.connect(self.open_feedback)
         h.addWidget(feedback_btn, 0, Qt.AlignVCenter)
+
+        self.review_btn = QtWidgets.QPushButton('审查')
+        self.review_btn.setObjectName('topAction')
+        self.review_btn.setCursor(Qt.PointingHandCursor)
+        self.review_btn.setFixedHeight(30)
+        self.review_btn.setIcon(svg_icon('alert'))
+        self.review_btn.setIconSize(QtCore.QSize(15, 15))
+        self.review_btn.setToolTip('查看高频找不到的标准色，诊断是字段问题、召回问题还是测试表缺卡')
+        self.review_btn.clicked.connect(self.open_review_panel)
+        h.addWidget(self.review_btn, 0, Qt.AlignVCenter)
 
         help_btn = QtWidgets.QPushButton('帮助')
         help_btn.setObjectName('topAction')
@@ -2823,6 +2837,8 @@ class MainWindow(QtWidgets.QMainWindow):
                   ('全品 · 先查测试表' if not category else dd.sheet_label(category))))
         self.status.setText(f'正在匹配 {len(reqs)} 条 · 范围 {scope}')
         self.status.setStyleSheet(f'color:{PRIMARY};')
+        self._review_query_id = uuid.uuid4().hex[:12]
+        self._review_scope = scope
         self.prog.setMaximum(0)
         self.prog.show()
         self.table_stack.setCurrentWidget(self.empty_wrap)
@@ -2860,6 +2876,13 @@ class MainWindow(QtWidgets.QMainWindow):
         self.prog.setMaximum(100)
         self.search_btn.setEnabled(True)
         self.search_btn.setText('查找标准色')
+        try:
+            review.record_results(
+                results, self.dd_records, scope=self._review_scope,
+                query_id=self._review_query_id, version=APP_VERSION)
+            self._refresh_review_badge()
+        except Exception:
+            traceback.print_exc()
         self.render(results)
 
     def on_search_fail(self, msg):
@@ -3330,6 +3353,25 @@ class MainWindow(QtWidgets.QMainWindow):
         self._really_quit = True
         self.set_info('安装包已下载，正在退出并静默安装…')
         QtCore.QTimer.singleShot(700, QtWidgets.QApplication.quit)
+
+    def _refresh_review_badge(self):
+        try:
+            n = len(review.ReviewStore().load())
+            self.review_btn.setText(f'审查 {n:,}' if n else '审查')
+            self.review_btn.setToolTip(
+                f'已记录 {n} 条缺失标准色；点击查看高频缺口和诊断'
+                if n else '查看高频找不到的标准色，诊断字段/召回/测试表缺卡')
+        except Exception:
+            self.review_btn.setText('审查')
+
+    def open_review_panel(self):
+        try:
+            dlg = review.ReviewPanel(self, self.dd_records, version=APP_VERSION)
+            dlg.exec()
+        except Exception as exc:
+            base.dlg_error(self, '审查面板打不开',
+                           '缺失日志已保留，但面板初始化失败。', str(exc))
+        self._refresh_review_badge()
 
     def open_feedback(self):
         checked = sum(1 for r in self.rows if r.checked)
