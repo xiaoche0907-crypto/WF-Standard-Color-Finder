@@ -537,8 +537,11 @@ class ReviewPanel(QtWidgets.QDialog):
             QPushButton#rvDanger {{ background:transparent; color:{DANGER}; border:1px solid #F1C9C9;
                                     border-radius:6px; padding:0 12px; min-height:32px; font-size:12px; }}
             QPushButton#rvDanger:hover {{ background:{DANGER_SOFT}; }}
-            QComboBox#rvFilter, QLineEdit#rvSearch {{ background:{PANEL}; border:1px solid {BORDER};
+            QComboBox#rvFilter, QLineEdit#rvSearch {{ background:{PANEL}; color:{TEXT};
+                                                     border:1px solid {BORDER};
                                                      border-radius:6px; padding:4px 8px; min-height:26px; font-size:11px; }}
+            QComboBox#rvFilter QAbstractItemView {{ background:{PANEL}; color:{TEXT};
+                                                     selection-background-color:{SELECTED}; }}
         ''')
 
         root = QtWidgets.QVBoxLayout(self)
