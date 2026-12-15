@@ -1,0 +1,4 @@
+# WF 标准色查询助手 V3.8.8
+# Windows x64 / Python 3.11+
+PySide6==6.12.1
+PyInstaller==6.22.3
