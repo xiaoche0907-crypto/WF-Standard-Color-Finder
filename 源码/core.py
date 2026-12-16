@@ -4451,6 +4451,12 @@ def match_print_requests(reqs, dd_recs=None, topn=8):
         for rec in recs:
             blob = _print_rec_blob(rec)
             if is_chaoyi_print:
+                # 只认测试表里真正标成“潮艺6002”的标准印花卡；
+                # 2-锦高弹里同样带“潮艺HX6002印花”字样的成衣图不能顶标准卡，
+                # 否则 WF120 会拿 EZtrd385 的成衣图冒充，品名还变成 HX6002。
+                rec_name = str(rec.get('fabric_name') or '')
+                if '潮艺6002' not in rec_name:
+                    continue
                 name_blob = ' '.join(str(rec.get(k) or '') for k in
                                      ('fabric_name', 'fabric', 'fname', 'text'))
                 if ('潮艺6002' not in name_blob
