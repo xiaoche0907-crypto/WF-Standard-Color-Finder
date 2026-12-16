@@ -251,8 +251,14 @@ def match_expected(req, records):
         if req.get('cat') and rec['cat'] != req['cat']:
             continue
         rb = norm_name(rec.get('manufacturer'))
+        # HX6002 这类厂内共用色卡会标不同供样厂（宏兴/瑞利/潮艺）；
+        # 面料编码完全一致时，厂家字段不同不能判成“测试表无此色”。
+        product_exact = bool(
+            req_code and
+            core.product_code_key(rec.get('fabric_name') or '') == req_code)
         if req_brand and rb and not (req_brand in rb or rb in req_brand):
-            continue
+            if not product_exact:
+                continue
         product = core.norm_code(rec.get('fabric_name') or '').replace('-', '')
         product_name = norm_name(rec.get('fabric_name') or '')
         req_fabric_name = norm_name(req.get('fabric') or '')

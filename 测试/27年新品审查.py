@@ -153,7 +153,7 @@ def main():
             'query_id': 'audit27_' + uuid.uuid4().hex[:8],
             'created_at': now,
             'date': now[:10],
-            'version': 'V3.8.19',
+            'version': 'V3.8.21',
             'scope': '27年新品',
             'status': 'open',
             'snap': snap,
@@ -196,7 +196,7 @@ def main():
 
     summary = {
         'generated_at': now,
-        'version': 'V3.8.19',
+        'version': 'V3.8.21',
         'scope': '27年新品（款号前缀 AW27）',
         'order_version': order_ver,
         'order_rows': len(rows),
@@ -259,4 +259,5 @@ def main():
 
 if __name__ == '__main__':
     main()
+
 

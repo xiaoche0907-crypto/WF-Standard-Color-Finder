@@ -54,7 +54,7 @@ FONT_UI = '"Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei"'
 FONT_MONO = '"Cascadia Mono", "Consolas", "Microsoft YaHei UI"'
 
 APP_NAME = 'WF沃芙 标准色查询助手'
-APP_VERSION = 'V3.8.20'
+APP_VERSION = 'V3.8.21'
 APP_ICON = base.asset_path('WF沃芙.ico')
 BRAND_MARK = base.asset_path('brand_mark.png')
 EMPTY_ART = base.asset_path('empty_cards.png')
@@ -1195,8 +1195,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.test_only_chk.setCursor(Qt.PointingHandCursor)
         self.test_only_chk.setToolTip(
             '严格模式：只在「测试表 · 全品类」里找。\n'
-            '测试表没有这个颜色时留空，不拿正式分表或共享盘顶替。')
-        self.test_only_chk.setChecked(True)
+            '测试表缺卡时显示“测试表无（未查共享盘）”，不会冒充共享盘结果；\n'
+            '要连共享盘色卡一起查，取消勾选即可。')
+        self.test_only_chk.setChecked(False)
         chk_row.addWidget(self.test_only_chk)
         chk_row.addStretch(1)
         ob.addLayout(chk_row)
@@ -1208,7 +1209,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.shared_chip.setCheckable(True)
         self.shared_chip.setCursor(Qt.PointingHandCursor)
         self.shared_chip.setFixedHeight(26)
-        self.shared_chip.setToolTip('共享盘默认关闭，不扫描也不参与查询；需要旧图兜底时再点开')
+        self.shared_chip.setToolTip('默认开启：测试表优先，测试表缺卡时用共享盘色卡只读兜底')
         self.shared_chip.clicked.connect(self.on_shared_toggle)
         shared_row.addWidget(self.shared_chip)
         self.rebuild_btn = QtWidgets.QPushButton('重建索引')
@@ -1979,10 +1980,11 @@ class MainWindow(QtWidgets.QMainWindow):
                         row.req.code or row.req.brand or '').strip()
             if self.test_only_chk.isChecked():
                 w['sub'].setText(
-                    f'品名 {name_txt or "—"} · 测试表无此色')
+                    f'品名 {name_txt or "—"} · 测试表无（未查共享盘）')
                 w['sub'].setToolTip(
                     f'色单面料品名：{name_txt or "未识别"}\n'
-                    '测试表没有这个色号的标准卡；严格模式不跨表、不套用色单品名。')
+                    '测试表没有这个色号的标准卡；严格模式不跨表、不套用色单品名。\n'
+                    '共享盘可能有这张卡：取消「只查测试表」后再查。')
             else:
                 code_txt = name_txt or '—'
                 kind = '品名' if name_txt else '底布'
@@ -2004,11 +2006,11 @@ class MainWindow(QtWidgets.QMainWindow):
             w['lvl'].setText('—')
             w['lvl'].setStyleSheet(f'color:{FAINT};font-size:9px;background:transparent;')
             w['type_cell'].set_kind(
-                '测试表无此色' if self.test_only_chk.isChecked() else '未找到',
+                '测试表无（未查共享盘）' if self.test_only_chk.isChecked() else '未找到',
                 DANGER, strong=True)
-            w['src'].setText('测试表（严格模式）' if self.test_only_chk.isChecked() else
+            w['src'].setText('测试表（严格·未查共享盘）' if self.test_only_chk.isChecked() else
                              ('钉钉 / 共享盘' if self.use_shared else '钉钉'))
-            w['cnt'].setText('不跨表兜底' if self.test_only_chk.isChecked() else '无可复制图')
+            w['cnt'].setText('严格模式不查共享盘' if self.test_only_chk.isChecked() else '无可复制图')
             return
         pm = self._thumb_pixmap(rec.get('thumb') or rec.get('path'))
         if pm is None:
@@ -2175,10 +2177,10 @@ class MainWindow(QtWidgets.QMainWindow):
             self.d_fname.setText('未匹配到图片')
             self.d_type.setText(
                 f'<span style="color:{DANGER}">●</span> '
-                + ('测试表无此色' if self.test_only_chk.isChecked() else '未找到'))
+                + ('测试表无（未查共享盘）' if self.test_only_chk.isChecked() else '未找到'))
             self.d_type.setStyleSheet(f'color:{DANGER};font-size:10.5px;background:transparent;')
             self.d_source.setText(
-                '只查测试表：不跨分表、不用共享盘兜底'
+                '严格模式：只查测试表，共享盘未查；取消「只查测试表」可看共享盘色卡'
                 if self.test_only_chk.isChecked()
                 else ('钉钉 / 共享盘均未匹配' if self.use_shared else '钉钉未匹配；共享盘关闭'))
             self.d_dir.setText('—')
@@ -2663,7 +2665,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.records = data['records']
         else:
             self.records = []
-        self._paint_shared(False)
+        self._paint_shared(bool(self.records))
         self.load_dd_index()
 
     def load_dd_index(self):
@@ -2692,8 +2694,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.shared_chip.setChecked(self.use_shared)
         self.shared_chip.setText('包含共享盘')
         self.shared_chip.setToolTip(
-            '共享盘已参与查询，只读兜底；再点一次关闭' if on
-            else '共享盘默认关闭，不扫描也不参与查询；需要旧图兜底时再点开')
+            '共享盘已参与查询，测试表优先、共享盘只读兜底；再点一次关闭' if on
+            else '共享盘已关闭：只查测试表/钉钉库，旧共享盘色卡不参与查询')
         self.rebuild_btn.setEnabled(on)
 
     def set_info(self, txt):
@@ -2843,6 +2845,10 @@ class MainWindow(QtWidgets.QMainWindow):
             base.dlg_warn(self, '没解析出条目',
                           '请检查格式：应为「颜色-[…]」或「颜色 面料款号」，每行一条。')
             return
+        # 色单只写“面料编码-中文色名”时（如 HX6002-固色黑），
+        # 从共享盘文件名反查数字色号；只补色号，不参与选图。
+        if self.records:
+            core.fill_missing_std_from_share(reqs, self.records)
         self.search_btn.setEnabled(False)
         self.search_btn.setText('正在匹配…')
         self.hit_chip.setText('正在搜索')
@@ -3758,6 +3764,7 @@ def main():
 
 if __name__ == '__main__':
     main()
+
 
 
 
