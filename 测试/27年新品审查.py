@@ -153,7 +153,7 @@ def main():
             'query_id': 'audit27_' + uuid.uuid4().hex[:8],
             'created_at': now,
             'date': now[:10],
-            'version': 'V3.8.18',
+            'version': 'V3.8.19',
             'scope': '27年新品',
             'status': 'open',
             'snap': snap,
@@ -196,7 +196,7 @@ def main():
 
     summary = {
         'generated_at': now,
-        'version': 'V3.8.18',
+        'version': 'V3.8.19',
         'scope': '27年新品（款号前缀 AW27）',
         'order_version': order_ver,
         'order_rows': len(rows),
@@ -209,7 +209,6 @@ def main():
         'precision': round(correct / returned * 100, 2) if returned else 0,
         'recall': round(correct / len(reqs) * 100, 2) if reqs else 0,
         'review_events': len(events),
-        'review_old_events': len(old),
         'reasons': dict(group_reasons),
         'seconds': round(time.time() - t0, 2),
         'categories': by_cat_rows,

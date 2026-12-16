@@ -22,6 +22,8 @@ try:
 except Exception:
     DENIM_DB, DENIM_VENDORS, DENIM_CODES = [], [], []
 
+from fabric_names import canonical_test_fabric, TEST_FABRIC_NAMES
+
 # 牛仔色单不一定带“牛仔”二字（如 广州市众合优品纺织有限公司-ZH707C），
 # 但这类品牌的面料色名（特深蓝/黑面白底）不是标准色号，颜色中文在行首。
 DENIM_HINTS = tuple(DENIM_VENDORS) if DENIM_VENDORS else (
@@ -1354,12 +1356,23 @@ def test_color_equivalent(target, rec_colors):
 def record_fabric_name(rec):
     """从图片记录里取“面料品名/款号”（如 SD322、SD2503、HX6002）。
     测试表截图的列头就是「面料品名」，不能拿色单里的产品名照搬。
+
+    测试表的值必须收敛到 108 个真实品名之一；C-41428、D-12 这类编码
+    或旧索引里的错误别名一律不显示，认不出时宁可返回空。
     """
     rec = rec or {}
+    is_test = str(rec.get('sheet') or '').startswith('测试表')
     for key in ('fabric_name', '面料品名', 'product_code'):
         v = str(rec.get(key) or '').strip()
         if v:
+            if is_test:
+                return canonical_test_fabric(v)[:24]
             return v[:24]
+    if is_test:
+        text = str(rec.get('fabric') or rec.get('text') or '').strip()
+        if not text or text.lower() in ('image.png', 'image.jpg', 'image.jpeg'):
+            return ''
+        return canonical_test_fabric(extract_fabric_name(text[:56]))[:24]
     text = str(rec.get('fabric') or '').strip()
     if not text or text.lower() in ('image.png', 'image.jpg', 'image.jpeg'):
         text = str(rec.get('text') or '').strip()
@@ -1466,19 +1479,21 @@ def heal_test_fields(records):
         if maker and maker != cur:
             rec['manufacturer'] = maker
             changed += 1
-        fabric_cur = str(rec.get('fabric_name') or '').strip()
-        if re.fullmatch(r'WF\d{1,6}', fabric_cur, flags=re.I):
-            # 旧索引把测试表的「面料品名」单选字段学成了 WF002 这种内部编码。
-            # 从同一行的图片备注还原成真实品名（10027（牛奶丝双面磨毛））。
-            note = str(rec.get('fabric') or rec.get('text') or '')
-            real = extract_fabric_name(note)
-            if real and not re.fullmatch(r'WF\d{1,6}', real, flags=re.I):
-                rec['fabric_name'] = real
-                changed += 1
-        if not str(rec.get('fabric_name') or '').strip():
+        fabric_raw = str(rec.get('fabric_name') or '').strip()
+        fabric_cur = canonical_test_fabric(fabric_raw)
+        if fabric_cur and fabric_cur != fabric_raw:
+            # 旧索引把单选字段学成 C-41428 / WF002 / Z30097 这类编码；
+            # 统一收敛到测试表真实品名，避免结果行误导用户。
+            rec['fabric_name'] = fabric_cur
+            changed += 1
+        elif fabric_raw and not fabric_cur:
+            # 认不出的旧值直接清空，绝不让编码继续显示在品名列。
+            rec['fabric_name'] = ''
+            changed += 1
+        if not rec.get('fabric_name'):
             fabric = record_fabric_name(rec)
-            if fabric:
-                rec['fabric_name'] = fabric
+            if fabric and canonical_test_fabric(fabric):
+                rec['fabric_name'] = canonical_test_fabric(fabric)
                 changed += 1
     return changed
 
@@ -1699,10 +1714,8 @@ def product_label(rec):
         fname_code = record_fabric_name(rec)
         if fname_code and not is_color_text(fname_code):
             return fname_code[:24]
-        img_text = str(rec.get('fabric') or rec.get('text') or '')
-        pm = re.search(r'(\d{2,4}\s*[Gg][^_\-\[\]()（）,，。;；]{2,20}(?:定制版|优化版|升级版)?)', img_text)
-        if pm:
-            return pm.group(1).strip()[:24]
+        # 认不出白名单品名时返回空，UI 显示「未标」，不再拿文件名/编码兜底。
+        return ''
     text = str(rec.get('fabric') or '').strip()
     if not text or text.lower() in ('image.png', 'image.jpg', 'image.jpeg'):
         # 文件名常只有「款号 · 颜色_随机码.png」，不能把它当产品品名。

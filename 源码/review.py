@@ -508,6 +508,68 @@ class GroupRow(QtWidgets.QWidget):
         h.addWidget(bar, 0, Qt.AlignVCenter)
 
 
+class ReviewRowDelegate(QtWidgets.QStyledItemDelegate):
+    """审查列表用绘制代替 125 个 QWidget，打开和搜索不再卡。"""
+
+    def sizeHint(self, option, index):
+        return QtCore.QSize(0, 56)
+
+    def paint(self, painter, option, index):
+        g = index.data(Qt.UserRole + 1) or {}
+        meta = REASON_META.get((g.get('diag') or {}).get('reason_key'), REASON_META['pending'])
+        painter.save()
+        rect = option.rect
+        if option.state & QtWidgets.QStyle.State_Selected:
+            painter.fillRect(rect, QtGui.QColor(SELECTED))
+        elif option.state & QtWidgets.QStyle.State_MouseOver:
+            painter.fillRect(rect, QtGui.QColor('#FAFAFB'))
+        painter.setPen(QtGui.QColor(BORDER_SOFT))
+        painter.drawLine(rect.left() + 12, rect.bottom(), rect.right() - 12, rect.bottom())
+
+        rank = str(index.row() + 1).zfill(2)
+        f = QtGui.QFont(option.font)
+        f.setFamilies(['Cascadia Mono', 'Consolas'])
+        f.setPixelSize(11)
+        painter.setFont(f)
+        painter.setPen(QtGui.QColor(FAINT))
+        painter.drawText(QtCore.QRect(rect.left() + 12, rect.top(), 24, rect.height()),
+                         Qt.AlignVCenter | Qt.AlignLeft, rank)
+
+        bar_w = 86 if rect.width() >= 360 else 60
+        text_right = rect.right() - 12 - bar_w - 10
+        f.setFamilies(option.font.families())
+        f.setPixelSize(13)
+        f.setBold(True)
+        painter.setFont(f)
+        painter.setPen(QtGui.QColor(TEXT))
+        title_rect = QtCore.QRect(rect.left() + 40, rect.top() + 7, max(40, text_right - rect.left() - 40), 22)
+        title = painter.fontMetrics().elidedText(str(g.get('color') or ''), Qt.ElideRight, title_rect.width())
+        painter.drawText(title_rect, Qt.AlignVCenter | Qt.AlignLeft, title)
+
+        f.setPixelSize(11)
+        f.setBold(False)
+        painter.setFont(f)
+        painter.setPen(QtGui.QColor(MUTED))
+        sub = f'{g.get("count", 0)} 次 · {meta[0]}'
+        sub_rect = QtCore.QRect(rect.left() + 40, rect.top() + 28, max(40, text_right - rect.left() - 40), 18)
+        painter.drawText(sub_rect, Qt.AlignVCenter | Qt.AlignLeft,
+                         painter.fontMetrics().elidedText(sub, Qt.ElideRight, sub_rect.width()))
+
+        # 右侧频次条
+        max_count = option.widget.property('max_count') if option.widget else None
+        mx = max(1, int(max_count or 1))
+        bar_x = rect.right() - 12 - bar_w
+        bar_y = rect.top() + (rect.height() - 8) // 2
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QtGui.QColor('#EEF0F4'))
+        painter.drawRoundedRect(QtCore.QRect(bar_x, bar_y, bar_w, 8), 4, 4)
+        frac = min(1.0, max(0, int(g.get('count') or 0)) / mx)
+        if frac:
+            painter.setBrush(QtGui.QColor(meta[1]))
+            painter.drawRoundedRect(QtCore.QRect(bar_x, bar_y, max(4, int(bar_w * frac)), 8), 4, 4)
+        painter.restore()
+
+
 class ReviewPanel(QtWidgets.QDialog):
     def __init__(self, parent=None, dd_records=None, version='', store_path=STORE_FILE):
         super().__init__(parent)
@@ -660,6 +722,8 @@ class ReviewPanel(QtWidgets.QDialog):
         self.listw = QtWidgets.QListWidget()
         self.listw.setObjectName('rvList')
         self.listw.setSelectionMode(QtWidgets.QAbstractItemView.SingleSelection)
+        self.listw.setUniformItemSizes(True)
+        self.listw.setItemDelegate(ReviewRowDelegate(self.listw))
         self.listw.currentItemChanged.connect(self._on_group_changed)
         lv.addWidget(self.listw, 1)
         split.addWidget(left)
@@ -755,18 +819,20 @@ class ReviewPanel(QtWidgets.QDialog):
         filtered = self._filtered_groups()
         self.list_cap.setText(f'{len(filtered)} 个颜色')
         current_key = self.current_group['color'] if self.current_group else ''
+        max_count = max([g['count'] for g in filtered] or [1])
+        self.listw.setProperty('max_count', max_count)
+        self.listw.setUpdatesEnabled(False)
         self.listw.blockSignals(True)
         self.listw.clear()
-        max_count = max([g['count'] for g in filtered] or [1])
-        for i, g in enumerate(filtered):
+        for g in filtered:
             item = QtWidgets.QListWidgetItem()
             item.setData(Qt.UserRole, g['color'])
-            item.setSizeHint(QtCore.QSize(0, 54))
+            item.setData(Qt.UserRole + 1, g)
+            item.setSizeHint(QtCore.QSize(0, 56))
             self.listw.addItem(item)
-            w = GroupRow(i + 1, g, max_count, self.listw)
-            w.setAttribute(Qt.WA_TransparentForMouseEvents, True)
-            self.listw.setItemWidget(item, w)
         self.listw.blockSignals(False)
+        self.listw.setUpdatesEnabled(True)
+        self.listw.viewport().update()
         if filtered:
             selected = None
             for i in range(self.listw.count()):

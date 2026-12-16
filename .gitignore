@@ -18,6 +18,9 @@ env/
 安装包/输出/
 安装包/历史版本/
 历史版本/
+/dist/
+/build/
+/build_v3813/
 
 # Installer binaries (published as GitHub Release assets, not committed)
 *.exe

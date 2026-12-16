@@ -19,10 +19,10 @@ data = dd.load_index() or {}
 records = data.get('records') or []
 core.heal_test_fields(records)
 core.learn_denim_from_records(records)
-panel = review.ReviewPanel(None, records, version='V3.8.18')
+panel = review.ReviewPanel(None, records, version='V3.8.19')
 panel.resize(1520, 928)
 panel.show()
 app.processEvents()
-QtCore.QTimer.singleShot(800, lambda: (panel.grab().save(str(ROOT / '27新品对色核查' / 'review_27.png')), app.quit()))
+QtCore.QTimer.singleShot(800, lambda: (panel.grab().save(str(ROOT / '27新品对色核查' / 'review_27_v3819.png')), app.quit()))
 app.exec()
 

@@ -20,6 +20,7 @@ from collections import Counter
 
 from core import (is_color_text, extract_color, parse_stem, prepare_fabric_aliases,
                   extract_fabric_name)
+from fabric_names import TEST_FABRIC_OPTION_MAP, canonical_test_fabric
 
 DOC_NODE = 'EpGBa2Lm8aRje3RyCEeRbNO6WgN7R35y'
 DOC_ID = '6270109539'
@@ -363,29 +364,39 @@ def _test_note_maker(note):
 
 
 def _test_note_product(note):
-    """从测试表图片备注里取产品款号/面料品名，不能把颜色或行号当款号。"""
+    """从测试表图片备注里取面料品名；只允许测试表真实存在的品名。
+
+    旧版先抓大写编码，会把「瑞利针织-彩棉拉架 C-41428-B.png」学成
+    C-41428，显示在品名列误导用户。这里先让 core.extract_fabric_name
+    取中文品类，再用白名单收敛；认不出时返回空，绝不拿编码冒充品名。
+    """
     head = (note or '')[:64]
-    # 测试表品名是「10027（牛奶丝双面磨毛）」这种数字组，
-    # 不能被后面的 (WF002) 顶成品名。
-    p = extract_fabric_name(head)
-    if re.match(r'^\d{4,5}（', p or ''):
+    p = canonical_test_fabric(extract_fabric_name(head))
+    if p:
         return p
-    # 测试表面料品名常写成「40d涤氨网布」「100d牛奶丝」这种克重+组织，
-    # 不能只抓 HY246 这种款式码，否则字段会学成款式码。
+    # 克重+组织的写法：40d涤氨网布 / 100d牛奶丝
     m = re.search(r'\d{2,4}[dD][\u4e00-\u9fff]{1,8}(?:网布|布|绒|棉|丝|呢|麻)', head)
     if m:
-        return m.group(0).replace('涤安', '涤氨').replace('植绒', '').replace('植绒', '')
+        p = canonical_test_fabric(m.group(0).replace('涤安', '涤氨').replace('植绒', ''))
+        if p:
+            return p
+    # 编码候选也必须能在白名单里找到，找不到宁可空着
     m = re.search(r'([A-Za-z]{1,5}[-]?\d{2,7}[A-Za-z0-9]*)', head)
     if m:
-        return m.group(1).upper()
-    # “世博绒”“莫代尔”这类没有款号的品名，用短中文面料名兜底
+        p = canonical_test_fabric(m.group(1))
+        if p:
+            return p
     m = re.search(r'[\u4e00-\u9fff]{2,8}(?:绒|棉|布|绸|丝|呢|麻|皮)', head)
-    return m.group(0) if m else ''
+    return canonical_test_fabric(m.group(0)) if m else ''
 
 
 def _test_option_maps(rows):
     """测试表里“厂家/面料品名”是单选字段，接口只给选项 ID，不给显示文字。
-    先从带真实文件名的记录学习 ID→文字，再回填只有 image.png 的记录。"""
+
+    面料品名以测试表筛选值读出的 93 个选项映射为准；只有映射为空时，
+    才用同表文件名学习，且必须收敛到 108 个真实品名之一。
+    这样 C-41428、D-12 这类编码永远不会被当成品名。
+    """
     maker_counts = {}
     fabric_counts = {}
     for r in rows:
@@ -402,7 +413,13 @@ def _test_option_maps(rows):
         if fabric_id and product:
             fabric_counts.setdefault(fabric_id, Counter())[product] += 1
     maker_map = {k: c.most_common(1)[0][0] for k, c in maker_counts.items()}
-    fabric_map = {k: c.most_common(1)[0][0] for k, c in fabric_counts.items()}
+    fabric_map = {k: v for k, v in TEST_FABRIC_OPTION_MAP.items() if v}
+    for k, c in fabric_counts.items():
+        if k in fabric_map:
+            continue
+        learned = canonical_test_fabric(c.most_common(1)[0][0])
+        if learned:
+            fabric_map[k] = learned
     return maker_map, fabric_map
 
 
@@ -504,7 +521,9 @@ def sheet_items(sheet_name, sheet_id, rows):
             # 测试表的单选字段：v8KYsRO=厂家，tVX4fBD=面料品名。
             # 接口只给选项 ID，必须用同表文件名学习出的映射回填显示文字。
             manufacturer = test_maker_map.get(val('v8KYsRO'), '')
-            fabric_name = test_fabric_map.get(val('tVX4fBD'), '')
+            fabric_name = canonical_test_fabric(
+                TEST_FABRIC_OPTION_MAP.get(val('tVX4fBD'), '')
+                or test_fabric_map.get(val('tVX4fBD'), ''))
         for v in text_parts:
             m = re.search(r'\bEZtrd\d{3,6}\b', str(v or ''), re.I)
             if m:
