@@ -2131,6 +2131,13 @@ def parse_fabric_color(body):
     # ERP 里色号经常写成 62＃ / 72#，末尾的 # 只是“色号”标记，不是颜色
     s = s.strip(' -—#＃')
 
+    # 1p) 印花色单：潮艺纺织-潮艺HX6002印花-WF124-宏兴6002-白底。
+    #     WF124 是印花花号，不是数字色号；后面的“宏兴6002-白底”是底布说明，
+    #     不能把 6002 抢成色号、把“白底”当成印花颜色。
+    m = re.match(r'^(.+?印花)[-—](WF\d{2,6})(?:[-—].*)?$', s, re.I)
+    if m:
+        return m.group(1).strip(' -—'), '', '', m.group(2).upper()
+
     # 1a) 厂家-面料编码-色号[#]色名：宏兴纺织-HX6002-27棕色 / -14#深大红。
     #     这里 HX6002 是面料品名，不是色单的款号；不能把它抢成 seq，
     #     否则 27/26/28 会被当成“色号 HX6002”，整组颜色全部查空。
@@ -2400,6 +2407,14 @@ class Request:
         self.stripe_codes = []
         self.is_denim = _looks_like_denim(fabric)
         self._split_fabric(fabric)
+        # 印花行里的 WF 是花号，不能被 _split_fabric 当成 HX6002 的色号。
+        pm = re.search(r'印花\s*[-—]\s*(WF\d{2,6})', raw or '', re.I)
+        if pm:
+            self.code = pm.group(1).upper()
+            self.seq = ''
+            self.std_code = ''
+            self.wf_code = self.code
+            self.is_print = True
 
     @property
     def display(self):
@@ -2788,6 +2803,14 @@ def parse_requests(text):
             line_reqs.append(req)
         reqs.extend(_merge_line_reqs(line_reqs))
     for r in reqs:
+        # 印花行：只认花号 WFxxx，面料里的 HX6002 不是色号。
+        if getattr(r, 'is_print', False):
+            pm = re.search(r'印花\s*[-—]\s*(WF\d{2,6})', getattr(r, 'raw', '') or '', re.I)
+            if pm:
+                r.code = pm.group(1).upper()
+            r.seq = ''
+            r.std_code = ''
+            continue
         # 先清掉“/（DSC140979-B)”这类带斜杠的脏色号，再做权威字段与牛仔回填；
         # 否则脏色号会让同码同色直接判 miss。
         r.seq = re.sub(r'\s+[\u4e00-\u9fff].*$', '', _clean_seq_text(r.seq)).strip()
@@ -3985,6 +4008,15 @@ def fill_missing_std_from_share(reqs, recs):
 
 
 def match_requests(reqs, recs, dd_recs=None, topn=6, dd_topn=5):
+    # 印花行（潮艺HX6002印花-WF124）走专门的花号匹配；普通行仍走标准匹配。
+    # 两类行混合时保持用户色单原始顺序，避免 UI 行号错位。
+    printing = [r for r in reqs if getattr(r, 'is_print', False)]
+    if printing:
+        normal_reqs = [r for r in reqs if not getattr(r, 'is_print', False)]
+        normal = match_requests(normal_reqs, recs, dd_recs, topn=topn, dd_topn=dd_topn) if normal_reqs else []
+        printed = match_print_requests(printing, dd_recs, topn=max(topn, dd_topn))
+        by_id = {id(x['req']): x for x in (normal + printed)}
+        return [by_id[id(r)] for r in reqs if id(r) in by_id]
     out = []
     # 标准色卡参考 SKU 只在首次匹配时从索引里学习一次，后续直接复用。
     if dd_recs and not _STD_REF_SKUS:
@@ -4395,10 +4427,19 @@ def match_print_requests(reqs, dd_recs=None, topn=8):
         seq = req.seq or ''
         target = req.target or req.color
         fabric = req.fabric or ''
+        # 潮艺HX6002印花必须落在测试表的“潮艺6002”品名上；
+        # 不能拿同样在 text 里出现 WFxxx 的南翔晴棉/高弹包芯纱卡顶替。
+        is_chaoyi_print = ('潮艺' in fabric and 'HX6002' in fabric)
         brand = req.brand or ''
         cands = []
         for rec in recs:
             blob = _print_rec_blob(rec)
+            if is_chaoyi_print:
+                name_blob = ' '.join(str(rec.get(k) or '') for k in
+                                     ('fabric_name', 'fabric', 'fname', 'text'))
+                if ('潮艺6002' not in name_blob
+                        and '潮艺HX6002印花' not in name_blob):
+                    continue
             flat = blob.upper()
             code_hit = False
             for form in code_forms:
@@ -4414,6 +4455,10 @@ def match_print_requests(reqs, dd_recs=None, topn=8):
                              blob, re.I):
                     std_hit = True
                     break
+            # 印花行有明确 WF/RL 花号时，花号是硬锚点；
+            # 不能只靠同品名 + 颜色松相似度把别的花号图拉进来。
+            if code and not (code_hit or std_hit):
+                continue
             # 先做便宜的结构筛：有完整花型编号时，绝大多数记录在第一层就排掉，
             # 不再对 9000+ 条逐条算颜色相似度（否则 6 行要 20 多秒）。
             if std_forms and not (std_hit or code_hit):

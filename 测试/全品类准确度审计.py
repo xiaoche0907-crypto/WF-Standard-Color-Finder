@@ -278,6 +278,12 @@ def match_expected(req, records):
             if not product_ok and req_code in raw_rec and (
                     re.fullmatch(r'WF\d+', product, re.I) or re.fullmatch(r'C-\d+', product, re.I)):
                 product_ok = True
+            # 印花行：色单写「潮艺HX6002印花-WF090」，测试表品名写「潮艺6002」，
+            # 花号 WF090 只出现在备注里；花号命中且品名是潮艺6002即为同一条标准色。
+            if (not product_ok and re.fullmatch(r'WF\d{2,6}', req_code or '', re.I)
+                    and '印花' in req_fabric_name and req_code in raw_rec
+                    and '潮艺6002' in product_name):
+                product_ok = True
             if not product_ok:
                 # 测试表的「面料品名」有时只写“40d涤氨网布”，款号 HY246 只出现在色单里；
                 # 同厂家 + 同标准色号 + 颜色对得上时，仍认这条标准色（用户已人工验收过这类 5/5）。

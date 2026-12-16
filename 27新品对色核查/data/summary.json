@@ -1,11 +1,11 @@
 {
- "generated_at": "2026-12-16 20:56:51",
- "version": "V3.8.21",
+ "generated_at": "2026-12-16 21:38:41",
+ "version": "V3.8.22",
  "scope": "27年新品（款号前缀 AW27）",
- "order_version": 669893,
+ "order_version": 669898,
  "order_rows": 264,
  "order_requests": 1183,
- "exact_found": 647,
+ "exact_found": 654,
  "algorithm_returned": 578,
  "algorithm_correct": 562,
  "algorithm_wrong": 16,
@@ -14,10 +14,10 @@
  "recall": 47.51,
  "review_events": 352,
  "reasons": {
-  "guard": 12,
-  "method": 114
+  "guard": 13,
+  "method": 113
  },
- "seconds": 37.72,
+ "seconds": 32.23,
  "categories": [
   {
    "cat": "未分类",
@@ -71,12 +71,12 @@
    "cat": "2-锦高弹",
    "cat_code": "2",
    "requests": 120,
-   "found": 96,
+   "found": 103,
    "returned": 95,
    "correct": 95,
    "wrong": 0,
    "none": 25,
-   "coverage": 80.0,
+   "coverage": 85.83,
    "precision": 100.0
   },
   {
