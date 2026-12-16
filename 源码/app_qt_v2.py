@@ -3390,7 +3390,19 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def open_review_panel(self):
         try:
-            dlg = review.ReviewPanel(self, self.dd_records, version=APP_VERSION)
+            # 审查面板首次创建要铺布局和样式；复用同一个窗口后，
+            # 再次打开只刷新数据，不再重复创建 126 个颜色行。
+            dlg = getattr(self, '_review_dlg', None)
+            if dlg is None:
+                dlg = review.ReviewPanel(self, self.dd_records, version=APP_VERSION)
+                self._review_dlg = dlg
+            else:
+                dlg.all_records = list(self.dd_records or [])
+                dlg.std_recs = [r for r in dlg.all_records
+                                if str(r.get('sheet') or '').startswith('测试表')
+                                and core.is_standard_record(r)]
+                dlg.refresh()
+                dlg.raise_()
             dlg.exec()
         except Exception as exc:
             base.dlg_error(self, '审查面板打不开',
