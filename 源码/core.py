@@ -4618,6 +4618,25 @@ def verify_image(path):
         return False
 
 
+def export_name_for_request(req):
+    """导出文件名用用户色单原文里的字段，不再只取行首颜色。
+
+    例：黑色撞白色-["大身:杰盛毛纱-2/28S 高弹包芯纱-E660(WF001)/..."]
+    导出为：黑色撞白色-杰盛毛纱-2_28S高弹包芯纱-E660(WF001).jpg
+    """
+    color = str(getattr(req, 'color', '') or '').strip()
+    fabric = str(getattr(req, 'fabric', '') or '').strip()
+    if not color:
+        color = str(getattr(req, 'display', '') or '').strip()
+    if fabric and fabric != color:
+        name = f'{color}-{fabric}'
+    else:
+        name = color
+    # 文件名过长时保留行首颜色和前面的厂家/品名，色号仍在清单 CSV 里可追溯。
+    name = re.sub(r'[\\/:*?"<>|]', '_', name)
+    return name[:120].rstrip(' -_') or color
+
+
 def copy_selected(items, dest, progress=None, make_manifest=True, filename_mode='stem'):
     assert_not_share(dest)
     os.makedirs(dest, exist_ok=True)
@@ -4649,7 +4668,8 @@ def copy_selected(items, dest, progress=None, make_manifest=True, filename_mode=
     except Exception:
         _dd = None
     bad = []
-    for idx, color, rec in items:
+    for item in items:
+        idx, color, rec = item[:3]
         src = rec.get('path') or ''
         bad_src = (not src or not os.path.exists(src) or not verify_image(src)
                    or (_dd is not None and _dd.is_placeholder_file(src)))
@@ -4658,17 +4678,19 @@ def copy_selected(items, dest, progress=None, make_manifest=True, filename_mode=
     if bad:
         raise RuntimeError('以下源图无效、是钉钉占位图或无法读取，已停止复制：\n' + '\n'.join(bad[:10]))
 
-    for i, (idx, color, rec) in enumerate(items, 1):
+    for i, item in enumerate(items, 1):
+        idx, color, rec = item[:3]
+        hint = str(item[3] if len(item) > 3 else '').strip()
         src = rec['path']
         src_ext = os.path.splitext(src)[1].lower()
         # 导出统一 JPG：PNG/透明图转白底 JPG，避免 ERP 或下游只认 JPG
         convert = src_ext in ('.png', '.webp', '.bmp', '.gif', '.tif', '.tiff')
         ext = '.jpg' if (convert or src_ext in ('.jpg', '.jpeg')) else src_ext
         stem = os.path.splitext(rec['fname'])[0]
-        # color 模式：直接用用户色单行首的命名（如“灰蓝色.jpg”），不再拼源文件名；
-        # 原文件名保留在清单 CSV 里，仍可追溯。
+        # color 模式：优先用用户色单派生名（颜色-厂家/面料/色号），
+        # 没有派生名时才退回行首颜色；原文件名仍保留在清单 CSV 里。
         if filename_mode == 'color':
-            base_name = str(color or '').strip() or stem
+            base_name = hint or str(color or '').strip() or stem
         else:
             base_name = f"{color}_{stem}"
         newname = unique_name(base_name, ext)

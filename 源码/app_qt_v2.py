@@ -54,7 +54,7 @@ FONT_UI = '"Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei"'
 FONT_MONO = '"Cascadia Mono", "Consolas", "Microsoft YaHei UI"'
 
 APP_NAME = 'WF沃芙 标准色查询助手'
-APP_VERSION = 'V3.8.19'
+APP_VERSION = 'V3.8.20'
 APP_ICON = base.asset_path('WF沃芙.ico')
 BRAND_MARK = base.asset_path('brand_mark.png')
 EMPTY_ART = base.asset_path('empty_cards.png')
@@ -3414,9 +3414,11 @@ class MainWindow(QtWidgets.QMainWindow):
         items = []
         for i, row in enumerate(self.rows, 1):
             if row.checked and row.current:
-                # 文件名优先用色单行首的用户命名（如“灰蓝色”），不要用带部位前缀的
-                # “大身·灰蓝色”，否则导出后还要手工改名。
-                items.append((i, row.req.color or row.req.display, row.current))
+                # 文件名用用户色单原文里的「颜色 + 厂家/面料/色号」，
+                # 例如“黑色撞白色-杰盛毛纱-2_28S高弹包芯纱-E660(WF001).jpg”，
+                # 导出后能直接对回色单，不再只留一个颜色词。
+                items.append((i, row.req.color or row.req.display, row.current,
+                              core.export_name_for_request(row.req)))
         if not items:
             base.dlg_info(self, '没有可复制的条目', '当前没有勾选任何已命中的标准色。')
             return
@@ -3435,7 +3437,9 @@ class MainWindow(QtWidgets.QMainWindow):
         u_n = sum(1 for row in self.rows if row.checked and self._row_unmarked(row))
         m_n = sum(1 for row in self.rows if row.checked and self._row_mismatch(row))
         copy_msg = f'将复制 {len(items)} 张标准色到：\n{dest}\n\n共享盘保持只读。'
-        copy_msg += '\n文件名按色单行首命名，如“灰蓝色.jpg”；同批或目标目录重名自动加 (2)(3) 区分。'
+        copy_msg += ('\n文件名按用户色单输入命名：颜色-厂家/面料/色号，'
+                     '如“黑色撞白色-杰盛毛纱-2_28S高弹包芯纱-E660.jpg”；'
+                     '同批或目标目录重名自动加 (2)(3) 区分。')
         if u_n:
             copy_msg += (f'\n\n注意：其中 {u_n} 条是「表内未标」——表里有同色图，'
                          '但钉钉表还没勾标准色，请确认后再使用。')
@@ -3754,6 +3758,7 @@ def main():
 
 if __name__ == '__main__':
     main()
+
 
 
 
