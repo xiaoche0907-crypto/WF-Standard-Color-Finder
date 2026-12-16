@@ -1,8 +1,8 @@
 {
- "generated_at": "2026-12-16 21:38:41",
+ "generated_at": "2026-12-16 22:02:08",
  "version": "V3.8.22",
  "scope": "27年新品（款号前缀 AW27）",
- "order_version": 669898,
+ "order_version": 669900,
  "order_rows": 264,
  "order_requests": 1183,
  "exact_found": 654,
@@ -17,7 +17,7 @@
   "guard": 13,
   "method": 113
  },
- "seconds": 32.23,
+ "seconds": 41.7,
  "categories": [
   {
    "cat": "未分类",

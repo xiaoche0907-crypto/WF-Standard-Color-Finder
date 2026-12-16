@@ -2415,6 +2415,14 @@ class Request:
             self.std_code = ''
             self.wf_code = self.code
             self.is_print = True
+        # RL-60-48：RL-60 是印花面料编码，48 是花号；
+        # 旧解析会拆成 code=RL、seq=60，导致 48/49/50 全部落空。
+        rm = re.search(r'(?<![A-Za-z0-9])(RL-\d{1,4})[—\-](\d{1,4})(?![0-9])',
+                       raw or '', re.I)
+        if rm:
+            self.code = rm.group(1).upper()
+            self.seq = rm.group(2)
+            self.std_code = ''
 
     @property
     def display(self):
@@ -2809,6 +2817,14 @@ def parse_requests(text):
             if pm:
                 r.code = pm.group(1).upper()
             r.seq = ''
+            r.std_code = ''
+            continue
+        # RL-60-48/49/50：RL-60 是编码，后面的数字才是花号。
+        rm = re.search(r'(?<![A-Za-z0-9])(RL-\d{1,4})[—\-](\d{1,4})(?![0-9])',
+                       getattr(r, 'raw', '') or '', re.I)
+        if rm:
+            r.code = rm.group(1).upper()
+            r.seq = rm.group(2)
             r.std_code = ''
             continue
         # 先清掉“/（DSC140979-B)”这类带斜杠的脏色号，再做权威字段与牛仔回填；
