@@ -54,7 +54,7 @@ FONT_UI = '"Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei"'
 FONT_MONO = '"Cascadia Mono", "Consolas", "Microsoft YaHei UI"'
 
 APP_NAME = 'WF沃芙 标准色查询助手'
-APP_VERSION = 'V3.8.17'
+APP_VERSION = 'V3.8.18'
 APP_ICON = base.asset_path('WF沃芙.ico')
 BRAND_MARK = base.asset_path('brand_mark.png')
 EMPTY_ART = base.asset_path('empty_cards.png')
@@ -3754,6 +3754,7 @@ def main():
 
 if __name__ == '__main__':
     main()
+
 
 
 

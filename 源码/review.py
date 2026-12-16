@@ -399,7 +399,7 @@ def record_results(results, dd_records, scope='', query_id='', version=''):
     return len(new_events)
 
 
-def build_groups(events, std_recs=None):
+def build_groups(events, std_recs=None, diagnose=True, diag_cache=None):
     groups = defaultdict(list)
     for e in events or []:
         snap = e.get('snap') or {}
@@ -420,7 +420,25 @@ def build_groups(events, std_recs=None):
             reasons[e.get('reason_key') or 'pending'] += 1
             last = max(last, e.get('created_at') or '')
         latest = max(evs, key=lambda x: x.get('created_at') or '')
-        diag = diagnose_event(latest, std_recs or [])
+        diag = latest.get('diag') if isinstance(latest.get('diag'), dict) else None
+        if diag is None and diag_cache is not None:
+            diag = diag_cache.get(color)
+        diag_full = bool(diag and diag.get('checks'))
+        if diag is None and diagnose:
+            diag = diagnose_event(latest, std_recs or [])
+            diag_full = True
+            if diag_cache is not None:
+                diag_cache[color] = diag
+        if diag is None:
+            # 打开面板时先不做 1,400 条 × N 个颜色的全量诊断；
+            # 先显示事件自带的快速原因，选中该颜色时再补完整诊断树。
+            diag = {
+                'reason_key': latest.get('reason_key') or 'pending',
+                'reason_label': latest.get('reason_label') or '待诊断',
+                'checks': [],
+                'suggestions': [],
+                'examples': [],
+            }
         out.append({
             'color': color,
             'count': len(evs),
@@ -431,6 +449,7 @@ def build_groups(events, std_recs=None):
             'events': evs,
             'latest': latest,
             'diag': diag,
+            'diag_full': diag_full,
         })
     out.sort(key=lambda g: (-g['count'], g['color']))
     return out
@@ -508,7 +527,12 @@ class ReviewPanel(QtWidgets.QDialog):
         self.store = ReviewStore(store_path)
         self.events = self.store.load()
         self.groups = []
+        self._diag_cache = {}
         self.current_group = None
+        self._search_timer = QtCore.QTimer(self)
+        self._search_timer.setSingleShot(True)
+        self._search_timer.setInterval(220)
+        self._search_timer.timeout.connect(self._apply_filter)
         self._build_ui()
         self.refresh()
 
@@ -594,12 +618,12 @@ class ReviewPanel(QtWidgets.QDialog):
         self.filter_combo.setObjectName('rvFilter')
         for label, key in TYPE_FILTERS:
             self.filter_combo.addItem(label, key)
-        self.filter_combo.currentIndexChanged.connect(self.refresh)
+        self.filter_combo.currentIndexChanged.connect(self._apply_filter)
         tools.addWidget(self.filter_combo)
         self.search_edit = QtWidgets.QLineEdit()
         self.search_edit.setObjectName('rvSearch')
         self.search_edit.setPlaceholderText('搜索颜色 / 厂家 / 色号')
-        self.search_edit.textChanged.connect(self.refresh)
+        self.search_edit.textChanged.connect(self._queue_filter)
         self.search_edit.setMaximumWidth(260)
         tools.addWidget(self.search_edit)
         tools.addStretch(1)
@@ -724,10 +748,10 @@ class ReviewPanel(QtWidgets.QDialog):
             out.append(g)
         return out
 
-    def refresh(self):
-        self.events = self.store.load()
-        self.groups = build_groups(self.events, self.std_recs)
-        self._update_stats()
+    def _queue_filter(self):
+        self._search_timer.start()
+
+    def _apply_filter(self):
         filtered = self._filtered_groups()
         self.list_cap.setText(f'{len(filtered)} 个颜色')
         current_key = self.current_group['color'] if self.current_group else ''
@@ -762,6 +786,13 @@ class ReviewPanel(QtWidgets.QDialog):
             bool(self.current_group)
             and any(e.get('status') != 'processed' for e in self.current_group['events']))
 
+    def refresh(self):
+        self.events = self.store.load()
+        self.groups = build_groups(self.events, self.std_recs,
+                                   diagnose=False, diag_cache=self._diag_cache)
+        self._update_stats()
+        self._apply_filter()
+
     def _update_stats(self):
         total = len(self.events)
         colors = len({_display_color(e.get('snap') or {}) for e in self.events})
@@ -782,6 +813,10 @@ class ReviewPanel(QtWidgets.QDialog):
         if not self.current_group:
             return
         g = self.current_group
+        if not g.get('diag_full'):
+            g['diag'] = diagnose_event(g['latest'], self.std_recs)
+            g['diag_full'] = True
+            self._diag_cache[g['color']] = g['diag']
         diag = g['diag']
         meta = REASON_META.get(diag['reason_key'], REASON_META['pending'])
         self.detail_title.setText(g['color'])

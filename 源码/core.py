@@ -485,6 +485,7 @@ def is_test_table_standard(rec, req=None):
         (fabric_name and fabric_field_matches(fabric_name, getattr(req, 'fabric', '')))
         or (fabric_name and product_code_key(code) in product_code_key(fabric_name))
         or (fabric_name and product_name_similar(code, fabric_name))
+        or (fabric_name and _fabric_name_is_generic(fabric_name, req))
         or (note_blob and product_code_key(code) in note_blob)
     ):
         return True
@@ -697,6 +698,8 @@ def test_table_candidate(rec, req=None):
         if fabric_name and product_code_key(code) in product_code_key(fabric_name):
             return True
         if fabric_name and product_name_similar(code, fabric_name):
+            return True
+        if fabric_name and _fabric_name_is_generic(fabric_name, req):
             return True
         if record_fabric_alias_match(rec, req, code):
             return True
@@ -1257,11 +1260,24 @@ def _lcs_len(a, b):
     return best
 
 
+def _product_number_core(v):
+    """取品名里最长的 3 位以上数字作为“产品主编号”。
+
+    SD2548（高牢度）与 2548（10支精棉高品质卫衣）只差 SD 前缀和描述词，
+    主编号都是 2548；SD2503 与 61083 的主编号不同，不能互认。
+    """
+    nums = re.findall(r'\d{3,}', str(v or ''))
+    if not nums:
+        return ''
+    return max(enumerate(nums), key=lambda x: (len(x[1]), -x[0]))[1]
+
+
 def product_name_similar(a, b):
     """品名允许 2/28S 与 2_28S 这类写法差异，也允许 4-5 个字相同的近似。
 
     只在两边都是中文品名时启用模糊；纯款号仍走精确/包含。
     两边都带纱支时，2/28S 与 2/32S 不能因为“高弹包芯纱”相同就互认。
+    同一主编号 + 不同前缀/描述词（SD2548 vs 2548（10支精棉…））视为同一品名。
     """
     ka, kb = product_code_key(a), product_code_key(b)
     if not ka or not kb:
@@ -1270,14 +1286,36 @@ def product_name_similar(a, b):
         return True
     if min(len(ka), len(kb)) >= 4 and (ka in kb or kb in ka):
         return True
-    if not (re.search(r'[\u4e00-\u9fff]', ka) and
-            re.search(r'[\u4e00-\u9fff]', kb)):
-        return False
     sa, sb = _product_spec(a), _product_spec(b)
     if sa and sb and sa != sb:
         return False
+    na, nb = _product_number_core(a), _product_number_core(b)
+    if na and nb and na == nb and len(na) >= 3:
+        return True
+    if not (re.search(r'[\u4e00-\u9fff]', ka) and
+            re.search(r'[\u4e00-\u9fff]', kb)):
+        return False
     common = _lcs_len(ka, kb)
     return common >= 4 and common / min(len(ka), len(kb)) >= 0.5
+
+
+_GENERIC_FABRIC_SUFFIX = ('布', '布行', '纺织', '面料', '针织', '服饰', '公司')
+
+
+def _fabric_name_is_generic(name, req):
+    """测试表把「面料品名」写成厂家简称（盛氏布）时，不能当真实品名。
+
+    只在该名称没有数字、长度很短、且以本次色单厂家根名开头时成立；
+    ST2503、日本棉、彩棉拉架 这类有信息量的名称不在此列。
+    """
+    n = product_code_key(name)
+    if not n or len(n) > 8 or re.search(r'\d', n):
+        return False
+    brand = str(getattr(req, 'brand', '') or getattr(req, 'vendor', '') or '')
+    rb = _brand_root(brand)
+    if not rb or not n.startswith(rb):
+        return False
+    return any(n.endswith(sfx) for sfx in _GENERIC_FABRIC_SUFFIX)
 
 
 # 测试表颜色口径：测试表没有独立“颜色”列，颜色多是从图片文件名推出来的。
@@ -3172,12 +3210,19 @@ def _test_record_evidence(req, rec):
     测试表没有中文颜色列，色号 15/38/11 会跨面料重复；只有 image.png 的记录
     不能仅凭色号就当标准卡。图片文件名里的“盛丰纺织-SF3550-11号”这类信息，
     才是把同色号记录收窄到正确面料的证据。
+    结构化字段里的厂家（manufacturer）是同一证据，不能因为图片名是
+    image.png 就忽略已经解析出来的 manufacturer。
     """
+    brand = (req.brand or '').strip()
+    maker = record_maker(rec)
+    if brand and maker:
+        rb, mb = _brand_root(brand), _brand_root(maker)
+        if rb and mb and (rb == mb or rb in mb or mb in rb):
+            return True
     raw = norm_code(' '.join(str(rec.get(k) or '') for k in
                              ('text', 'fname', 'fabric', 'pic_color')))
     if not raw:
         return False
-    brand = (req.brand or '').strip()
     if brand:
         full = norm_code(brand)
         root = norm_code(re.sub(r'(纺织|毛纱|布行|针织|服饰|实业|贸易)$', '', brand))
@@ -3229,6 +3274,8 @@ def _test_record_product_evidence(req, rec):
         if req_code and (req_code in product or product in req_code):
             return True
         if product_name_similar(getattr(req, 'code', ''), record_fabric_name(rec)):
+            return True
+        if _fabric_name_is_generic(record_fabric_name(rec), req):
             return True
         if record_fabric_alias_match(rec, req, req_code):
             return True
