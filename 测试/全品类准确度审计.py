@@ -243,6 +243,7 @@ def fetch_order():
 def match_expected(req, records):
     cands = []
     req_brand = norm_name(effective_brand(req))
+    req_brand_root = core._brand_root(req_brand)
     req_code = core.norm_code(req.get('code') or '').replace('-', '')
     req_codes = code_forms(req.get('code') or '')
     req_std_text = str(req.get('std_code') or req.get('seq') or '')
@@ -251,12 +252,15 @@ def match_expected(req, records):
         if req.get('cat') and rec['cat'] != req['cat']:
             continue
         rb = norm_name(rec.get('manufacturer'))
+        rb_root = core._brand_root(rb)
         # HX6002 这类厂内共用色卡会标不同供样厂（宏兴/瑞利/潮艺）；
         # 面料编码完全一致时，厂家字段不同不能判成“测试表无此色”。
         product_exact = bool(
             req_code and
             core.product_code_key(rec.get('fabric_name') or '') == req_code)
-        if req_brand and rb and not (req_brand in rb or rb in req_brand):
+        if req_brand and rb and not (req_brand in rb or rb in req_brand
+                                     or (req_brand_root and rb_root
+                                         and req_brand_root == rb_root)):
             if not product_exact:
                 continue
         product = core.norm_code(rec.get('fabric_name') or '').replace('-', '')
@@ -265,7 +269,11 @@ def match_expected(req, records):
         raw_rec = core.norm_code(' '.join(str(rec.get(k) or '') for k in
                                          ('text', 'fname', 'fabric', 'pic_color',
                                           'fabric_note')))
-        cs = color_score(req_target, [rec.get('color')])
+        rec_colors = [rec.get('color')] + list(rec.get('colors') or [])
+        rec_colors = [c for c in rec_colors if c]
+        if not rec_colors:
+            rec_colors = core._note_color_hints(rec)
+        cs = color_score(req_target, rec_colors)
         if req_code and product:
             product_ok = (req_code in product or product in req_code
                           or (product_name and product_name in req_fabric_name)

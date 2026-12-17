@@ -1,9 +1,8 @@
 # -*- coding: utf-8 -*-
-"""缺失标准色审查面板。
+"""查不到色号审查面板。
 
 每次查询没有拿到“测试表标准色”的条目都会写入本机 miss_review.json；
-面板按颜色聚合高频缺口，并从字段、色号、厂家、款号、颜色、召回六层做诊断。
-诊断只给建议，不会自动放宽匹配规则。
+面板只记录查不到的色号、查询次数、面料品名和厂家，按“色号 + 面料品名 + 厂家”聚合。
 """
 from __future__ import annotations
 
@@ -54,12 +53,9 @@ REASON_META = {
 }
 
 TYPE_FILTERS = [
-    ('全部原因', 'all'),
-    ('字段问题', 'field'),
-    ('方法/召回', 'method'),
-    ('硬守卫拦截', 'guard'),
-    ('测试表缺卡', 'no_data'),
-    ('待诊断', 'pending'),
+    ('全部记录', 'all'),
+    ('未处理', 'open'),
+    ('已处理', 'processed'),
 ]
 
 
@@ -140,7 +136,27 @@ def _code_of(snap):
 
 
 def _brand_of(snap):
-    return (snap.get('vendor') or snap.get('brand') or '').strip()
+    # brand 是解析后的厂家；vendor 在“大身/白色大身”这类部位前缀下会夹带部位词，
+    # 审查要求显示真实厂家，所以优先 brand，vendor 只在 brand 为空时兜底。
+    brand = str(snap.get('brand') or '').strip()
+    if brand:
+        return brand
+    vendor = str(snap.get('vendor') or '').strip()
+    if vendor and not any(p in vendor for p in ('大身', '小身', '领口', '袖', '裤', '袋', '腰')):
+        return vendor
+    return ''
+
+
+def _fabric_name_of(snap):
+    """审查只记用户需要的面料品名，不把整段“厂家-款号-色号”塞进品名。"""
+    raw = str(snap.get('fabric') or '').strip()
+    if not raw:
+        return ''
+    try:
+        name = core.extract_fabric_name(raw)
+    except Exception:
+        name = ''
+    return (name or raw).strip()
 
 
 def _quick_reason(snap):
@@ -400,15 +416,26 @@ def record_results(results, dd_records, scope='', query_id='', version=''):
 
 
 def build_groups(events, std_recs=None, diagnose=True, diag_cache=None):
+    """按“色号 + 面料品名 + 厂家”聚合缺失查询。
+
+    审查只回答四个业务问题：哪个色号查不到、哪个面料品名、哪个厂家、
+    一共查了多少次。颜色、部位这些明细放在详情里，不参与分组。
+    """
     groups = defaultdict(list)
     for e in events or []:
         snap = e.get('snap') or {}
-        key = _display_color(snap)
+        code = _code_of(snap)
+        fabric_name = _fabric_name_of(snap)
+        brand = _brand_of(snap)
+        color = _display_color(snap)
+        key = (code or color, fabric_name, brand)
         groups[key].append(e)
     out = []
-    for color, evs in groups.items():
+    for key, evs in groups.items():
+        code, fabric_name, brand = key
         brands = Counter()
         parts = Counter()
+        colors = Counter()
         reasons = Counter()
         last = ''
         for e in evs:
@@ -417,21 +444,20 @@ def build_groups(events, std_recs=None, diagnose=True, diag_cache=None):
                 brands[_brand_of(snap)] += 1
             if snap.get('part'):
                 parts[snap.get('part')] += 1
+            colors[_display_color(snap)] += 1
             reasons[e.get('reason_key') or 'pending'] += 1
             last = max(last, e.get('created_at') or '')
         latest = max(evs, key=lambda x: x.get('created_at') or '')
         diag = latest.get('diag') if isinstance(latest.get('diag'), dict) else None
         if diag is None and diag_cache is not None:
-            diag = diag_cache.get(color)
+            diag = diag_cache.get(key)
         diag_full = bool(diag and diag.get('checks'))
         if diag is None and diagnose:
             diag = diagnose_event(latest, std_recs or [])
             diag_full = True
             if diag_cache is not None:
-                diag_cache[color] = diag
+                diag_cache[key] = diag
         if diag is None:
-            # 打开面板时先不做 1,400 条 × N 个颜色的全量诊断；
-            # 先显示事件自带的快速原因，选中该颜色时再补完整诊断树。
             diag = {
                 'reason_key': latest.get('reason_key') or 'pending',
                 'reason_label': latest.get('reason_label') or '待诊断',
@@ -440,10 +466,16 @@ def build_groups(events, std_recs=None, diagnose=True, diag_cache=None):
                 'examples': [],
             }
         out.append({
-            'color': color,
+            'key': key,
+            'color': _display_color(latest.get('snap') or {}),
+            'title': code or '未识别色号',
+            'code': code or '未识别色号',
+            'fabric_name': fabric_name or '未标面料',
+            'brand': brand or '未标厂家',
             'count': len(evs),
             'brands': brands,
             'parts': parts,
+            'colors': colors,
             'reasons': reasons,
             'last': last,
             'events': evs,
@@ -451,7 +483,7 @@ def build_groups(events, std_recs=None, diagnose=True, diag_cache=None):
             'diag': diag,
             'diag_full': diag_full,
         })
-    out.sort(key=lambda g: (-g['count'], g['color']))
+    out.sort(key=lambda g: (-g['count'], g['title']))
     return out
 
 
@@ -491,19 +523,19 @@ class GroupRow(QtWidgets.QWidget):
         title_box = QtWidgets.QVBoxLayout()
         title_box.setContentsMargins(0, 0, 0, 0)
         title_box.setSpacing(1)
-        title = QtWidgets.QLabel(group['color'])
+        title = QtWidgets.QLabel(group['title'])
         title.setStyleSheet(f'color:{TEXT};font-size:13px;font-weight:600;')
         title_box.addWidget(title)
-        sub = QtWidgets.QLabel(f'{group["count"]} 次 · {meta[0]}')
+        sub = QtWidgets.QLabel(f'{group["fabric_name"]} · {group["brand"]}')
         sub.setStyleSheet(f'color:{MUTED};font-size:11px;')
         title_box.addWidget(sub)
         h.addLayout(title_box, 1)
         cnt = QtWidgets.QLabel(str(group['count']))
         cnt.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         cnt.setFixedWidth(34)
-        cnt.setStyleSheet(f'color:{meta[1]};font-family:"Cascadia Mono","Consolas";font-size:13px;font-weight:700;')
+        cnt.setStyleSheet(f'color:{PRIMARY};font-family:"Cascadia Mono","Consolas";font-size:13px;font-weight:700;')
         h.addWidget(cnt, 0, Qt.AlignVCenter)
-        bar = MiniBar(group['count'], max_count, meta[1])
+        bar = MiniBar(group['count'], max_count, PRIMARY)
         bar.setFixedWidth(122)
         h.addWidget(bar, 0, Qt.AlignVCenter)
 
@@ -543,14 +575,14 @@ class ReviewRowDelegate(QtWidgets.QStyledItemDelegate):
         painter.setFont(f)
         painter.setPen(QtGui.QColor(TEXT))
         title_rect = QtCore.QRect(rect.left() + 40, rect.top() + 7, max(40, text_right - rect.left() - 40), 22)
-        title = painter.fontMetrics().elidedText(str(g.get('color') or ''), Qt.ElideRight, title_rect.width())
+        title = painter.fontMetrics().elidedText(str(g.get('title') or ''), Qt.ElideRight, title_rect.width())
         painter.drawText(title_rect, Qt.AlignVCenter | Qt.AlignLeft, title)
 
         f.setPixelSize(11)
         f.setBold(False)
         painter.setFont(f)
         painter.setPen(QtGui.QColor(MUTED))
-        sub = f'{g.get("count", 0)} 次 · {meta[0]}'
+        sub = f'{g.get("fabric_name", "")} · {g.get("brand", "")} · 查询 {g.get("count", 0)} 次'
         sub_rect = QtCore.QRect(rect.left() + 40, rect.top() + 28, max(40, text_right - rect.left() - 40), 18)
         painter.drawText(sub_rect, Qt.AlignVCenter | Qt.AlignLeft,
                          painter.fontMetrics().elidedText(sub, Qt.ElideRight, sub_rect.width()))
@@ -565,7 +597,7 @@ class ReviewRowDelegate(QtWidgets.QStyledItemDelegate):
         painter.drawRoundedRect(QtCore.QRect(bar_x, bar_y, bar_w, 8), 4, 4)
         frac = min(1.0, max(0, int(g.get('count') or 0)) / mx)
         if frac:
-            painter.setBrush(QtGui.QColor(meta[1]))
+            painter.setBrush(QtGui.QColor(PRIMARY))
             painter.drawRoundedRect(QtCore.QRect(bar_x, bar_y, max(4, int(bar_w * frac)), 8), 4, 4)
         painter.restore()
 
@@ -573,7 +605,7 @@ class ReviewRowDelegate(QtWidgets.QStyledItemDelegate):
 class ReviewPanel(QtWidgets.QDialog):
     def __init__(self, parent=None, dd_records=None, version='', store_path=STORE_FILE):
         super().__init__(parent)
-        self.setWindowTitle('缺失标准色审查面板')
+        self.setWindowTitle('查不到色号审查')
         self.setWindowFlags(self.windowFlags() | Qt.WindowMaximizeButtonHint)
         # 审查面板信息密度高，默认铺到屏幕的 94%×90%，最小也给到 1180×700，
         # 避免高频色组、诊断链路挤成一条窄缝。
@@ -647,10 +679,10 @@ class ReviewPanel(QtWidgets.QDialog):
         h.addWidget(mark, 0, Qt.AlignVCenter)
         tv = QtWidgets.QVBoxLayout()
         tv.setSpacing(2)
-        title = QtWidgets.QLabel('缺失标准色审查')
+        title = QtWidgets.QLabel('查不到色号审查')
         title.setObjectName('rvTitle')
         tv.addWidget(title)
-        sub = QtWidgets.QLabel('记录每次查不到的标准色，按颜色聚合；六层诊断定位是字段问题、召回问题还是测试表缺卡。')
+        sub = QtWidgets.QLabel('只记录查不到的色号、查询次数、面料品名和厂家；按“色号 + 面料品名 + 厂家”聚合。')
         sub.setObjectName('rvSub')
         tv.addWidget(sub)
         h.addLayout(tv, 1)
@@ -662,10 +694,10 @@ class ReviewPanel(QtWidgets.QDialog):
         stats = QtWidgets.QHBoxLayout()
         stats.setContentsMargins(20, 14, 20, 0)
         stats.setSpacing(10)
-        self.stat_total = self._stat_card('累计缺失', '0', '条记录')
-        self.stat_colors = self._stat_card('高频颜色', '0', '个颜色')
+        self.stat_total = self._stat_card('累计查询', '0', '条记录')
+        self.stat_colors = self._stat_card('查不到色号', '0', '个色号')
         self.stat_today = self._stat_card('今日新增', '0', '条记录')
-        self.stat_open = self._stat_card('待处理', '0', '个颜色')
+        self.stat_open = self._stat_card('待处理', '0', '个色号')
         for w in (self.stat_total, self.stat_colors, self.stat_today, self.stat_open):
             stats.addWidget(w, 1)
         root.addLayout(stats)
@@ -684,12 +716,12 @@ class ReviewPanel(QtWidgets.QDialog):
         tools.addWidget(self.filter_combo)
         self.search_edit = QtWidgets.QLineEdit()
         self.search_edit.setObjectName('rvSearch')
-        self.search_edit.setPlaceholderText('搜索颜色 / 厂家 / 色号')
+        self.search_edit.setPlaceholderText('搜索色号 / 面料品名 / 厂家')
         self.search_edit.textChanged.connect(self._queue_filter)
         self.search_edit.setMaximumWidth(260)
         tools.addWidget(self.search_edit)
         tools.addStretch(1)
-        rediag = QtWidgets.QPushButton('重新诊断')
+        rediag = QtWidgets.QPushButton('刷新记录')
         rediag.setObjectName('rvGhost')
         rediag.clicked.connect(self.refresh)
         tools.addWidget(rediag)
@@ -711,10 +743,10 @@ class ReviewPanel(QtWidgets.QDialog):
         lh = QtWidgets.QHBoxLayout()
         lh.setContentsMargins(16, 0, 16, 10)
         lh.setSpacing(6)
-        lt = QtWidgets.QLabel('高频找不到的标准色')
+        lt = QtWidgets.QLabel('查不到的色号')
         lt.setObjectName('rvCardTitle')
         lh.addWidget(lt)
-        self.list_cap = QtWidgets.QLabel('0 个颜色')
+        self.list_cap = QtWidgets.QLabel('0 组记录')
         self.list_cap.setObjectName('rvCardSub')
         lh.addWidget(self.list_cap)
         lh.addStretch(1)
@@ -735,15 +767,15 @@ class ReviewPanel(QtWidgets.QDialog):
         rv.setSpacing(6)
         rh = QtWidgets.QHBoxLayout()
         rh.setSpacing(8)
-        self.detail_title = QtWidgets.QLabel('选择一个颜色查看诊断')
+        self.detail_title = QtWidgets.QLabel('选择一个色号查看')
         self.detail_title.setObjectName('rvCardTitle')
         rh.addWidget(self.detail_title)
-        self.detail_badge = QtWidgets.QLabel('待诊断')
+        self.detail_badge = QtWidgets.QLabel('待处理')
         self.detail_badge.setStyleSheet(f'color:{FAINT};background:#F4F4F5;border-radius:4px;padding:2px 7px;font-size:11px;')
         rh.addWidget(self.detail_badge)
         rh.addStretch(1)
         rv.addLayout(rh)
-        self.detail_sub = QtWidgets.QLabel('从左侧选择高频缺失色')
+        self.detail_sub = QtWidgets.QLabel('从左侧选择查不到的色号')
         self.detail_sub.setObjectName('rvCardSub')
         rv.addWidget(self.detail_sub)
         self.body = QtWidgets.QTextBrowser()
@@ -759,7 +791,7 @@ class ReviewPanel(QtWidgets.QDialog):
         footer = QtWidgets.QHBoxLayout()
         footer.setContentsMargins(20, 10, 20, 14)
         footer.setSpacing(8)
-        self.footer_hint = QtWidgets.QLabel('只诊断、不改匹配规则；确认原因后再改 core.py 或补测试表。')
+        self.footer_hint = QtWidgets.QLabel('这里只记账：色号、查询次数、面料品名、厂家；修改匹配规则不在此面板进行。')
         self.footer_hint.setStyleSheet(f'color:{MUTED};font-size:11px;')
         footer.addWidget(self.footer_hint, 1)
         self.mark_btn = QtWidgets.QPushButton('标记本组已处理')
@@ -803,10 +835,13 @@ class ReviewPanel(QtWidgets.QDialog):
         q = (self.search_edit.text() or '').strip().lower()
         out = []
         for g in self.groups:
-            if key != 'all' and g['diag']['reason_key'] != key:
+            if key == 'open' and any(e.get('status') == 'processed' for e in g['events']):
+                continue
+            if key == 'processed' and not any(e.get('status') == 'processed' for e in g['events']):
                 continue
             if q:
-                blob = ' '.join([g['color'], *[b for b, _ in g['brands'].most_common(4)]])
+                blob = ' '.join([g['title'], g['fabric_name'], g['brand'],
+                                 *[c for c, _ in g['colors'].most_common(3)]])
                 if q not in blob.lower():
                     continue
             out.append(g)
@@ -817,8 +852,8 @@ class ReviewPanel(QtWidgets.QDialog):
 
     def _apply_filter(self):
         filtered = self._filtered_groups()
-        self.list_cap.setText(f'{len(filtered)} 个颜色')
-        current_key = self.current_group['color'] if self.current_group else ''
+        self.list_cap.setText(f'{len(filtered)} 组记录')
+        current_key = self.current_group['key'] if self.current_group else None
         max_count = max([g['count'] for g in filtered] or [1])
         self.listw.setProperty('max_count', max_count)
         self.listw.setUpdatesEnabled(False)
@@ -826,7 +861,7 @@ class ReviewPanel(QtWidgets.QDialog):
         self.listw.clear()
         for g in filtered:
             item = QtWidgets.QListWidgetItem()
-            item.setData(Qt.UserRole, g['color'])
+            item.setData(Qt.UserRole, g['key'])
             item.setData(Qt.UserRole + 1, g)
             item.setSizeHint(QtCore.QSize(0, 56))
             self.listw.addItem(item)
@@ -842,7 +877,7 @@ class ReviewPanel(QtWidgets.QDialog):
             self.listw.setCurrentRow(selected if selected is not None else 0)
         else:
             self.current_group = None
-            self.detail_title.setText('没有匹配的缺失记录')
+            self.detail_title.setText('没有匹配的色号')
             self.detail_sub.setText('调整筛选条件，或先查几条色单。')
             self.detail_badge.setText('空')
             self.detail_badge.setStyleSheet(
@@ -861,83 +896,87 @@ class ReviewPanel(QtWidgets.QDialog):
 
     def _update_stats(self):
         total = len(self.events)
-        colors = len({_display_color(e.get('snap') or {}) for e in self.events})
+        codes = len({_code_of(e.get('snap') or {}) or _display_color(e.get('snap') or {})
+                     for e in self.events})
         today = time.strftime('%Y-%m-%d')
         today_n = sum(1 for e in self.events if e.get('date') == today)
-        open_colors = len({_display_color(e.get('snap') or {})
-                           for e in self.events if e.get('status') != 'processed'})
+        open_codes = len({_code_of(e.get('snap') or {}) or _display_color(e.get('snap') or {})
+                          for e in self.events if e.get('status') != 'processed'})
         self.stat_total._num.setText(f'{total:,}')
-        self.stat_colors._num.setText(str(colors))
+        self.stat_colors._num.setText(str(codes))
         self.stat_today._num.setText(str(today_n))
-        self.stat_open._num.setText(str(open_colors))
+        self.stat_open._num.setText(str(open_codes))
 
     def _on_group_changed(self, current, previous):
         if current is None:
             return
-        color = current.data(Qt.UserRole)
-        self.current_group = next((g for g in self.groups if g['color'] == color), None)
+        key = current.data(Qt.UserRole)
+        self.current_group = next((g for g in self.groups if g['key'] == key), None)
         if not self.current_group:
             return
         g = self.current_group
-        if not g.get('diag_full'):
-            g['diag'] = diagnose_event(g['latest'], self.std_recs)
-            g['diag_full'] = True
-            self._diag_cache[g['color']] = g['diag']
-        diag = g['diag']
-        meta = REASON_META.get(diag['reason_key'], REASON_META['pending'])
-        self.detail_title.setText(g['color'])
-        self.detail_badge.setText(meta[0])
+        processed = all(e.get('status') == 'processed' for e in g['events'])
+        self.detail_title.setText(g['title'])
+        self.detail_badge.setText('已处理' if processed else '未处理')
         self.detail_badge.setStyleSheet(
-            f'color:{meta[1]};background:{meta[2]};border-radius:4px;padding:2px 7px;font-size:11px;')
-        parts = '、'.join(f'{k} {v}' for k, v in g['parts'].most_common(3)) or '未标注部位'
-        brands = '、'.join(f'{k} {v}' for k, v in g['brands'].most_common(3)) or '未识别厂家'
-        self.detail_sub.setText(f'{g["count"]} 次缺失 · {parts} · {brands} · 最近 {g["last"]}')
-        self.mark_btn.setEnabled(g['latest'].get('status') != 'processed')
+            f'color:{SUCCESS if processed else WARN};'
+            f'background:{SUCCESS_SOFT if processed else WARN_SOFT};'
+            'border-radius:4px;padding:2px 7px;font-size:11px;')
+        self.detail_sub.setText(
+            f'{g["fabric_name"]} · {g["brand"]} · 查询 {g["count"]} 次 · 最近 {g["last"]}')
+        self.mark_btn.setEnabled(not processed)
         self.body.setHtml(self._detail_html(g))
         self.body.verticalScrollBar().setValue(0)
 
     def _empty_html(self):
         return f'''<div style="padding:40px 20px;text-align:center;color:{MUTED};">
         <div style="font-size:28px;color:{SUCCESS};margin-bottom:8px;">✓</div>
-        <div style="font-size:14px;font-weight:600;color:{TEXT};">当前没有缺失记录</div>
-        <div style="font-size:11px;margin-top:6px;">执行查询后，没找到测试表标准色的条目会自动记录在这里。</div>
+        <div style="font-size:14px;font-weight:600;color:{TEXT};">当前没有查不到的色号</div>
+        <div style="font-size:11px;margin-top:6px;">执行查询后，测试表没有标准色的色号会自动记录在这里。</div>
         </div>'''
 
     def _detail_html(self, g):
-        d = g['diag']
-        meta = REASON_META.get(d['reason_key'], REASON_META['pending'])
         rows = []
-        icons = {'pass': ('✓', SUCCESS), 'warn': ('!', WARN), 'fail': ('✕', DANGER)}
-        for c in d['checks']:
-            ic, col = icons.get(c['status'], ('·', MUTED))
+        for e in sorted(g['events'], key=lambda x: x.get('created_at') or '', reverse=True)[:30]:
+            snap = e.get('snap') or {}
             rows.append(
-                f'<tr><td style="width:22px;color:{col};font-weight:700;">{ic}</td>'
-                f'<td style="padding:3px 8px 3px 0;color:{TEXT};font-size:11px;">{html.escape(c["name"])}</td>'
-                f'<td style="padding:3px 0;color:{MUTED};font-size:11px;">{html.escape(c["detail"])}</td></tr>'
-            )
-        suggestion = ''.join(f'<li style="margin:3px 0;">{html.escape(s)}</li>' for s in d['suggestions'])
-        examples = d.get('examples') or []
-        ex_html = ''.join(
-            f'<tr><td style="padding:3px 8px 3px 0;color:{MUTED};font-family:Consolas,monospace;font-size:10px;">'
-            f'{html.escape(x)}</td></tr>' for x in examples
-        ) or f'<div style="color:{FAINT};font-size:11px;">无同厂家/同色号近邻</div>'
-        latest = g['latest'].get('snap') or {}
-        raw = html.escape(latest.get('raw') or '')
-        reason = html.escape(d['reason_label'])
+                f'<tr>'
+                f'<td style="padding:4px 8px 4px 0;color:{MUTED};font-size:11px;white-space:nowrap;">'
+                f'{html.escape(str(e.get("created_at") or ""))}</td>'
+                f'<td style="padding:4px 8px 4px 0;color:{TEXT};font-size:11px;">'
+                f'{html.escape(_display_color(snap))}</td>'
+                f'<td style="padding:4px 0;color:{MUTED};font-size:11px;">'
+                f'{html.escape(str(snap.get("part") or "未标部位"))}</td>'
+                f'</tr>')
         return f'''
-        <div style="font-size:12px;color:{TEXT};margin-bottom:10px;">
-          <span style="background:{meta[2]};color:{meta[1]};border-radius:4px;padding:3px 8px;font-weight:600;">{reason}</span>
-          <span style="color:{MUTED};font-size:11px;margin-left:8px;">诊断基于测试表结构字段，不放宽近似颜色</span>
+        <div style="font-size:11px;color:{MUTED};margin:2px 0 8px;">
+          记录口径：色号查不到时记一条；同一色号 + 面料品名 + 厂家每查一次累加一次。
         </div>
-        <div style="font-size:11px;color:{MUTED};margin:8px 0 4px;">诊断树</div>
+        <table style="border-collapse:collapse;width:100%;margin-bottom:14px;">
+          <tr>
+            <td style="padding:4px 8px 4px 0;color:{MUTED};font-size:11px;">色号</td>
+            <td style="padding:4px 0;color:{TEXT};font-size:12px;font-weight:600;">{html.escape(g['title'])}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 8px 4px 0;color:{MUTED};font-size:11px;">面料品名</td>
+            <td style="padding:4px 0;color:{TEXT};font-size:12px;">{html.escape(g['fabric_name'])}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 8px 4px 0;color:{MUTED};font-size:11px;">厂家</td>
+            <td style="padding:4px 0;color:{TEXT};font-size:12px;">{html.escape(g['brand'])}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 8px 4px 0;color:{MUTED};font-size:11px;">查询次数</td>
+            <td style="padding:4px 0;color:{TEXT};font-size:12px;">{g['count']} 次</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 8px 4px 0;color:{MUTED};font-size:11px;">涉及颜色</td>
+            <td style="padding:4px 0;color:{TEXT};font-size:12px;">
+              {'、'.join(f'{k}({v})' for k, v in g['colors'].most_common())}</td>
+          </tr>
+        </table>
+        <div style="font-size:11px;color:{MUTED};margin:4px 0;">最近查询记录</div>
         <table style="border-collapse:collapse;width:100%;">{''.join(rows)}</table>
-        <div style="font-size:11px;color:{MUTED};margin:14px 0 4px;">改进建议（需人工确认）</div>
-        <ul style="margin:0 0 0 16px;padding:0;color:{TEXT};font-size:11px;">{suggestion}</ul>
-        <div style="font-size:11px;color:{MUTED};margin:14px 0 4px;">同厂家 / 同色号证据样本</div>
-        <div style="background:{HOVER};border:1px solid {BORDER_SOFT};border-radius:6px;padding:6px 10px;">{ex_html}</div>
-        <div style="font-size:11px;color:{MUTED};margin:12px 0 4px;">最近一次原始色单</div>
-        <div style="background:#FBFBFC;border:1px solid {BORDER_SOFT};border-radius:6px;padding:8px 10px;
-                    color:{TEXT};font-family:Consolas,monospace;font-size:10px;word-break:break-all;">{raw}</div>
         '''
 
     def mark_processed(self):
@@ -961,21 +1000,19 @@ class ReviewPanel(QtWidgets.QDialog):
 
     def export_csv(self):
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, '导出缺失审查 CSV', '缺失标准色审查.csv', 'CSV (*.csv)')
+            self, '导出查不到色号 CSV', '查不到色号审查.csv', 'CSV (*.csv)')
         if not path:
             return
         filtered = self._filtered_groups()
         try:
             with open(path, 'w', encoding='utf-8-sig', newline='') as f:
                 w = csv.writer(f)
-                w.writerow(['颜色', '缺失次数', '主因', '厂家', '部位', '最近出现', '建议'])
+                w.writerow(['色号', '面料品名', '厂家', '查询次数', '最近查询', '涉及颜色'])
                 for g in filtered:
                     w.writerow([
-                        g['color'], g['count'], g['diag']['reason_label'],
-                        '、'.join(f'{k}({v})' for k, v in g['brands'].most_common()),
-                        '、'.join(f'{k}({v})' for k, v in g['parts'].most_common()),
-                        g['last'], '；'.join(g['diag']['suggestions']),
+                        g['title'], g['fabric_name'], g['brand'], g['count'],
+                        g['last'], '、'.join(f'{k}({v})' for k, v in g['colors'].most_common()),
                     ])
-            QtWidgets.QMessageBox.information(self, '导出完成', f'已导出 {len(filtered)} 个颜色：\n{path}')
+            QtWidgets.QMessageBox.information(self, '导出完成', f'已导出 {len(filtered)} 组记录：\n{path}')
         except Exception as exc:
             QtWidgets.QMessageBox.warning(self, '导出失败', str(exc))

@@ -11,6 +11,7 @@ import re
 import sys
 import time
 import traceback
+import unicodedata
 import uuid
 
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -54,7 +55,92 @@ FONT_UI = '"Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei"'
 FONT_MONO = '"Cascadia Mono", "Consolas", "Microsoft YaHei UI"'
 
 APP_NAME = 'WF沃芙 标准色查询助手'
-APP_VERSION = 'V3.8.22'
+APP_VERSION = 'V3.8.28'
+VIDEO_HELP_NAME = '使用视频_30秒.mp4'
+USAGE_PDF_NAME = '使用说明_V3.8.28.pdf'
+
+
+def bundled_asset(*rel_paths):
+    """按开发目录、onedir 安装目录、PyInstaller _MEIPASS 顺序找随包文件。"""
+    roots = []
+    meipass = getattr(sys, '_MEIPASS', '')
+    if meipass:
+        roots.append(meipass)
+    if getattr(sys, 'frozen', False):
+        roots.append(os.path.dirname(sys.executable))
+    here = os.path.dirname(os.path.abspath(__file__))
+    roots.extend([here, os.path.dirname(here)])
+    seen = set()
+    for root in roots:
+        if not root or root in seen:
+            continue
+        seen.add(root)
+        for rel in rel_paths:
+            path = os.path.join(root, rel)
+            if os.path.isfile(path):
+                return path
+    return ''
+
+
+
+def _dir_key(name):
+    """把文件夹名压成比较键，容忍 Photoshop 少写/多写一个下划线。"""
+    s = unicodedata.normalize('NFKC', str(name or ''))
+    s = s.replace('_', '').replace(' ', '').replace('－', '-')
+    return s.casefold()
+
+
+def repair_existing_dir(path):
+    """返回磁盘上真实存在的目录；路径只差下划线/空格时自动纠正。
+
+    例：色单/PSD 生成
+    ``..._老品加新图_田育财_1899-12-30\\标准色``
+    磁盘实际
+    ``..._老品加新图__田育财_1899-12-30\\标准色``
+    """
+    raw = str(path or '').strip().strip('"').strip("'")
+    if not raw:
+        return ''
+    raw = os.path.expandvars(os.path.expanduser(raw))
+    p = os.path.normpath(raw)
+    if os.path.isdir(p):
+        return p
+
+    missing = []
+    cur = p
+    while cur:
+        if os.path.isdir(cur):
+            break
+        parent, tail = os.path.split(cur)
+        if not tail or parent == cur:
+            return ''
+        missing.insert(0, tail)
+        cur = parent
+    if not os.path.isdir(cur) or len(missing) > 4:
+        return ''
+
+    def walk(root, names):
+        if not names:
+            return root
+        try:
+            entries = [e for e in os.scandir(root)
+                       if e.is_dir(follow_symlinks=False)]
+        except OSError:
+            return ''
+        key = _dir_key(names[0])
+        matches = [e for e in entries if _dir_key(e.name) == key]
+        if not matches:
+            return ''
+        # 完全同名的优先；否则只允许唯一候选，避免跳到别的项目目录。
+        exact = [e for e in matches if e.name == names[0]]
+        candidates = exact or (matches if len(matches) == 1 else [])
+        for e in candidates:
+            got = walk(e.path, names[1:])
+            if got:
+                return got
+        return ''
+
+    return walk(cur, missing)
 APP_ICON = base.asset_path('WF沃芙.ico')
 BRAND_MARK = base.asset_path('brand_mark.png')
 EMPTY_ART = base.asset_path('empty_cards.png')
@@ -135,6 +221,8 @@ QLabel#panelNo { color: %(FAINT)s; font-family: %(FONT_MONO)s; font-size: 9px;
 QLabel#panelTitle { color: %(TEXT)s; font-size: 13px; font-weight: 600; }
 QLabel#panelHint { color: %(FAINT)s; font-size: 11px; }
 QLabel#sectionLabel { color: %(MUTED)s; font-size: 11px; font-weight: 600; }
+QLabel#scopeHint { color: %(PRIMARY)s; background: #EEF3FF; border: 1px solid #D6E2FF;
+                   border-radius: 6px; padding: 5px 7px; font-size: 10.5px; }
 QLabel#meta { color: %(MUTED)s; font-size: 12px; }
 QLabel#metaStrong { color: %(TEXT)s; font-size: 12px; font-weight: 600; }
 QLabel#emptyTitle { color: %(TEXT)s; font-size: 17px; font-weight: 600; }
@@ -312,6 +400,7 @@ _ICON_PATHS = {
     'refresh': '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/>',
     'help': '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
     'message': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    'contact': '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
     'folder': '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-1L9.5 3.4A2 2 0 0 0 7.8 2.6H4a2 2 0 0 0-2 2V18a2 2 0 0 0 2 2z"/>',
     'copy': '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     'check': '<path d="m5 12 5 5L20 7"/>',
@@ -753,6 +842,13 @@ class FeedbackDialog(QtWidgets.QDialog):
         note.setObjectName('statusRight')
         note.setWordWrap(True)
         v.addWidget(note)
+
+        contact_link = QtWidgets.QPushButton('也可以直接找作者小彻 · 钉钉扫码')
+        contact_link.setObjectName('linkBtn')
+        contact_link.setCursor(Qt.PointingHandCursor)
+        contact_link.setStyleSheet('text-align:left;padding:0;')
+        contact_link.clicked.connect(self.open_contact)
+        v.addWidget(contact_link)
         v.addStretch(1)
 
         btns = QtWidgets.QHBoxLayout()
@@ -772,6 +868,13 @@ class FeedbackDialog(QtWidgets.QDialog):
 
     def on_type_changed(self, text):
         self.editor.setFocus()
+
+    def open_contact(self):
+        parent = self.parent()
+        if parent is not None and hasattr(parent, 'show_contact_author'):
+            parent.show_contact_author()
+        else:
+            base.dlg_info(self, '联系作者', '请从主界面右上角「找小彻」打开二维码。')
 
     def on_save(self):
         content = self.editor.toPlainText().strip()
@@ -805,6 +908,669 @@ class FeedbackDialog(QtWidgets.QDialog):
                     f"版本：{APP_VERSION} · {rec['created_at']}")
             QtWidgets.QApplication.clipboard().setText(text)
         self.accept()
+
+
+class ContactAuthorDialog(QtWidgets.QDialog):
+    """联系作者 · 小彻：使用问题、找不到色号、同步异常、提意见都可以直接找。"""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle('联系作者 · 小彻')
+        self.setModal(False)
+        self.setAttribute(Qt.WA_DeleteOnClose, True)
+        self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
+        self.resize(780, 620)
+        self.setMinimumSize(720, 560)
+        self.setStyleSheet(
+            'QDialog{background:#F3F5F9;}'
+            'QFrame#caHead{background:#FFFFFF;border-bottom:1px solid #E5E7EB;}'
+            'QLabel#caKicker{color:#315DE7;font-size:10px;font-weight:700;}'
+            'QLabel#caTitle{color:#111827;font-size:23px;font-weight:700;}'
+            'QLabel#caSub{color:#6B7280;font-size:11px;}'
+            'QFrame#caCard{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:14px;}'
+            'QLabel#caName{color:#111827;font-size:16px;font-weight:700;}'
+            'QLabel#caRole{color:#71717A;font-size:10.5px;}'
+            'QLabel#caSection{color:#111827;font-size:12px;font-weight:700;}'
+            'QLabel#caBody{color:#3F3F46;font-size:10.5px;}'
+            'QLabel#caNote{background:#EDF8F2;color:#166534;border-radius:9px;'
+            'padding:10px 12px;font-size:10px;}'
+            'QPushButton#caPrimary{background:#315DE7;color:#FFFFFF;border:0;'
+            'border-radius:7px;height:34px;padding:0 16px;font-size:11px;font-weight:700;}'
+            'QPushButton#caPrimary:hover{background:#244CCB;}'
+            'QPushButton#caGhost{background:#FFFFFF;color:#315DE7;border:1px solid #C9D7FF;'
+            'border-radius:7px;height:32px;padding:0 12px;font-size:10.5px;font-weight:600;}'
+            'QPushButton#caGhost:hover{background:#EEF3FF;}'
+            'QPushButton#caQuiet{background:#FFFFFF;color:#52525B;border:1px solid #E4E4E7;'
+            'border-radius:7px;height:32px;padding:0 12px;font-size:10.5px;}'
+            'QPushButton#caQuiet:hover{background:#F4F4F5;}'
+        )
+
+        self.qr_path = bundled_asset('contact_xiaoche.png')
+        self.qr_pixmap = QtGui.QPixmap(self.qr_path) if self.qr_path else QtGui.QPixmap()
+
+        root = QtWidgets.QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+
+        head = QtWidgets.QFrame()
+        head.setObjectName('caHead')
+        head.setFixedHeight(86)
+        hh = QtWidgets.QVBoxLayout(head)
+        hh.setContentsMargins(26, 12, 24, 10)
+        hh.setSpacing(2)
+        kicker = QtWidgets.QLabel('作者直连 · 小彻')
+        kicker.setObjectName('caKicker')
+        hh.addWidget(kicker)
+        title = QtWidgets.QLabel('有问题，直接找小彻')
+        title.setObjectName('caTitle')
+        hh.addWidget(title)
+        sub = QtWidgets.QLabel('使用上的问题、找不到色号、同步报错，或者想提意见，都可以直接找我。')
+        sub.setObjectName('caSub')
+        hh.addWidget(sub)
+        root.addWidget(head)
+
+        body = QtWidgets.QWidget()
+        bh = QtWidgets.QHBoxLayout(body)
+        bh.setContentsMargins(22, 16, 22, 12)
+        bh.setSpacing(16)
+        root.addWidget(body, 1)
+
+        left = QtWidgets.QFrame()
+        left.setObjectName('caCard')
+        left.setFixedWidth(370)
+        lv = QtWidgets.QVBoxLayout(left)
+        lv.setContentsMargins(14, 14, 14, 14)
+        lv.setSpacing(7)
+        name_row = QtWidgets.QHBoxLayout()
+        name_row.setSpacing(9)
+        avatar = QtWidgets.QLabel('彻')
+        avatar.setFixedSize(32, 32)
+        avatar.setAlignment(Qt.AlignCenter)
+        avatar.setStyleSheet('background:#315DE7;color:#FFFFFF;border-radius:16px;'
+                             'font-size:14px;font-weight:700;')
+        name_row.addWidget(avatar, 0, Qt.AlignVCenter)
+        names = QtWidgets.QVBoxLayout()
+        names.setSpacing(0)
+        name = QtWidgets.QLabel('小彻')
+        name.setObjectName('caName')
+        names.addWidget(name)
+        role = QtWidgets.QLabel('标准色查询助手 作者')
+        role.setObjectName('caRole')
+        names.addWidget(role)
+        name_row.addLayout(names, 1)
+        lv.addLayout(name_row)
+
+        qr_box = QtWidgets.QFrame()
+        qr_box.setStyleSheet('QFrame{background:#FFFFFF;border:1px solid #E5E7EB;'
+                             'border-radius:10px;}')
+        qv = QtWidgets.QVBoxLayout(qr_box)
+        qv.setContentsMargins(9, 9, 9, 7)
+        qv.setSpacing(4)
+        self.qr_label = QtWidgets.QLabel()
+        self.qr_label.setAlignment(Qt.AlignCenter)
+        self.qr_label.setFixedSize(316, 316)
+        if not self.qr_pixmap.isNull():
+            self.qr_label.setPixmap(self.qr_pixmap.scaled(
+                300, 300, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        else:
+            self.qr_label.setText('二维码未随包\n请重新安装完整安装包')
+            self.qr_label.setStyleSheet('color:#A1A1AA;font-size:12px;')
+        qv.addWidget(self.qr_label, 0, Qt.AlignCenter)
+        tip = QtWidgets.QLabel('用钉钉「扫一扫」，加小彻好友')
+        tip.setAlignment(Qt.AlignCenter)
+        tip.setStyleSheet('color:#71717A;font-size:10px;border:0;background:transparent;')
+        qv.addWidget(tip)
+        lv.addWidget(qr_box, 0, Qt.AlignHCenter)
+        lv.addStretch(1)
+        bh.addWidget(left, 0)
+
+        right = QtWidgets.QVBoxLayout()
+        right.setSpacing(10)
+        section = QtWidgets.QLabel('这些问题都可以找我')
+        section.setObjectName('caSection')
+        right.addWidget(section)
+        topics = [
+            ('使用问题', '色单贴了查不到、复制失败、帮助视频打不开'),
+            ('色号 / 品名', '新品名或新厂家没有显示、测试表与结果对不上'),
+            ('同步异常', '钉钉登录失效、同步报错、图片下载失败'),
+            ('提意见', '界面不顺手、流程想简化、希望增加的新功能'),
+        ]
+        for topic, text in topics:
+            row = QtWidgets.QHBoxLayout()
+            row.setSpacing(8)
+            dot = QtWidgets.QLabel('●')
+            dot.setFixedWidth(10)
+            dot.setStyleSheet('color:#315DE7;font-size:8px;')
+            row.addWidget(dot, 0, Qt.AlignTop)
+            lab = QtWidgets.QLabel(f'<b>{topic}</b><br><span style="color:#71717A">{text}</span>')
+            lab.setObjectName('caBody')
+            lab.setWordWrap(True)
+            row.addWidget(lab, 1)
+            right.addLayout(row)
+
+        right.addSpacing(2)
+        note = QtWidgets.QLabel(
+            '发问题时带上：<b>软件版本</b> + <b>色单原文</b> + <b>截图</b>。<br>'
+            '这样不用来回问，能直接定位。')
+        note.setObjectName('caNote')
+        note.setWordWrap(True)
+        right.addWidget(note)
+        right.addStretch(1)
+        bh.addLayout(right, 1)
+
+        foot = QtWidgets.QFrame()
+        foot.setStyleSheet('QFrame{background:#FFFFFF;border-top:1px solid #E5E7EB;}')
+        foot.setFixedHeight(58)
+        fh = QtWidgets.QHBoxLayout(foot)
+        fh.setContentsMargins(22, 10, 22, 10)
+        fh.setSpacing(8)
+        self.copy_btn = QtWidgets.QPushButton('复制问题模板')
+        self.copy_btn.setObjectName('caPrimary')
+        self.copy_btn.setCursor(Qt.PointingHandCursor)
+        self.copy_btn.clicked.connect(self.copy_template)
+        fh.addWidget(self.copy_btn)
+        save_btn = QtWidgets.QPushButton('保存二维码')
+        save_btn.setObjectName('caGhost')
+        save_btn.setCursor(Qt.PointingHandCursor)
+        save_btn.clicked.connect(self.save_qr)
+        fh.addWidget(save_btn)
+        feedback_btn = QtWidgets.QPushButton('打开反馈记录')
+        feedback_btn.setObjectName('caQuiet')
+        feedback_btn.setCursor(Qt.PointingHandCursor)
+        feedback_btn.clicked.connect(self.open_feedback)
+        fh.addWidget(feedback_btn)
+        fh.addStretch(1)
+        self.status = QtWidgets.QLabel('')
+        self.status.setObjectName('caRole')
+        fh.addWidget(self.status, 0, Qt.AlignVCenter)
+        close_btn = QtWidgets.QPushButton('关闭')
+        close_btn.setObjectName('caQuiet')
+        close_btn.setCursor(Qt.PointingHandCursor)
+        close_btn.clicked.connect(self.close)
+        fh.addWidget(close_btn)
+        root.addWidget(foot)
+
+    def copy_template(self):
+        text = (
+            '【WF标准色查询助手 · 问题反馈】\n'
+            f'版本：{APP_VERSION}\n'
+            '问题类型：使用问题 / 提意见\n'
+            '色单原文：\n'
+            '截图：\n'
+        )
+        QtWidgets.QApplication.clipboard().setText(text)
+        self.copy_btn.setText('已复制')
+        self.status.setText('直接粘贴到钉钉发给小彻')
+        QtCore.QTimer.singleShot(1800, self._reset_copy_btn)
+
+    def _reset_copy_btn(self):
+        try:
+            self.copy_btn.setText('复制问题模板')
+            self.status.setText('')
+        except RuntimeError:
+            pass
+
+    def save_qr(self):
+        if self.qr_pixmap.isNull():
+            base.dlg_info(self, '没有二维码', '请重新安装完整安装包。')
+            return
+        default = os.path.join(os.path.expanduser('~'), 'Downloads', '小彻_钉钉二维码.png')
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(
+            self, '保存小彻的钉钉二维码', default, 'PNG 图片 (*.png)')
+        if not path:
+            return
+        if not path.lower().endswith('.png'):
+            path += '.png'
+        if self.qr_pixmap.save(path, 'PNG'):
+            self.status.setText('二维码已保存')
+        else:
+            base.dlg_error(self, '保存失败', '无法写入图片文件：\n' + path)
+
+    def open_feedback(self):
+        parent = self.parent()
+        if parent is not None and hasattr(parent, 'open_feedback'):
+            self.close()
+            parent.open_feedback()
+        else:
+            base.dlg_info(self, '反馈入口', '请从主界面右上角「反馈」打开反馈记录。')
+
+
+class VideoCanvas(QtWidgets.QWidget):
+    """把视频帧直接画到普通控件里，避开 QVideoWidget 在打包环境里黑屏的问题。"""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._image = QtGui.QImage()
+        self.setMinimumSize(320, 180)
+        self.setAttribute(Qt.WA_OpaquePaintEvent, True)
+        self.setStyleSheet('background:#0B1020;')
+
+    def set_frame(self, frame):
+        try:
+            if frame is None or not frame.isValid():
+                return
+            image = frame.toImage()
+            if image.isNull():
+                return
+            self._image = image
+            self.update()
+        except Exception:
+            pass
+
+    def clear(self):
+        self._image = QtGui.QImage()
+        self.update()
+
+    def paintEvent(self, event):
+        painter = QtGui.QPainter(self)
+        painter.fillRect(self.rect(), QtGui.QColor('#0B1020'))
+        if not self._image.isNull():
+            scaled = self._image.scaled(self.size(), Qt.KeepAspectRatio,
+                                        Qt.SmoothTransformation)
+            x = (self.width() - scaled.width()) // 2
+            y = (self.height() - scaled.height()) // 2
+            painter.drawImage(x, y, scaled)
+        painter.end()
+
+
+class VideoHelpDialog(QtWidgets.QDialog):
+    """帮助中心：软件内直接播放 30 秒真实操作视频。"""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle('使用视频 · ' + APP_NAME)
+        self.setAttribute(Qt.WA_DeleteOnClose, True)
+        self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
+        self.setStyleSheet(
+            'QDialog{background:#F3F5F9;}'
+            'QFrame#vhHead{background:#FFFFFF;border-bottom:1px solid #E5E7EB;}'
+            'QLabel#vhKicker{color:#315DE7;font-size:10px;font-weight:700;}'
+            'QLabel#vhTitle{color:#111827;font-size:22px;font-weight:700;}'
+            'QLabel#vhSub{color:#6B7280;font-size:11px;}'
+            'QLabel#vhBadge{background:#EEF3FF;color:#315DE7;border-radius:9px;'
+            'padding:4px 9px;font-size:10px;font-weight:700;}'
+            'QFrame#vhVideoCard{background:#0B1020;border-radius:12px;}'
+            'QFrame#vhControls{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:9px;}'
+            'QFrame#vhCard{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;}'
+            'QLabel#vhCardTitle{color:#111827;font-size:13px;font-weight:700;}'
+            'QLabel#vhStep{color:#3F3F46;font-size:10.5px;}'
+            'QLabel#vhNote{background:#EDF8F2;color:#166534;border-radius:8px;'
+            'padding:9px 11px;font-size:10px;}'
+            'QPushButton#vhPrimary{background:#315DE7;color:#FFFFFF;border:0;'
+            'border-radius:7px;height:34px;padding:0 15px;font-size:11px;font-weight:700;}'
+            'QPushButton#vhPrimary:hover{background:#244CCB;}'
+            'QPushButton#vhGhost{background:#FFFFFF;color:#315DE7;border:1px solid #C9D7FF;'
+            'border-radius:7px;height:32px;padding:0 11px;font-size:10.5px;font-weight:600;}'
+            'QPushButton#vhGhost:hover{background:#EEF3FF;}'
+            'QPushButton#vhQuiet{background:#FFFFFF;color:#52525B;border:1px solid #E4E4E7;'
+            'border-radius:7px;height:32px;padding:0 11px;font-size:10.5px;}'
+            'QPushButton#vhQuiet:hover{background:#F4F4F5;}'
+            'QSlider::groove:horizontal{height:4px;background:#E5E7EB;border-radius:2px;}'
+            'QSlider::sub-page:horizontal{background:#315DE7;border-radius:2px;}'
+            'QSlider::handle:horizontal{width:12px;margin:-4px 0;'
+            'background:#315DE7;border-radius:6px;}'
+            'QLabel#vhTime{color:#71717A;font-size:10px;}'
+            'QFrame#vhFoot{background:#FFFFFF;border-top:1px solid #E5E7EB;}'
+            'QLabel#vhFootNote{color:#71717A;font-size:10px;}'
+        )
+        avail = QtGui.QGuiApplication.primaryScreen().availableGeometry()
+        self.resize(min(1240, avail.width() - 80), min(800, avail.height() - 80))
+
+        self.video_path = bundled_asset('使用视频/' + VIDEO_HELP_NAME)
+        self.pdf_path = bundled_asset(USAGE_PDF_NAME)
+        self._dragging = False
+        self._player = None
+        self._video = None
+        self._audio = None
+        self._is_fullscreen = False
+        self._normal_geometry = None
+
+        root = QtWidgets.QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+
+        head = QtWidgets.QFrame()
+        head.setObjectName('vhHead')
+        head.setFixedHeight(78)
+        hh = QtWidgets.QHBoxLayout(head)
+        hh.setContentsMargins(22, 10, 20, 10)
+        hh.setSpacing(12)
+        titles = QtWidgets.QVBoxLayout()
+        titles.setSpacing(2)
+        kicker = QtWidgets.QLabel('帮助中心 · 使用视频')
+        kicker.setObjectName('vhKicker')
+        titles.addWidget(kicker)
+        title = QtWidgets.QLabel('30 秒看懂：贴色单 → 查标准色 → 复制')
+        title.setObjectName('vhTitle')
+        titles.addWidget(title)
+        sub = QtWidgets.QLabel('视频里的按钮就是当前软件的按钮；先看一遍，再照着做。')
+        sub.setObjectName('vhSub')
+        titles.addWidget(sub)
+        hh.addLayout(titles, 1)
+        badge = QtWidgets.QLabel(APP_VERSION)
+        badge.setObjectName('vhBadge')
+        hh.addWidget(badge, 0, Qt.AlignVCenter)
+        root.addWidget(head)
+        self._head = head
+
+        body = QtWidgets.QWidget()
+        bh = QtWidgets.QHBoxLayout(body)
+        bh.setContentsMargins(18, 14, 18, 10)
+        bh.setSpacing(14)
+        root.addWidget(body, 1)
+
+        left = QtWidgets.QVBoxLayout()
+        left.setSpacing(8)
+        video_card = QtWidgets.QFrame()
+        video_card.setObjectName('vhVideoCard')
+        vl = QtWidgets.QVBoxLayout(video_card)
+        vl.setContentsMargins(2, 2, 2, 2)
+        vl.setSpacing(0)
+        left.addWidget(video_card, 1)
+        bh.addLayout(left, 1)
+
+        self._video_host = vl
+        self._missing_label = QtWidgets.QLabel(
+            '没有找到随包视频。\n请重新安装完整安装包，或点右下角「用播放器打开」选择视频文件。', self)
+        self._missing_label.setAlignment(Qt.AlignCenter)
+        self._missing_label.setStyleSheet(
+            'color:#CBD5E1;font-size:12px;background:#0B1020;border-radius:10px;')
+        self._missing_label.setWordWrap(True)
+        self._missing_label.hide()
+
+        controls = QtWidgets.QFrame()
+        controls.setObjectName('vhControls')
+        controls.setFixedHeight(44)
+        ch = QtWidgets.QHBoxLayout(controls)
+        ch.setContentsMargins(8, 4, 10, 4)
+        ch.setSpacing(8)
+        self._play_btn = QtWidgets.QPushButton('播放')
+        self._play_btn.setObjectName('vhPrimary')
+        self._play_btn.setFixedWidth(72)
+        self._play_btn.setCursor(Qt.PointingHandCursor)
+        ch.addWidget(self._play_btn)
+        self._replay_btn = QtWidgets.QPushButton('重播')
+        self._replay_btn.setObjectName('vhQuiet')
+        self._replay_btn.setCursor(Qt.PointingHandCursor)
+        self._replay_btn.setFixedWidth(56)
+        ch.addWidget(self._replay_btn)
+        self._slider = QtWidgets.QSlider(Qt.Horizontal)
+        self._slider.setRange(0, 0)
+        self._slider.setCursor(Qt.PointingHandCursor)
+        ch.addWidget(self._slider, 1)
+        self._time_label = QtWidgets.QLabel('00:00 / 00:00')
+        self._time_label.setObjectName('vhTime')
+        self._time_label.setFixedWidth(88)
+        self._time_label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        ch.addWidget(self._time_label)
+        self._fs_btn = QtWidgets.QPushButton('全屏')
+        self._fs_btn.setObjectName('vhQuiet')
+        self._fs_btn.setCursor(Qt.PointingHandCursor)
+        self._fs_btn.setFixedWidth(58)
+        ch.addWidget(self._fs_btn)
+        left.addWidget(controls)
+
+        side = QtWidgets.QFrame()
+        side.setObjectName('vhCard')
+        side.setFixedWidth(300)
+        sv = QtWidgets.QVBoxLayout(side)
+        sv.setContentsMargins(15, 14, 15, 14)
+        sv.setSpacing(9)
+        side_title = QtWidgets.QLabel('视频里的 5 个动作')
+        side_title.setObjectName('vhCardTitle')
+        sv.addWidget(side_title)
+        steps = [
+            ('01', '贴整张色单', '一行一条，不拆行、不改品名'),
+            ('02', '点「查找标准色」', 'Ctrl+Enter 也可以'),
+            ('03', '核对识别结果', '勾了「先确认色号」就点确认'),
+            ('04', '只认绿色「标准色」', '蓝色只是最近色，不能替代'),
+            ('05', '勾绿色行 → 复制', 'N 是图片数，不是勾选行数'),
+        ]
+        for no, name, hint in steps:
+            row = QtWidgets.QHBoxLayout()
+            row.setSpacing(9)
+            num = QtWidgets.QLabel(no)
+            num.setFixedWidth(22)
+            num.setStyleSheet('color:#315DE7;font-size:10px;font-weight:700;')
+            row.addWidget(num, 0, Qt.AlignTop)
+            txt = QtWidgets.QLabel(f'<b>{name}</b><br><span style="color:#71717A">{hint}</span>')
+            txt.setObjectName('vhStep')
+            txt.setWordWrap(True)
+            row.addWidget(txt, 1)
+            sv.addLayout(row)
+        sv.addStretch(1)
+        note = QtWidgets.QLabel('默认勾选「只查测试表」。测试表确实没有，才取消勾选兜底。')
+        note.setObjectName('vhNote')
+        note.setWordWrap(True)
+        sv.addWidget(note)
+        self._pdf_btn = QtWidgets.QPushButton('图文说明')
+        self._pdf_btn.setObjectName('vhGhost')
+        self._pdf_btn.setCursor(Qt.PointingHandCursor)
+        self._pdf_btn.setEnabled(bool(self.pdf_path))
+        self._pdf_btn.setToolTip('打开两页图文说明')
+        link_row = QtWidgets.QHBoxLayout()
+        link_row.setSpacing(6)
+        link_row.addWidget(self._pdf_btn, 1)
+        contact_btn = QtWidgets.QPushButton('找小彻')
+        contact_btn.setObjectName('vhGhost')
+        contact_btn.setCursor(Qt.PointingHandCursor)
+        contact_btn.setToolTip('使用问题、找不到色号、提意见，直接联系作者')
+        contact_btn.clicked.connect(self._open_contact)
+        link_row.addWidget(contact_btn, 0)
+        sv.addLayout(link_row)
+        bh.addWidget(side, 0)
+        self._side = side
+
+        foot = QtWidgets.QFrame()
+        foot.setObjectName('vhFoot')
+        foot.setFixedHeight(48)
+        fh = QtWidgets.QHBoxLayout(foot)
+        fh.setContentsMargins(18, 6, 18, 6)
+        fh.setSpacing(8)
+        foot_note = QtWidgets.QLabel('29 秒 · 本地视频，不联网也能看 · 随时可以关掉继续干活')
+        foot_note.setObjectName('vhFootNote')
+        fh.addWidget(foot_note, 1)
+        self._open_btn = QtWidgets.QPushButton('用播放器打开')
+        self._open_btn.setObjectName('vhQuiet')
+        self._open_btn.setCursor(Qt.PointingHandCursor)
+        fh.addWidget(self._open_btn)
+        text_btn = QtWidgets.QPushButton('文字步骤')
+        text_btn.setObjectName('vhQuiet')
+        text_btn.setCursor(Qt.PointingHandCursor)
+        fh.addWidget(text_btn)
+        close_btn = QtWidgets.QPushButton('关闭')
+        close_btn.setObjectName('vhGhost')
+        close_btn.setCursor(Qt.PointingHandCursor)
+        fh.addWidget(close_btn)
+        root.addWidget(foot)
+        self._foot = foot
+
+        self._play_btn.clicked.connect(self._toggle_play)
+        self._fs_btn.clicked.connect(self._toggle_fullscreen)
+        self._replay_btn.clicked.connect(self._replay)
+        self._slider.sliderPressed.connect(self._slider_pressed)
+        self._slider.sliderReleased.connect(self._slider_released)
+        self._slider.sliderMoved.connect(self._seek)
+        self._open_btn.clicked.connect(self._open_external)
+        self._pdf_btn.clicked.connect(self._open_pdf)
+        text_btn.clicked.connect(self._show_text_steps)
+        close_btn.clicked.connect(self.close)
+
+        if self.video_path:
+            self._embed_player()
+        else:
+            vl.addWidget(self._missing_label)
+            self._play_btn.setEnabled(False)
+            self._replay_btn.setEnabled(False)
+            self._slider.setEnabled(False)
+
+    def _embed_player(self):
+        try:
+            from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer, QVideoSink
+        except Exception as exc:
+            self._video_host.addWidget(self._missing_label)
+            self._missing_label.setText('当前系统组件不支持软件内播放。\n' + str(exc) +
+                                        '\n请点右下角「用播放器打开」。')
+            self._play_btn.setEnabled(False)
+            self._replay_btn.setEnabled(False)
+            self._slider.setEnabled(False)
+            return
+
+        self._video = VideoCanvas(self)
+        self._video_host.addWidget(self._video, 1)
+        self._player = QMediaPlayer(self)
+        self._audio = QAudioOutput(self)
+        self._audio.setVolume(0.62)
+        self._player.setAudioOutput(self._audio)
+        self._sink = QVideoSink(self)
+        self._sink.videoFrameChanged.connect(self._video.set_frame)
+        self._player.setVideoSink(self._sink)
+        self._player.setSource(QtCore.QUrl.fromLocalFile(self.video_path))
+        self._player.playbackStateChanged.connect(self._on_state)
+        self._player.positionChanged.connect(self._on_position)
+        self._player.durationChanged.connect(self._on_duration)
+        self._player.mediaStatusChanged.connect(self._on_media_status)
+        self._player.errorOccurred.connect(self._on_error)
+        QtCore.QTimer.singleShot(120, self._player.play)
+        self._play_btn.setText('暂停')
+
+    def _toggle_play(self):
+        if not self._player:
+            return
+        if self._player.playbackState() == self._player.PlaybackState.PlayingState:
+            self._player.pause()
+        elif self._player.position() >= max(0, self._player.duration() - 300):
+            self._player.setPosition(0)
+            self._player.play()
+        else:
+            self._player.play()
+
+    def _replay(self):
+        if not self._player:
+            return
+        self._player.setPosition(0)
+        self._player.play()
+
+    def _on_state(self, state):
+        playing = state == self._player.PlaybackState.PlayingState
+        paused = state == self._player.PlaybackState.PausedState
+        self._play_btn.setText('暂停' if playing else ('继续' if paused else '播放'))
+
+    def _on_position(self, pos):
+        if not self._dragging:
+            self._slider.setValue(pos)
+        self._update_time(pos, self._player.duration() if self._player else 0)
+
+    def _on_duration(self, dur):
+        self._slider.setRange(0, max(0, dur))
+        self._update_time(self._player.position() if self._player else 0, dur)
+
+    def _on_media_status(self, status):
+        if status == self._player.MediaStatus.EndOfMedia:
+            self._play_btn.setText('重播')
+
+    def _on_error(self, error, message):
+        if error == self._player.Error.NoError:
+            return
+        self._missing_label.setText('视频播放失败：' + (message or '未知错误') +
+                                    '\n可以点右下角「用播放器打开」。')
+        if self._video is not None:
+            self._video.hide()
+        self._video_host.addWidget(self._missing_label)
+        self._missing_label.show()
+        self._play_btn.setEnabled(False)
+        self._replay_btn.setEnabled(False)
+
+    def _update_time(self, pos, dur):
+        def fmt(ms):
+            s = max(0, int(ms) // 1000)
+            return f'{s // 60:02d}:{s % 60:02d}'
+        self._time_label.setText(f'{fmt(pos)} / {fmt(dur)}')
+
+    def _slider_pressed(self):
+        self._dragging = True
+
+    def _slider_released(self):
+        self._dragging = False
+        if self._player:
+            self._player.setPosition(self._slider.value())
+
+    def _seek(self, value):
+        if self._player:
+            self._player.setPosition(value)
+
+    def _open_external(self):
+        if not self.video_path:
+            base.dlg_info(self, '没有视频文件', '请重新运行完整安装包。')
+            return
+        QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(self.video_path))
+
+    def _open_pdf(self):
+        if not self.pdf_path:
+            base.dlg_info(self, '没有图文说明', '请重新运行完整安装包。')
+            return
+        QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(self.pdf_path))
+
+    def _open_contact(self):
+        parent = self.parent()
+        if parent is not None and hasattr(parent, 'show_contact_author'):
+            self.close()
+            parent.show_contact_author()
+        else:
+            base.dlg_info(self, '找小彻', '请从主界面右上角「找小彻」打开联系作者。')
+
+    def _show_text_steps(self):        base.dlg_info(
+            self, '四步完成一次对色',
+            '粘贴色单 → 查找标准色 → 核对绿色标准色卡 → 勾选复制',
+            '1. 整张色单贴左侧，一行一条；行号与结果表序号对应。\n'
+            '2. 默认只查测试表；测试表确实没有，才取消勾选兜底。\n'
+            '3. 绿色「标准色卡」才是标准图；蓝色只是最近色。\n'
+            '4. 勾选绿色行后点「复制已选 N」，N 是可复制图片数。')
+
+    def _toggle_fullscreen(self):
+        self._is_fullscreen = not self._is_fullscreen
+        if self._is_fullscreen:
+            self._normal_geometry = self.geometry()
+            self._head.hide()
+            self._side.hide()
+            self._foot.hide()
+            self.showFullScreen()
+            self._fs_btn.setText('退出全屏')
+            self._fs_btn.setFixedWidth(76)
+            self.raise_()
+            self.activateWindow()
+        else:
+            self.showNormal()
+            if self._normal_geometry:
+                self.setGeometry(self._normal_geometry)
+            self._head.show()
+            self._side.show()
+            self._foot.show()
+            self._fs_btn.setText('全屏')
+            self._fs_btn.setFixedWidth(58)
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key_Escape:
+            if self._is_fullscreen:
+                self._toggle_fullscreen()
+            else:
+                self.close()
+            event.accept()
+            return
+        if event.key() == Qt.Key_Space and self._player:
+            self._toggle_play()
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+    def closeEvent(self, event):
+        if self._player:
+            try:
+                self._player.stop()
+                self._player.setSource(QtCore.QUrl())
+            except Exception:
+                pass
+        super().closeEvent(event)
 
 
 class ResultRow:
@@ -919,8 +1685,10 @@ class MainWindow(QtWidgets.QMainWindow):
         if not self.rows:
             self._apply_detail(False)
         dest = self.settings.value('dest')
-        if dest and os.path.isdir(str(dest)):
-            self.dest_edit.setText(str(dest))
+        if dest:
+            fixed_dest = repair_existing_dir(str(dest))
+            if fixed_dest:
+                self.dest_edit.setText(fixed_dest)
 
         sc = QtGui.QShortcut(QtGui.QKeySequence('Ctrl+Return'), self)
         sc.activated.connect(self.request_search)
@@ -1006,13 +1774,23 @@ class MainWindow(QtWidgets.QMainWindow):
         feedback_btn.clicked.connect(self.open_feedback)
         h.addWidget(feedback_btn, 0, Qt.AlignVCenter)
 
+        contact_btn = QtWidgets.QPushButton('找小彻')
+        contact_btn.setObjectName('topAction')
+        contact_btn.setCursor(Qt.PointingHandCursor)
+        contact_btn.setFixedHeight(30)
+        contact_btn.setIcon(svg_icon('contact'))
+        contact_btn.setIconSize(QtCore.QSize(15, 15))
+        contact_btn.setToolTip('联系作者小彻：使用问题、找不到色号、提意见都可以')
+        contact_btn.clicked.connect(self.show_contact_author)
+        h.addWidget(contact_btn, 0, Qt.AlignVCenter)
+
         self.review_btn = QtWidgets.QPushButton('审查')
         self.review_btn.setObjectName('topAction')
         self.review_btn.setCursor(Qt.PointingHandCursor)
         self.review_btn.setFixedHeight(30)
         self.review_btn.setIcon(svg_icon('alert'))
         self.review_btn.setIconSize(QtCore.QSize(15, 15))
-        self.review_btn.setToolTip('查看高频找不到的标准色，诊断是字段问题、召回问题还是测试表缺卡')
+        self.review_btn.setToolTip('查看查不到的色号：按色号、面料品名和厂家记录查询次数')
         self.review_btn.clicked.connect(self.open_review_panel)
         h.addWidget(self.review_btn, 0, Qt.AlignVCenter)
 
@@ -1022,7 +1800,8 @@ class MainWindow(QtWidgets.QMainWindow):
         help_btn.setFixedHeight(30)
         help_btn.setIcon(svg_icon('help'))
         help_btn.setIconSize(QtCore.QSize(15, 15))
-        help_btn.clicked.connect(self.show_usage_tips)
+        help_btn.setToolTip('打开 30 秒使用视频；也可以查看文字步骤')
+        help_btn.clicked.connect(self.show_video_help)
         h.addWidget(help_btn, 0, Qt.AlignVCenter)
 
         self.update_btn = QtWidgets.QPushButton('检查更新')
@@ -1155,7 +1934,7 @@ class MainWindow(QtWidgets.QMainWindow):
         ob.setContentsMargins(0, 0, 0, 0)
         ob.setSpacing(9)
 
-        lab = QtWidgets.QLabel('查询范围')
+        lab = QtWidgets.QLabel('查询范围 · 测试表优先')
         lab.setObjectName('sectionLabel')
         ob.addWidget(lab)
 
@@ -1163,18 +1942,22 @@ class MainWindow(QtWidgets.QMainWindow):
         self.cat_combo.setObjectName('catCombo')
         self.cat_combo.setFixedHeight(34)
         self.cat_combo.setToolTip(
-            '默认「全品」= 先查测试表，缺色再查正式 11 张面料分表。\n'
+            '默认「全品」= 先查测试表；测试表没有标准卡，才查正式分表兜底。\n'
             '共享盘默认关闭，开启后才兜底。\n\n分类包含：\n' + dd.CATEGORY_HELP)
-        self.cat_combo.addItem('全品 · 先查测试表', '')
+        self.cat_combo.addItem('全品 · 只查测试表', '')
         for _name, _sid in dd.ALL_SHEETS:
             idx = self.cat_combo.count()
-            text = ('　↳ ' + dd.sheet_label(_name)
-                    if _name == dd.TEST_SHEET[0] else dd.sheet_label(_name))
+            text = ('　↳ 兜底：' + dd.sheet_label(_name)
+                    if _name != dd.TEST_SHEET[0] else '　↳ ' + dd.sheet_label(_name))
             self.cat_combo.addItem(text, _name)
             self.cat_combo.setItemData(idx, dd.sheet_tip(_name, _sid), Qt.ToolTipRole)
         self.cat_combo.addItem('印花大类 · 全部分表', '__PRINT__')
         self.cat_combo.currentIndexChanged.connect(self.on_category_changed)
         ob.addWidget(self.cat_combo)
+        self.scope_hint = QtWidgets.QLabel('只查测试表（严格）；测试表没有就留空，其他表不参与。')
+        self.scope_hint.setObjectName('scopeHint')
+        self.scope_hint.setWordWrap(True)
+        ob.addWidget(self.scope_hint)
 
         chk_row = QtWidgets.QHBoxLayout()
         chk_row.setSpacing(14)
@@ -1194,10 +1977,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.test_only_chk.setObjectName('optionChk')
         self.test_only_chk.setCursor(Qt.PointingHandCursor)
         self.test_only_chk.setToolTip(
-            '严格模式：只在「测试表 · 全品类」里找。\n'
-            '测试表缺卡时显示“测试表无（未查共享盘）”，不会冒充共享盘结果；\n'
-            '要连共享盘色卡一起查，取消勾选即可。')
-        self.test_only_chk.setChecked(False)
+            '默认开启：只在「测试表 · 全品类」里找，正常不跨表。\n'
+            '测试表确实没有这张卡时，才取消勾选，按“测不到再查其他表”兜底。')
+        self.test_only_chk.setChecked(True)
+        self.test_only_chk.toggled.connect(self.update_scope_hint)
         chk_row.addWidget(self.test_only_chk)
         chk_row.addStretch(1)
         ob.addLayout(chk_row)
@@ -1243,9 +2026,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.print_btn.clicked.connect(self.open_print_search)
         ob.addWidget(self.print_btn)
 
-        key2 = QtWidgets.QLabel('测试表优先 · 正式表兜底 · 共享盘默认关闭')
+        key2 = QtWidgets.QLabel('默认只查测试表 · 测不到再手动放开兜底')
         key2.setObjectName('panelHint')
         ob.addWidget(key2)
+        self.update_scope_hint()
         ob.addStretch(1)
         split.addWidget(opts)
         split.setStretchFactor(0, 1)
@@ -1388,8 +2172,10 @@ class MainWindow(QtWidgets.QMainWindow):
         ev.addWidget(self.empty_title)
         ev.addSpacing(6)
         self.empty_sub = QtWidgets.QLabel(
-            '支持 ERP 与钉钉格式。保留原始色号、面料与行号，结果回到同一张工作面。')
+            '支持 ERP 与钉钉格式。批量查一个品类：先在左侧「查询范围」选品类，再贴整张色单一次查完。')
         self.empty_sub.setObjectName('emptySub')
+        self.empty_sub.setWordWrap(True)
+        self.empty_sub.setMaximumWidth(620)
         self.empty_sub.setAlignment(Qt.AlignCenter)
         ev.addWidget(self.empty_sub)
         ev.addSpacing(22)
@@ -1980,15 +2766,20 @@ class MainWindow(QtWidgets.QMainWindow):
                         row.req.code or row.req.brand or '').strip()
             if self.test_only_chk.isChecked():
                 w['sub'].setText(
-                    f'品名 {name_txt or "—"} · 测试表无（未查共享盘）')
+                    f'品名 {name_txt or "—"} · 测试表无（严格）')
                 w['sub'].setToolTip(
                     f'色单面料品名：{name_txt or "未识别"}\n'
-                    '测试表没有这个色号的标准卡；严格模式不跨表、不套用色单品名。\n'
-                    '共享盘可能有这张卡：取消「只查测试表」后再查。')
+                    '严格模式只查测试表，不跨表、不套用色单品名。\n'
+                    '测试表确实没有时，取消「只查测试表」再重查其他表。')
             else:
+                w['sub'].setText(
+                    f'品名 {name_txt or "—"} · 测试表无标准卡')
+                w['sub'].setToolTip(
+                    f'色单面料品名：{name_txt or "未识别"}\n'
+                    '测试表没有这张标准卡；已按兜底规则查过其他表，仍没有可用标准色。')
                 code_txt = name_txt or '—'
                 kind = '品名' if name_txt else '底布'
-                w['sub'].setText(f'{kind} {code_txt}')
+                w['sub'].setText(f'{kind} {code_txt} · 未找到')
                 w['sub'].setToolTip(row.req.raw)
         std = std_label_for(row.req) or '—'
         w['code'].setText(std or '—')
@@ -2006,11 +2797,11 @@ class MainWindow(QtWidgets.QMainWindow):
             w['lvl'].setText('—')
             w['lvl'].setStyleSheet(f'color:{FAINT};font-size:9px;background:transparent;')
             w['type_cell'].set_kind(
-                '测试表无（未查共享盘）' if self.test_only_chk.isChecked() else '未找到',
+                '测试表无（严格）' if self.test_only_chk.isChecked() else '未找到',
                 DANGER, strong=True)
-            w['src'].setText('测试表（严格·未查共享盘）' if self.test_only_chk.isChecked() else
+            w['src'].setText('测试表（严格）' if self.test_only_chk.isChecked() else
                              ('钉钉 / 共享盘' if self.use_shared else '钉钉'))
-            w['cnt'].setText('严格模式不查共享盘' if self.test_only_chk.isChecked() else '无可复制图')
+            w['cnt'].setText('严格模式不查其他表' if self.test_only_chk.isChecked() else '无可复制图')
             return
         pm = self._thumb_pixmap(rec.get('thumb') or rec.get('path'))
         if pm is None:
@@ -2177,10 +2968,10 @@ class MainWindow(QtWidgets.QMainWindow):
             self.d_fname.setText('未匹配到图片')
             self.d_type.setText(
                 f'<span style="color:{DANGER}">●</span> '
-                + ('测试表无（未查共享盘）' if self.test_only_chk.isChecked() else '未找到'))
+                + ('测试表无（严格）' if self.test_only_chk.isChecked() else '未找到'))
             self.d_type.setStyleSheet(f'color:{DANGER};font-size:10.5px;background:transparent;')
             self.d_source.setText(
-                '严格模式：只查测试表，共享盘未查；取消「只查测试表」可看共享盘色卡'
+                '严格模式：只查测试表，其他表未查；测试表确实没有时再取消勾选'
                 if self.test_only_chk.isChecked()
                 else ('钉钉 / 共享盘均未匹配' if self.use_shared else '钉钉未匹配；共享盘关闭'))
             self.d_dir.setText('—')
@@ -2394,19 +3185,33 @@ class MainWindow(QtWidgets.QMainWindow):
             row.checked = row.widgets['chk'].isChecked()
         self.update_selection()
 
+    def _row_copyable(self, row):
+        """是否有可交给复制线程的标准色图；钉钉懒下载记录也算可复制。"""
+        rec = row.current
+        if not rec:
+            return False
+        if rec.get('src') == 'dd':
+            return True
+        path = str(rec.get('path') or '').strip()
+        return bool(path and os.path.isfile(path))
+
     def update_selection(self):
-        n = sum(1 for r in self.rows if r.current and r.checked)
+        selected_n = sum(1 for r in self.rows if r.checked)
+        copy_n = sum(1 for r in self.rows if r.checked and self._row_copyable(r))
         matched = sum(1 for r in self.rows if r.current)
         std_n = sum(1 for r in self.rows if self._row_std(r))
         total = len(self.rows)
-        self.copy_btn.setText(f'复制已选 {n}')
-        self.copy_btn.setEnabled(bool(n))
+        if selected_n and copy_n < selected_n:
+            self.copy_btn.setText(f'复制可复制 {copy_n} · 已选 {selected_n}')
+        else:
+            self.copy_btn.setText(f'复制已选 {copy_n}')
+        self.copy_btn.setEnabled(bool(copy_n))
         self.hit_chip.setText(f'{matched} / {total}' if total else '0 / 0')
         self.std_chip.setText(f'标准色 {std_n}')
         self.std_chip.setProperty('accent', std_n > 0)
         self.std_chip.style().unpolish(self.std_chip)
         self.std_chip.style().polish(self.std_chip)
-        self.sel_chip.setText(f'已选 {n}/{matched}' if matched else '已选 0')
+        self.sel_chip.setText(f'已选 {selected_n}/{matched}' if matched else '已选 0')
         self.update_unmarked_hint()
 
     def _row_unmarked(self, row):
@@ -2786,17 +3591,65 @@ class MainWindow(QtWidgets.QMainWindow):
             self.cat_combo.setToolTip(
                 '印花大类默认搜全部分表；也可只选某个面料分类。\n\n分类包含：\n'
                 + dd.CATEGORY_HELP)
+            if hasattr(self, 'test_only_chk'):
+                self.test_only_chk.setEnabled(False)
         else:
             if (self.cat_combo.currentData() or '') == '__PRINT__':
                 self.cat_combo.setCurrentIndex(0)
             self.search_btn.setText('查找标准色')
             self.cat_combo.setToolTip(
-                '默认「全品」= 先查测试表，缺色再查正式 11 张面料分表。\n'
+                '默认「全品」= 先查测试表；测试表没有标准卡，才查正式分表。\n'
                 '共享盘默认关闭，开启后才兜底。\n\n分类包含：\n' + dd.CATEGORY_HELP)
+            if hasattr(self, 'test_only_chk'):
+                self.test_only_chk.setEnabled(True)
+                self.test_only_chk.setToolTip(
+                    '默认开启：只在「测试表 · 全品类」里找，正常不跨表。\n'
+                    '测试表确实没有这张卡时，才取消勾选；取消后先查测试表，测不到才按上方品类兜底。')
+        self.update_scope_hint()
+
+    def _scope_display(self):
+        return (self.cat_combo.currentText().strip()
+                .replace('　↳ ', '').strip())
+
+    def update_scope_hint(self):
+        """默认只查测试表；其他表只在手动放开兜底后才参与。"""
+        if not hasattr(self, 'scope_hint') or not hasattr(self, 'cat_combo'):
+            return
+        cat = self.cat_combo.currentData() or ''
+        if self.print_mode.isChecked():
+            self.scope_hint.setText('印花批量：选具体印花品类，一次贴整张花号色单。')
+            return
+        if self.test_only_chk.isChecked():
+            if cat and cat != dd.TEST_SHEET[0]:
+                self.scope_hint.setText(
+                    f'只查测试表（严格）；「{self._scope_display()}」仅作取消勾选后的兜底范围。')
+            else:
+                self.scope_hint.setText('只查测试表（严格）；测试表没有就留空，其他表不参与。')
+            return
+        if cat and cat != dd.TEST_SHEET[0]:
+            self.scope_hint.setText(
+                f'已放开兜底：先查测试表；测不到才回查「{self._scope_display()}」。')
+        elif cat:
+            self.scope_hint.setText('已放开兜底：先查测试表；测不到再查其他分表。')
+        else:
+            self.scope_hint.setText('已放开兜底：先查测试表；测不到再查其他分表（不建议常开）。')
 
     def on_category_changed(self):
-        if (self.cat_combo.currentData() or '') == '__PRINT__':
+        if not hasattr(self, 'cat_combo') or not hasattr(self, 'test_only_chk'):
+            return
+        cat = self.cat_combo.currentData() or ''
+        if cat != '__PRINT__' and self.print_mode.isChecked():
+            # 从「印花批量」切到普通面料品类时，必须退出印花模式，
+            # 否则下面仍会按印花大类查，品类选择看起来生效、实际没生效。
+            self.print_mode.setChecked(False)
+        if cat == '__PRINT__':
             self.print_mode.setChecked(True)
+        else:
+            self.test_only_chk.setEnabled(not self.print_mode.isChecked())
+            self.test_only_chk.setToolTip(
+                '默认开启：只在「测试表 · 全品类」里找，正常不跨表。\n'
+                '测试表确实没有这张卡时，才取消勾选；取消后先查测试表，测不到才按上方品类兜底。')
+        self.update_scope_hint()
 
     def request_search(self):
         if self._search_thread and self._search_thread.isRunning():
@@ -2825,7 +3678,9 @@ class MainWindow(QtWidgets.QMainWindow):
             category = ''
             self.print_mode.setChecked(True)
         print_mode = self.print_mode.isChecked()
+        # 默认勾选 = 严格只查测试表；只有手动取消勾选，才允许测试表缺卡时兜底。
         test_only = bool(self.test_only_chk.isChecked() and not print_mode)
+        allow_fallback = (not test_only) and not print_mode
         if not print_mode and not self.dd_records and not (self.use_shared and self.records):
             base.dlg_info(self, '钉钉色库还未同步',
                           '请先点右上角「同步钉钉」；共享盘默认关闭，需要旧图兜底时再点开。')
@@ -2854,9 +3709,14 @@ class MainWindow(QtWidgets.QMainWindow):
         self.hit_chip.setText('正在搜索')
         if hasattr(self, 'unmarked_bar'):
             self.unmarked_bar.hide()
-        scope = ('印花大类 · 全部分表' if print_mode else
-                 ('测试表 · 只查测试表（不跨表）' if test_only else
-                  ('全品 · 先查测试表' if not category else dd.sheet_label(category))))
+        if print_mode:
+            scope = '印花大类 · 全部分表'
+        elif category and allow_fallback:
+            scope = f'测试表优先 · 测不到再查「{dd.sheet_label(category)}」'
+        elif allow_fallback:
+            scope = '测试表优先 · 测不到再查其他表'
+        else:
+            scope = '测试表 · 只查测试表（严格）'
         self.status.setText(f'正在匹配 {len(reqs)} 条 · 范围 {scope}')
         self.status.setStyleSheet(f'color:{PRIMARY};')
         self._review_query_id = uuid.uuid4().hex[:12]
@@ -2945,7 +3805,12 @@ class MainWindow(QtWidgets.QMainWindow):
             self.empty_art.show()
             self.empty_steps.show()
             self.empty_title.setText('没有匹配结果')
-            self.empty_sub.setText('检查色单格式，或改用「全品 · 先查测试表」再试')
+            cat = self.cat_combo.currentData() or ''
+            if cat and cat != dd.TEST_SHEET[0] and cat != '__PRINT__':
+                self.empty_sub.setText(
+                    f'当前只查「{self._scope_display()}」；如果确定是别的品类，切换查询范围再查。')
+            else:
+                self.empty_sub.setText('检查色单格式，或改用「全品 · 先查测试表」再试')
             self.hit_chip.setText('无匹配')
             self.std_chip.hide()
             self.sel_chip.hide()
@@ -3383,15 +4248,15 @@ class MainWindow(QtWidgets.QMainWindow):
             n = len(review.ReviewStore().load())
             self.review_btn.setText(f'审查 {n:,}' if n else '审查')
             self.review_btn.setToolTip(
-                f'已记录 {n} 条缺失标准色；点击查看高频缺口和诊断'
-                if n else '查看高频找不到的标准色，诊断字段/召回/测试表缺卡')
+                f'已记录 {n} 条查不到色号的查询；点击查看色号、查询次数、面料品名和厂家'
+                if n else '查看查不到的标准色：按色号、面料品名和厂家记录查询次数')
         except Exception:
             self.review_btn.setText('审查')
 
     def open_review_panel(self):
         try:
             # 审查面板首次创建要铺布局和样式；复用同一个窗口后，
-            # 再次打开只刷新数据，不再重复创建 126 个颜色行。
+            # 再次打开只刷新数据，不再重复创建上百个色号/品名/厂家分组行。
             dlg = getattr(self, '_review_dlg', None)
             if dlg is None:
                 dlg = review.ReviewPanel(self, self.dd_records, version=APP_VERSION)
@@ -3429,22 +4294,47 @@ class MainWindow(QtWidgets.QMainWindow):
             self.dest_edit.setText(dest)
 
     def do_copy(self):
+        selected_rows = [row for row in self.rows if row.checked]
         items = []
         for i, row in enumerate(self.rows, 1):
-            if row.checked and row.current:
+            if row.checked and self._row_copyable(row):
                 # 文件名用用户色单原文里的「颜色 + 厂家/面料/色号」，
                 # 例如“黑色撞白色-杰盛毛纱-2_28S高弹包芯纱-E660(WF001).jpg”，
                 # 导出后能直接对回色单，不再只留一个颜色词。
                 items.append((i, row.req.color or row.req.display, row.current,
                               core.export_name_for_request(row.req)))
+        skipped_n = max(0, len(selected_rows) - len(items))
         if not items:
-            base.dlg_info(self, '没有可复制的条目', '当前没有勾选任何已命中的标准色。')
+            base.dlg_info(self, '没有可复制的图片',
+                          f'已选 {len(selected_rows)} 行，但没有一行匹配到标准色图。\n'
+                          '先确认色号/面料品名；测试表确实没有这张卡，再取消「只查测试表」兜底重查。')
             return
         dest = self.dest_edit.text().strip()
+        fixed_dest = repair_existing_dir(dest) if dest else ''
+        if fixed_dest and fixed_dest != dest:
+            dest = fixed_dest
+            self.dest_edit.setText(dest)
+            self.status.setText('已自动修正保存目录 · 可直接复制')
+        if dest and not os.path.isdir(dest):
+            parent = os.path.dirname(os.path.normpath(dest))
+            if parent and os.path.isdir(parent):
+                try:
+                    os.makedirs(dest, exist_ok=True)
+                    self.status.setText('已创建保存目录 · 可直接复制')
+                except OSError:
+                    pass
         if not dest or not os.path.isdir(dest):
+            self.raise_()
+            self.activateWindow()
+            base.dlg_info(
+                self, '保存目录无效',
+                (f'当前保存目录不存在：\n{dest or "（空）"}\n\n'
+                 '请在下个窗口重新选择一个本地文件夹；\n'
+                 '如果复制前改了 Photoshop 文档名，目录名差一个下划线也会自动找回。'))
             self.pick_dest()
             dest = self.dest_edit.text().strip()
             if not dest or not os.path.isdir(dest):
+                self.status.setText('未复制 · 保存目录无效')
                 return
         self._copy_lowq = 0
         try:
@@ -3455,6 +4345,9 @@ class MainWindow(QtWidgets.QMainWindow):
         u_n = sum(1 for row in self.rows if row.checked and self._row_unmarked(row))
         m_n = sum(1 for row in self.rows if row.checked and self._row_mismatch(row))
         copy_msg = f'将复制 {len(items)} 张标准色到：\n{dest}\n\n共享盘保持只读。'
+        if skipped_n:
+            copy_msg += (f'\n已选 {len(selected_rows)} 行，其中 {skipped_n} 行'
+                         '没有标准色图，本次自动跳过，不会写入空文件。')
         copy_msg += ('\n文件名按用户色单输入命名：颜色-厂家/面料/色号，'
                      '如“黑色撞白色-杰盛毛纱-2_28S高弹包芯纱-E660.jpg”；'
                      '同批或目标目录重名自动加 (2)(3) 区分。')
@@ -3469,13 +4362,13 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         bad = set()
         errors = []
-        lazy = [(i, c, r) for i, c, r in items
+        lazy = [(i, c, r, hint) for i, c, r, hint in items
                 if r.get('src') == 'dd'
                 and (not (r.get('path') and os.path.exists(r['path']))
                      or dd.is_placeholder_file(r['path']))]
         if lazy:
             ok_n = 0
-            for i, c, r in lazy:
+            for i, c, r, hint in lazy:
                 # 连续原图请求最容易触发钉钉限流；每张留 0.3 秒间隔，
                 # 18 张只多约 5 秒，但能显著减少“暂无权限访问”占位图。
                 time.sleep(0.3)
@@ -3491,7 +4384,7 @@ class MainWindow(QtWidgets.QMainWindow):
         # 复制前再审计一次：拦住“暂无权限访问”占位图，以及不同色号返回同一张占位图。
         # 这一层是兜底，确保即使钉钉又换新版占位图，也不会写进目标目录。
         for rec, reason in dd.audit_placeholder_items(
-                [r for _, _, r in items if r.get('src') == 'dd']):
+                [r for _, _, r, _hint in items if r.get('src') == 'dd']):
             if id(rec) in bad:
                 continue
             bad.add(id(rec))
@@ -3517,7 +4410,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.status.setText('未复制：原图被钉钉挡回')
             return
         self._copy_lowq = sum(
-            1 for _, _, r in items
+            1 for _, _, r, _hint in items
             if str(r.get('quality') or '') in ('200px缓存', '200px', '400px')
         )
         self.copy_btn.setEnabled(False)
@@ -3563,6 +4456,40 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.sync_dingtalk()
             return
         base.dlg_error(self, '复制失败', head or '复制过程中出错，请重试。', detail.strip())
+
+    def show_contact_author(self):
+        old = getattr(self, '_contact_dlg', None)
+        if old is not None:
+            try:
+                old.showNormal()
+                old.raise_()
+                old.activateWindow()
+                return
+            except Exception:
+                self._contact_dlg = None
+        dlg = ContactAuthorDialog(self)
+        self._contact_dlg = dlg
+        dlg.destroyed.connect(lambda: setattr(self, '_contact_dlg', None))
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
+
+    def show_video_help(self):
+        old = getattr(self, '_video_help_dlg', None)
+        if old is not None:
+            try:
+                old.showNormal()
+                old.raise_()
+                old.activateWindow()
+                return
+            except Exception:
+                self._video_help_dlg = None
+        dlg = VideoHelpDialog(self)
+        self._video_help_dlg = dlg
+        dlg.destroyed.connect(lambda: setattr(self, '_video_help_dlg', None))
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
 
     def show_usage_tips(self):
         base.dlg_info(
@@ -3696,7 +4623,9 @@ def main():
             if data.get('text'):
                 w.editor.setPlainText(data['text'])
             if data.get('dest'):
-                w.dest_edit.setText(data['dest'])
+                fixed_dest = repair_existing_dir(data['dest'])
+                if fixed_dest:
+                    w.dest_edit.setText(fixed_dest)
         except Exception:
             pass
         try:
@@ -3705,6 +4634,10 @@ def main():
             pass
     if '--auto-sync' in sys.argv:
         QtCore.QTimer.singleShot(6000, w.sync_dingtalk)
+    if '--help-video' in sys.argv:
+        QtCore.QTimer.singleShot(800, w.show_video_help)
+    if '--contact' in sys.argv:
+        QtCore.QTimer.singleShot(800, w.show_contact_author)
 
     shot = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--v2shot=')), None)
     if shot:

@@ -2372,7 +2372,8 @@ def extract_fabric_name(fabric):
 
 class Request:
     __slots__ = ('color', 'fabric', 'fabric_name', 'brand', 'vendor', 'code', 'seq', 'std_code', 'auth_std', 'wf_code',
-                 'inner', 'raw', 'part', 'is_print', 'is_stripe', 'stripe_codes', 'is_denim')
+                 'inner', 'raw', 'part', 'is_print', 'is_stripe', 'stripe_codes', 'is_denim',
+                 'strict_blank')
 
     def __init__(self, color, fabric, inner, raw, part=''):
         # 【上衣】 大身 这类复合部位标签，只保留最后一个真实部位，避免卡片标题过长
@@ -2395,6 +2396,7 @@ class Request:
         self.inner = inner
         self.raw = raw
         self.part = part
+        self.strict_blank = False
         self.brand = ''
         self.vendor = ''
         self.code = ''
@@ -3416,6 +3418,24 @@ def _request_color_targets(req):
     return targets
 
 
+def _note_color_hints(rec):
+    """颜色列为空时，从面料备注/文件名里的“(肉蔻色)”等括号色名补回颜色。
+    只用于测试表标准卡：色库里大量 CA/AC 卡的颜色列是空的，但
+    fabric_note 明确写了 “肉蔻色-[...] (肉蔻色)”，丢掉就会误判成无此色。
+    """
+    txt = ' '.join(str(rec.get(k) or '') for k in ('fabric_note', 'fname', 'fabric'))
+    hints = []
+    for m in re.findall(r'[（(]\s*([^()（）]{1,8})\s*[）)]', txt):
+        v = m.strip()
+        if v and any(ch in v for ch in '色白黑红蓝绿灰粉棕杏米咖紫黄橙驼卡其'):
+            if v not in hints:
+                hints.append(v)
+    m = re.match(r'\s*([\u4e00-\u9fa5]{1,8}[色白黑红蓝绿灰粉棕杏米咖紫黄橙驼卡其][0-9A-Za-z#]*)\s*[-_]', txt)
+    if m and m.group(1) not in hints:
+        hints.insert(0, m.group(1))
+    return hints[:6]
+
+
 def score_dd(req, rec, allowed_sheets=None, sheet_hint='', group_code=False, group_hits=0):
     """钉钉色库打分：只认颜色列/色号/款号，不在整段 text 里随便找子串
     allowed_sheets：本题面料代码在色库里出现过的分表；用于面料备注丢失时，
@@ -3444,6 +3464,8 @@ def score_dd(req, rec, allowed_sheets=None, sheet_hint='', group_code=False, gro
             rec_colors.append(rec['color'])
         if rec.get('pic_color'):
             rec_colors.append(rec['pic_color'])
+        if not rec_colors:
+            rec_colors.extend(_note_color_hints(rec))
         if targets and rec_colors:
             if max(color_similarity(t, c) for t in targets for c in rec_colors) < 90:
                 return None
@@ -3463,6 +3485,10 @@ def score_dd(req, rec, allowed_sheets=None, sheet_hint='', group_code=False, gro
             colors.append(c)
     if rec.get('color') and rec['color'] not in colors:
         colors.append(rec['color'])
+    if not colors:
+        for c in _note_color_hints(rec):
+            if c and c not in colors:
+                colors.append(c)
     target = req.target
     color_score = 0
     base_score = 0
@@ -3527,6 +3553,12 @@ def score_dd(req, rec, allowed_sheets=None, sheet_hint='', group_code=False, gro
         group_code_hit = True
     structured_hit = _code_in_text(code_norm, structured_raw)
     seq_forms = _seq_forms(req.seq)
+    # 高弹包芯纱色库里同一色号常写成 E9140/E9213，色单只写 9140/9213；
+    # E 只是色号前缀，不应因为多一个 E 就判成无此色。
+    if req.seq and re.fullmatch(r'\d{3,4}', norm_code(req.seq)):
+        ef = 'E' + norm_code(req.seq)
+        if ef not in seq_forms:
+            seq_forms.append(ef)
     alpha_seq = _is_color_card_seq(req.seq)
     code_score = 0
     seq_hit = False
@@ -3644,8 +3676,9 @@ def score_dd(req, rec, allowed_sheets=None, sheet_hint='', group_code=False, gro
                 req.std_code and seq_hit) and not pair_hit and not (
                 code_hit and (code_norm.startswith('WF') or req.seq or (alpha_seq and seq_hit))):
             return None
-    # 有色名却拿不到候选颜色（源记录颜色列为空）：无法核对，宁可不给；
-    # 但如果色号已经精确命中（工厂色名写法不同，如枯绿/军绿），仍保留待核候选。
+    if getattr(req, 'strict_blank', False) and target and not (colors or pic_color):
+        if not str(record_fabric_name(rec) or '').upper().startswith('HX'):
+            return None
     if target and not color_score and not seq_hit:
         return None
     # “4号花/277号花”是花号，必须精确命中花号，不能靠同系列款号硬凑
@@ -4163,7 +4196,12 @@ def match_requests(reqs, recs, dd_recs=None, topn=6, dd_topn=5):
                     and not str(rec.get('color') or '').strip()
                     and not (rec.get('colors') or [])
                     and test_table_code_exact(rec, std_req)
-                    and is_test_table_standard(rec, req))
+                    and is_test_table_standard(rec, req)
+                    # 严格审查模式下，颜色列为空的测试卡不能顶替有色名的请求；
+                    # HX 这种“色号本身即颜色”的系列例外。
+                    and (not getattr(req, 'strict_blank', False)
+                         or not str(req.target or req.color or '').strip()
+                         or str(record_fabric_name(rec) or '').upper().startswith('HX')))
                 if (s and s >= 50) or std_ok:
                     ensure_product(rec, req, cn)
                     # 三项证据都齐全的测试表标准卡（厂家/品名别名/标准色号），
@@ -4809,22 +4847,27 @@ def verify_image(path):
 
 
 def export_name_for_request(req):
-    """导出文件名用用户色单原文里的字段，不再只取行首颜色。
+    """导出文件名直接使用用户色单录入的原文，保证一行图片能对回原色单。
 
-    例：黑色撞白色-["大身:杰盛毛纱-2/28S 高弹包芯纱-E660(WF001)/..."]
-    导出为：黑色撞白色-杰盛毛纱-2_28S高弹包芯纱-E660(WF001).jpg
+    例：``宏兴纺织-HX6002-49#``
+    导出为：``宏兴纺织-HX6002-49#.jpg``
+    部位前缀（大身:)只把冒号换成下划线，不丢部位信息；
+    只有原文缺失时才退回“颜色-厂家/面料/色号”。
     """
+    raw = str(getattr(req, 'raw', '') or '').strip()
     color = str(getattr(req, 'color', '') or '').strip()
     fabric = str(getattr(req, 'fabric', '') or '').strip()
-    if not color:
-        color = str(getattr(req, 'display', '') or '').strip()
-    if fabric and fabric != color:
+    if raw:
+        name = raw
+    elif color and fabric and fabric != color:
         name = f'{color}-{fabric}'
     else:
-        name = color
-    # 文件名过长时保留行首颜色和前面的厂家/品名，色号仍在清单 CSV 里可追溯。
-    name = re.sub(r'[\\/:*?"<>|]', '_', name)
-    return name[:120].rstrip(' -_') or color
+        name = color or fabric or str(getattr(req, 'display', '') or '').strip()
+    # Windows 文件名不能包含 : / \ * ? " < > |；部位冒号改成下划线，保留“大身”信息。
+    name = name.replace('：', '_').replace(':', '_')
+    name = re.sub(r'[\\/*?"<>|]', '_', name)
+    name = re.sub(r'_+', '_', name).strip(' _')
+    return name[:120].rstrip(' -_') or color or '标准色'
 
 
 def copy_selected(items, dest, progress=None, make_manifest=True, filename_mode='stem'):

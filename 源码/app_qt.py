@@ -33,11 +33,12 @@ DANGER_BG = '#FEF2F2'
 
 
 def dd_test_first_pools(category, records):
-    """返回 (测试表优先池, 正式表兜底池)。
+    """返回 (测试表优先池, 其他表兜底池)。
 
-    - 全品（category 为空）：先测试表，再正式 11 张分表；
+    - 全品（category 为空）：先测试表，测试表没有标准卡，才查正式 11 张分表；
     - 选中测试表：同样先测试表，找不到再正式表；
-    - 选中某个正式分类：只查该分类，不跨品类拿测试表顶替。
+    - 选中某个正式分类：仍然先查测试表；只有测试表没有这张卡，才回查该分表。
+    正常操作永远先吃测试表，其他分表只是兜底，不抢主范围。
     """
     test_name = dd.TEST_SHEET[0]
     test_recs = [r for r in records if r.get('sheet') == test_name]
@@ -45,7 +46,7 @@ def dd_test_first_pools(category, records):
         return test_recs, [r for r in records
                            if r.get('sheet') not in (test_name, dd.PRINT_SHEET[0])]
     if category:
-        return [], [r for r in records if r.get('sheet') == category]
+        return test_recs, [r for r in records if r.get('sheet') == category]
     return test_recs, [r for r in records
                        if r.get('sheet') not in (test_name, dd.PRINT_SHEET[0])]
 
@@ -666,19 +667,13 @@ class SearchThread(QtCore.QThread):
                     x['cands'] = kept
                 self.done.emit(out)
                 return
-            if self.category and self.category != dd.TEST_SHEET[0]:
-                dd_recs = [r for r in dd_recs if r.get('sheet') == self.category]
-            elif not self.category:
+            if not self.category:
                 # 印花库单独查，不参与标准色混排，避免印花行号/花号污染标准色结果。
                 dd_recs = [r for r in dd_recs if r.get('sheet') != dd.PRINT_SHEET[0]]
-            # 全品/测试表：测试表优先；测试表完全没有候选的条目，再回退到正式表。
-            # 选中某个正式面料分类时不走这条，继续只查该品类。
-            if not self.category or self.category == dd.TEST_SHEET[0]:
-                self.done.emit(search_dd_test_first(
-                    self.reqs, self.shared, dd_recs, self.category, topn=6))
-                return
-            self.done.emit(core.match_requests(
-                self.reqs, self.shared, dd_recs, topn=6))
+            # 测试表优先；测试表完全没有标准卡时，才回退到其他表（品类选择只限制兜底池）。
+            self.done.emit(search_dd_test_first(
+                self.reqs, self.shared, dd_recs, self.category, topn=6))
+            return
         except Exception as e:
             self.failed.emit(str(e) + '\n' + traceback.format_exc())
 
