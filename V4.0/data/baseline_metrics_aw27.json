@@ -35,14 +35,18 @@
     "false_return_no_expected": 21,
     "auto_selection_coverage": 100.0,
     "auto_selection_rate": 46.42,
+    "auto_selection_result_denominator": 538,
+    "auto_selection_request_denominator": 1159,
+    "auto_selected_over_returned": 100.0,
+    "auto_selected_over_requests": 46.42,
     "field_missing_requests": 126,
     "data_gap_rate": 45.21,
     "legacy_no_expected_rate": 45.21,
     "true_missing_count": null,
     "true_missing_rate": null,
     "true_missing_status": "human_golden_required",
-    "batch_seconds": 7.79,
-    "avg_ms_per_request": 6.72,
+    "batch_seconds": 8.91,
+    "avg_ms_per_request": 7.68,
     "p50_p95_query_ms": null,
     "p50_query_ms": 6.29,
     "p95_query_ms": 32.43,
@@ -50,10 +54,11 @@
     "timing_sample": 200
   },
   "reasons": {
-    "coverage_gap": 474,
+    "coverage_gap": 455,
     "recall_or_guard": 118,
     "correct": 517,
-    "field_missing": 50
+    "false_return_no_expected": 21,
+    "field_missing": 48
   },
   "field_missing": {
     "code": 50

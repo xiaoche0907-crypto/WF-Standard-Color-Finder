@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "checks": {
+    "dev_count_150": true,
+    "holdout_count_232": true,
+    "dev_ids_unique": true,
+    "holdout_ids_unique": true,
+    "id_overlap_zero": true,
+    "entity_group_overlap_zero": true,
+    "dev_all_pending": true,
+    "holdout_all_pending": true
+  },
+  "dev_sha256": "83C2BE1B4482CEA99028FB3E5FA538618D330A946E1AA7E228D0F06D1ADC3A64",
+  "holdout_sha256": "AB88D73EC6D69E0BFE5490763F5A5DB84BD3D925AB16B01E522240FA7C7FBF25",
+  "dev_entity_groups": 143,
+  "holdout_entity_groups": 203,
+  "group_key": "manufacturer_id + fabric_id + standard_color_code"
+}

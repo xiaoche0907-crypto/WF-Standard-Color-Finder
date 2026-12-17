@@ -153,7 +153,14 @@ def evaluate(reqs, test, results, top, seconds, tag):
         if exp:
             reason = 'rank_wrong' if t1 and not ok else ('correct' if ok else 'recall_or_guard')
         else:
-            reason = 'field_missing' if missing else 'coverage_gap'
+            # 无旧口径卡的三类必须互斥：错误返回优先于字段缺失/覆盖缺口，
+            # 否则同一请求会在 false_return 与 field_missing 两处重复出现。
+            if t1:
+                reason = 'false_return_no_expected'
+            elif missing:
+                reason = 'field_missing'
+            else:
+                reason = 'coverage_gap'
         reasons[reason] += 1
         if not exp:
             for f in missing:

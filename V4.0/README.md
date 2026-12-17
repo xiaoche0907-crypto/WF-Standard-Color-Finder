@@ -7,16 +7,21 @@
 ## 阅读顺序
 
 1. `V4.0_BASELINE.md`：真实版本、固定快照、全品类/AW27 指标、逐品类基线。
-2. `P0-02_ACCEPTANCE.md`：P0-02 本轮验收、未完成项与会话结论。
-3. `P0-02_METRICS_REPORT.md`：统一指标报告（由 `源码/metrics.py` 生成）。
-4. `V4.0_CODE_AUDIT.md`：P0/P1 源码问题、证据行号、影响与改造要求。
-5. `V4.0_SECURITY_AUDIT.md`：内部信息与凭据风险、脱敏方案、历史清理授权事项。
-6. `V4.0_GOLDEN_DATASET_SPEC.md`：独立人工标注规范、指标公式、验收门槛。
-7. `V4.0_IMPLEMENTATION_PLAN.md`：受影响文件、改造顺序、里程碑与回滚。
-8. `CATEGORY_ACCURACY_REPORT.md`：逐品类准确率与异常品类结论。
-9. `MISS_REASON_LIST.md`：漏配原因分类与可执行清单。
-10. `P0-02D_SPECIAL_ANALYSIS_SUMMARY.md`：云感绒、坑条、日本棉、牛仔四类专项索引。
-11. `P0-02D_云感绒_162条错误返回.md`、`P0-02D_坑条_75条已有卡未召回.md`、
+2. `P0-02_ACCEPTANCE.md`：P0-02 首轮验收、未完成项与会话结论。
+3. `P0-02_FINAL_VERIFICATION.md`：P0-02 最终工程验证（逐请求对比、Qt、27 只读、Golden 与工具）。
+4. `P0-02_METRICS_REPORT.md`：统一指标报告（由 `源码/metrics.py` 生成）。
+5. `V4.0_CODE_AUDIT.md`：P0/P1 源码问题、证据行号、影响与改造要求。
+6. `V4.0_SECURITY_AUDIT.md`：内部信息与凭据风险、脱敏方案、历史清理授权事项。
+7. `V4.0_GOLDEN_DATASET_SPEC.md`：独立人工标注规范、指标公式、验收门槛。
+8. `HOLDOUT_FREEZE_REPORT.md`：150 开发集与 232 验收集冻结、实体组隔离与哈希。
+9. `GOLDEN_LABEL_TOOL_GUIDE.md`：独立标注工具使用说明。
+10. `V4_MATCHING_ENGINE_DESIGN.md`：P0-03 确定性匹配引擎设计，未切换生产。
+11. `P0-03_IMPACT_AND_TESTS.md`：P0-03 受影响文件、接口与测试方案。
+12. `V4.0_IMPLEMENTATION_PLAN.md`：受影响文件、改造顺序、里程碑与回滚。
+13. `CATEGORY_ACCURACY_REPORT.md`：逐品类准确率与异常品类结论。
+14. `MISS_REASON_LIST.md`：漏配原因分类与可执行清单。
+15. `P0-02D_SPECIAL_ANALYSIS_SUMMARY.md`：云感绒、坑条、日本棉、牛仔四类专项索引。
+16. `P0-02D_云感绒_162条错误返回.md`、`P0-02D_坑条_75条已有卡未召回.md`、
     `P0-02D_日本棉_168条缺code字段.md`、`P0-02D_牛仔_150条源数据缺口.md`。
 
 ## 数据文件
@@ -41,7 +46,16 @@
 | `data/special_denim_cases.csv` | 牛仔 150 条无结果 |
 | `data/timing_sample_all.json` | 全品类 P50/P95 抽样 |
 | `data/timing_sample_aw27.json` | AW27 P50/P95 抽样 |
+| `data/engine_v3828.jsonl` | 旧引擎逐请求候选快照，10,831 行 |
+| `data/engine_current.jsonl` | 当前引擎逐请求候选快照，10,831 行 |
+| `data/per_request_diff_all.csv` | 逐请求差异表；本轮仅表头 |
+| `data/per_request_diff_summary.json` | 旧/当前引擎逐请求对照摘要 |
 | `golden/golden_v1.csv` | 700 条待人工标注清单，全部 pending |
+| `golden/golden_dev_150.csv` | 开发集 150 条，全部 pending |
+| `golden/golden_holdout_232.csv` | 独立验收集 232 条，全部 pending、不参与调参 |
+| `golden/golden_split_v1.json` | dev/holdout 实体组隔离与哈希 |
+| `golden/label_tool.py` | 独立 Golden 人工标注工具 |
+| `validation27/` | 27 年新品只读链路输出，未覆盖原审查库 |
 | `golden/golden_history16_regression.csv` | 16 条历史错误永久回归，全部 pending |
 | `golden/golden_v1_manifest.json` | Golden 哈希、分桶、dev/holdout |
 | `golden/golden_v1_validation.json` | Golden 结构校验结果 |

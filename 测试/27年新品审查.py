@@ -252,7 +252,7 @@ def main():
             w.writerow({**{k: req.get(k, '') for k in fields},
                         'brand': audit.effective_brand(req)})
 
-    wrong_fields = ['product_id', 'cat', 'color', 'target', 'fabric', 'brand',
+    wrong_fields = ['request_id', 'business_fingerprint', 'product_id', 'cat', 'color', 'target', 'fabric', 'brand',
                     'code', 'seq', 'std_code', 'raw', 'top_rid', 'top_fabric',
                     'top_manufacturer', 'top_code', 'top_color']
     with (DATA / 'wrong.csv').open('w', encoding='utf-8-sig', newline='') as f:

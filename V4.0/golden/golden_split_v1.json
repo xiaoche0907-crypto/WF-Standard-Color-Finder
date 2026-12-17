@@ -1,0 +1,35 @@
+{
+  "version": "P0-02C-dev150-holdout232",
+  "dev_count": 150,
+  "holdout_count": 232,
+  "dev_sha256": "83C2BE1B4482CEA99028FB3E5FA538618D330A946E1AA7E228D0F06D1ADC3A64",
+  "holdout_sha256": "AB88D73EC6D69E0BFE5490763F5A5DB84BD3D925AB16B01E522240FA7C7FBF25",
+  "dev_batch_counts": {
+    "history16_regression": 16,
+    "yungan_error_return": 40,
+    "kongtiao_miss": 30,
+    "correct_match": 30,
+    "complex_boundary": 34
+  },
+  "dev_selection_bucket_counts": {
+    "history16_regression": 16,
+    "error_return_260": 40,
+    "expected_not_recalled_100": 9,
+    "complex_boundary_90": 35,
+    "kongtiao_miss": 20,
+    "correct_match_150": 30
+  },
+  "holdout_bucket_counts": {
+    "correct_match_150": 46,
+    "expected_not_recalled_100": 54,
+    "error_return_260": 44,
+    "true_missing_100": 58,
+    "complex_boundary_90": 30
+  },
+  "dev_entity_groups": 143,
+  "holdout_entity_groups": 203,
+  "dev_holdout_group_overlap": 0,
+  "group_key": "manufacturer_id + fabric_id + standard_color_code",
+  "label_status": "all_pending_manual_label",
+  "policy": "同实体组不跨 dev/holdout；未使用的同组行不进入另一集合"
+}

@@ -67,8 +67,8 @@ text = f'''# P0-02 统一指标报告
 | 整体正确匹配率 | 正确返回数 ÷ 全部请求 |
 | Top-K Recall | 前 K 个候选包含正确卡的有卡请求数 ÷ 有卡请求数 |
 | 错误自动选中率 | 错误自动选中数 ÷ 全部自动选中数 |
-| 自动选中覆盖率 | 自动选中数 ÷ 全部返回数 |
-| 自动选中率 | 自动选中数 ÷ 全部请求 |
+| 自动选中覆盖率 | 自动选中数 ÷ 全部返回数（分母字段 `auto_selection_result_denominator`） |
+| 自动选中率 | 自动选中数 ÷ 全部请求数（分母字段 `auto_selection_request_denominator`） |
 | 真实缺卡率 | 当前必须返回 `null`，待人工 Golden Dataset 标注后才能计算 |
 
 `expected` 仍来自旧 `match_expected`，只用于旧口径回归对照，**不是独立人工真值**。

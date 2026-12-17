@@ -1,0 +1,22 @@
+{
+  "old_file_sha256": "78CD59C52FF97655B70DEA99EFB3B444F2A37B8A96FEB0CE6C168C18E954033F",
+  "current_file_sha256": "78CD59C52FF97655B70DEA99EFB3B444F2A37B8A96FEB0CE6C168C18E954033F",
+  "byte_identical": true,
+  "old_rows": 10831,
+  "current_rows": 10831,
+  "diff_rows": 0,
+  "old_auto_selected": 4147,
+  "current_auto_selected": 4147,
+  "old_candidate_total": 4272,
+  "current_candidate_total": 4272,
+  "case_rows": 10831,
+  "scope": "all: 10,831 requests, same 20261215 snapshot",
+  "fields_compared": [
+    "request order",
+    "category",
+    "candidate count",
+    "candidate rid order",
+    "candidate score",
+    "simulated auto check"
+  ]
+}

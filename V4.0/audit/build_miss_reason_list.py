@@ -24,19 +24,9 @@ def b(v):
 
 
 def reason(row):
-    expected = int(row.get('expected_n') or 0)
-    returned = b(row.get('returned'))
-    correct = b(row.get('correct'))
-    missing = bool((row.get('missing_fields') or '').strip())
-    if correct:
-        return ''
-    if expected > 0:
-        return 'rank_wrong' if returned else 'recall_or_guard'
-    if returned:
-        return 'false_return_no_expected'
-    if missing:
-        return 'field_missing'
-    return 'coverage_gap'
+    """直接使用统一基线写入的 reason，禁止在报告层重算第二套分类。"""
+    r = (row.get('reason') or '').strip()
+    return '' if r == 'correct' else r
 
 
 def main():
