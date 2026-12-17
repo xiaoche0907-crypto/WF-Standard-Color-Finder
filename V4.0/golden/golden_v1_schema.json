@@ -1,0 +1,47 @@
+{
+  "version": "P0-02C-golden-v1",
+  "description": "独立人工标注集，不得用旧 match_expected 或算法输出作为真值",
+  "required_fields": [
+    "request_id",
+    "raw_input",
+    "manufacturer_id",
+    "manufacturer_name",
+    "fabric_id",
+    "fabric_name",
+    "standard_color_code",
+    "color_name",
+    "pattern_type",
+    "expected_record_ids",
+    "expected_status",
+    "evidence_source",
+    "reviewer",
+    "review_status",
+    "review_reason",
+    "snapshot_version",
+    "selection_bucket",
+    "split"
+  ],
+  "allowed_expected_status": [
+    "pending",
+    "has_standard",
+    "no_standard",
+    "insufficient_evidence"
+  ],
+  "allowed_review_status": [
+    "pending",
+    "reviewed",
+    "disputed"
+  ],
+  "splits": [
+    "dev",
+    "holdout",
+    "regression_holdout"
+  ],
+  "rules": [
+    "expected_record_ids 只能由人工对照测试表填写",
+    "expected_status=pending 时 expected_record_ids 必须为空",
+    "review_status=pending 时 reviewer 必须为空",
+    "不得出现算法 top-1、match_expected 或旧报告结论字段",
+    "重复 request_id 不得进入数据集"
+  ]
+}

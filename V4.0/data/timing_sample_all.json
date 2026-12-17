@@ -1,0 +1,11 @@
+{
+  "scope": "all",
+  "sample": 300,
+  "sampled_no_result": 185,
+  "p50_ms": 4.93,
+  "p95_ms": 29.16,
+  "mean_ms": 9.49,
+  "min_ms": 0.01,
+  "max_ms": 100.22,
+  "method": "逐请求单次 match_requests（含该品类池初始化），非 UI 事件循环端到端耗时"
+}

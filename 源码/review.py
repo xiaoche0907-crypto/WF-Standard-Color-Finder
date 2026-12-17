@@ -124,6 +124,10 @@ def _snapshot(req):
         'std_code': str(getattr(req, 'std_code', '') or ''),
         'part': str(getattr(req, 'part', '') or ''),
         'raw': str(getattr(req, 'raw', '') or '')[:500],
+        'request_id': str(getattr(req, 'request_id', '') or ''),
+        'business_fingerprint': str(getattr(req, 'business_fingerprint', '') or ''),
+        'request_batch_id': str(getattr(req, 'request_batch_id', '') or ''),
+        'request_ordinal': int(getattr(req, 'request_ordinal', 0) or 0),
     }
 
 
@@ -390,13 +394,20 @@ def record_results(results, dd_records, scope='', query_id='', version=''):
         snap = _snapshot(req)
         fp = '|'.join([_display_color(snap), _brand_of(snap), _code_of(snap),
                        snap.get('fabric') or ''])
-        if fp in seen:
+        # 运行期以 request_id 去重：同一批次重复色单各自留下审查事件，
+        # 不再因为业务字段相同被合并。无 request_id 的旧调用仍按旧指纹去重。
+        seen_key = snap.get('request_id') or fp
+        if seen_key in seen:
             continue
-        seen.add(fp)
+        seen.add(seen_key)
         quick_key, quick_label = _quick_reason(snap)
         event = {
             'id': uuid.uuid4().hex[:12],
             'query_id': query_id or uuid.uuid4().hex[:12],
+            'request_id': snap.get('request_id') or '',
+            'business_fingerprint': snap.get('business_fingerprint') or '',
+            'request_batch_id': snap.get('request_batch_id') or '',
+            'request_ordinal': snap.get('request_ordinal') or 0,
             'created_at': time.strftime('%Y-%m-%d %H:%M:%S'),
             'date': time.strftime('%Y-%m-%d'),
             'version': version,

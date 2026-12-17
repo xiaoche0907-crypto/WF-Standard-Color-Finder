@@ -1,0 +1,20 @@
+{
+  "metric_version": "P0-02B",
+  "checks": {
+    "all": {
+      "ok": true,
+      "metric_delta": {},
+      "per_category_delta": [],
+      "case_count": 10831,
+      "request_id_unique": true
+    },
+    "aw27": {
+      "ok": true,
+      "metric_delta": {},
+      "per_category_delta": [],
+      "case_count": 1159,
+      "request_id_unique": true
+    }
+  },
+  "ok": true
+}

@@ -23,6 +23,7 @@ import core
 import dd
 import app_qt as base
 import review
+import request_ids
 
 # 单文件版启动时后台线程会立即探测钉钉缩略图；先在主线程完成 PIL 插件导入，
 # 避免后台线程首次 import 触发 Pillow 懒加载在 Python 3.13 / PyInstaller 下崩溃。
@@ -3700,6 +3701,11 @@ class MainWindow(QtWidgets.QMainWindow):
             base.dlg_warn(self, '没解析出条目',
                           '请检查格式：应为「颜色-[…]」或「颜色 面料款号」，每行一条。')
             return
+        # P0-02：先分配 request_id，再进入检索/审查/反馈；同一批次重复色单
+        # 按出现顺序编号，运行期用本次 query_id 区分不同查询。
+        self._review_query_id = uuid.uuid4().hex[:12]
+        request_ids.assign_request_ids(reqs, batch_id=self._review_query_id,
+                                       snapshot_version=APP_VERSION)
         # 色单只写“面料编码-中文色名”时（如 HX6002-固色黑），
         # 从共享盘文件名反查数字色号；只补色号，不参与选图。
         if self.records:
@@ -3719,7 +3725,6 @@ class MainWindow(QtWidgets.QMainWindow):
             scope = '测试表 · 只查测试表（严格）'
         self.status.setText(f'正在匹配 {len(reqs)} 条 · 范围 {scope}')
         self.status.setStyleSheet(f'color:{PRIMARY};')
-        self._review_query_id = uuid.uuid4().hex[:12]
         self._review_scope = scope
         self.prog.setMaximum(0)
         self.prog.show()

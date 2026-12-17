@@ -2373,7 +2373,8 @@ def extract_fabric_name(fabric):
 class Request:
     __slots__ = ('color', 'fabric', 'fabric_name', 'brand', 'vendor', 'code', 'seq', 'std_code', 'auth_std', 'wf_code',
                  'inner', 'raw', 'part', 'is_print', 'is_stripe', 'stripe_codes', 'is_denim',
-                 'strict_blank')
+                 'strict_blank', 'request_id', 'business_fingerprint', 'request_batch_id',
+                 'request_ordinal', 'request_index', 'snapshot_version')
 
     def __init__(self, color, fabric, inner, raw, part=''):
         # 【上衣】 大身 这类复合部位标签，只保留最后一个真实部位，避免卡片标题过长
@@ -2397,6 +2398,12 @@ class Request:
         self.raw = raw
         self.part = part
         self.strict_blank = False
+        self.request_id = ''
+        self.business_fingerprint = ''
+        self.request_batch_id = ''
+        self.request_ordinal = 0
+        self.request_index = -1
+        self.snapshot_version = ''
         self.brand = ''
         self.vendor = ''
         self.code = ''

@@ -1,0 +1,11 @@
+{
+  "scope": "aw27",
+  "sample": 200,
+  "sampled_no_result": 120,
+  "p50_ms": 6.29,
+  "p95_ms": 32.43,
+  "mean_ms": 13.44,
+  "min_ms": 0.01,
+  "max_ms": 122.09,
+  "method": "逐请求单次 match_requests（含该品类池初始化），非 UI 事件循环端到端耗时"
+}

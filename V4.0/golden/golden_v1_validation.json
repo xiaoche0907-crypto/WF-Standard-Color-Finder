@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "errors": [],
+  "golden_v1_count": 700,
+  "history16_count": 16,
+  "bucket_counts": {
+    "error_return_260": 260,
+    "correct_match_150": 150,
+    "expected_not_recalled_100": 100,
+    "true_missing_100": 100,
+    "complex_boundary_90": 90
+  },
+  "split_counts": {
+    "dev": 468,
+    "holdout": 232
+  },
+  "label_status": "all_pending_manual_label",
+  "note": "校验通过只代表结构合法，不代表已经有人工真值。"
+}

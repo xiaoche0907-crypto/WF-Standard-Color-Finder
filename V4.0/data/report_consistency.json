@@ -1,0 +1,89 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "file": "P0-02_METRICS_REPORT.md",
+      "label": "all.precision",
+      "value": "93.73%",
+      "ok": true
+    },
+    {
+      "file": "P0-02_METRICS_REPORT.md",
+      "label": "all.coverage_recall",
+      "value": "83.56%",
+      "ok": true
+    },
+    {
+      "file": "P0-02_METRICS_REPORT.md",
+      "label": "all.wrong_auto_rate",
+      "value": "6.27%",
+      "ok": true
+    },
+    {
+      "file": "P0-02_METRICS_REPORT.md",
+      "label": "aw27.precision",
+      "value": "96.1%",
+      "ok": true
+    },
+    {
+      "file": "P0-02_METRICS_REPORT.md",
+      "label": "aw27.coverage_recall",
+      "value": "81.42%",
+      "ok": true
+    },
+    {
+      "file": "P0-02_METRICS_REPORT.md",
+      "label": "all.p95",
+      "value": "29.16",
+      "ok": true
+    },
+    {
+      "file": "V4.0_BASELINE.md",
+      "label": "baseline.precision",
+      "value": "93.73%",
+      "ok": true
+    },
+    {
+      "file": "V4.0_BASELINE.md",
+      "label": "baseline.recall",
+      "value": "83.56%",
+      "ok": true
+    },
+    {
+      "file": "V4.0_BASELINE.md",
+      "label": "baseline.wrong_auto",
+      "value": "6.27%",
+      "ok": true
+    },
+    {
+      "file": "CATEGORY_ACCURACY_REPORT.md",
+      "label": "cat2.precision",
+      "value": "99.83%",
+      "ok": true
+    },
+    {
+      "file": "CATEGORY_ACCURACY_REPORT.md",
+      "label": "cat4.recall",
+      "value": "1.32%",
+      "ok": true
+    },
+    {
+      "file": "CATEGORY_ACCURACY_REPORT.md",
+      "label": "cat7.precision",
+      "value": "66.74%",
+      "ok": true
+    },
+    {
+      "file": "MISS_REASON_LIST.md",
+      "label": "miss.total",
+      "value": "6,944",
+      "ok": true
+    },
+    {
+      "file": "MISS_REASON_LIST.md",
+      "label": "miss.coverage_gap",
+      "value": "5,677",
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "version": "P0-02C-golden-v1",
+  "golden_v1_count": 700,
+  "golden_v1_sha256": "313C167BDCE77D06B30D9948A8DE87484DE7AC806FC2868A24C0CBCBAFAA1EE3",
+  "history16_count": 16,
+  "history16_sha256": "A4BEE6A0D2F6245482F2797E43C430F37899EDE0F1077F55158016833BAB1F1E",
+  "selection_counts": {
+    "error_return_260": 260,
+    "correct_match_150": 150,
+    "expected_not_recalled_100": 100,
+    "true_missing_100": 100,
+    "complex_boundary_90": 90
+  },
+  "split_counts": {
+    "dev": 468,
+    "holdout": 232
+  },
+  "label_status": "all_pending_manual_label",
+  "source_snapshot": "26新品对色核查/20261215_全品类审计/data",
+  "history_seed_count": 10,
+  "history_overlap_policy": "history16 独立回归；与 golden_v1 可重叠，不混为同一真值"
+}
