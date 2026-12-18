@@ -243,7 +243,8 @@ def _apply_denim_fields(r):
 SHARE_ROOT = r'\\172.21.11.221\后期部\标准色'
 # 任何写入/覆盖都不允许落在该目录树的任何位置
 SHARE_GUARD = r'\\172.21.11.221\后期部'
-APP_DIR = os.path.join(os.environ.get('LOCALAPPDATA', os.path.expanduser('~')), '标准色查询助手')
+APP_DIR = os.path.join(os.environ.get('LOCALAPPDATA', os.path.expanduser('~')),
+                       os.environ.get('WF_APP_DATA_NAME', '标准色查询助手'))
 CACHE_FILE = os.path.join(APP_DIR, 'index_cache.json')
 IMG_EXT = ('.jpg', '.jpeg', '.png', '.jfif', '.webp')
 

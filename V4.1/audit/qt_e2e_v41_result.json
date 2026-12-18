@@ -1,0 +1,131 @@
+{
+  "v2": {
+    "mode": "v2",
+    "ok": true,
+    "query_wall_ms": 515.9,
+    "hit": "已命中 4/4",
+    "rows": [
+      {
+        "target": "黑色",
+        "status": "exact_match",
+        "engine": "v2",
+        "checked": true,
+        "rid": "2QBDBebYE2",
+        "candidates": 12,
+        "engine_ms": 8.05
+      },
+      {
+        "target": "鹅黄",
+        "status": "exact_match",
+        "engine": "v2",
+        "checked": true,
+        "rid": "0W4Ck6WUaS",
+        "candidates": 12,
+        "engine_ms": 9.13
+      },
+      {
+        "target": "米色",
+        "status": "exact_match",
+        "engine": "v2",
+        "checked": true,
+        "rid": "0tghdiulG7",
+        "candidates": 12,
+        "engine_ms": 6.02
+      },
+      {
+        "target": "卡其色",
+        "status": "color_missing_identity_candidate",
+        "engine": "v2",
+        "checked": false,
+        "rid": "0EKpPUB8xz",
+        "candidates": 12,
+        "engine_ms": 11.65
+      }
+    ],
+    "status": "4 条 · 精确 3 · 待核对 1 · 缺失 0 · 已选 3"
+  },
+  "ui": {
+    "pending_visible": 1,
+    "all_visible": 4,
+    "drawer": {
+      "visible": true,
+      "count": 12,
+      "scroll_max": 148
+    },
+    "candidate_pick": {
+      "before": "0EKpPUB8xz",
+      "after": "mIlLl3rwmA",
+      "changed": true,
+      "row_index": 3
+    }
+  },
+  "copy": {
+    "dest": "C:\\Users\\admin\\AppData\\Local\\Temp\\wf_v41_copy_smoke",
+    "files": [
+      {
+        "name": "标准色清单.csv",
+        "size": 525
+      },
+      {
+        "name": "米色-[_大身_瑞利纺织-RL062-92_(米色)_].jpg",
+        "size": 122183
+      },
+      {
+        "name": "鹅黄-[_大身_佳润泰纺织-31018-9_(鹅黄)_].jpg",
+        "size": 832786
+      },
+      {
+        "name": "黑色-[_大身_中正纺织-99308-4_(黑色)_].jpg",
+        "size": 441588
+      }
+    ],
+    "status": "已完成 · 3 张已复制到本地",
+    "copy_wall_ms": 3269.6,
+    "copy_thread_running": false
+  },
+  "legacy": {
+    "mode": "legacy",
+    "ok": true,
+    "query_wall_ms": 859.6,
+    "hit": "已命中 4/4",
+    "rows": [
+      {
+        "target": "黑色",
+        "status": "",
+        "engine": "legacy",
+        "checked": true,
+        "rid": "2QBDBebYE2",
+        "candidates": 1,
+        "engine_ms": 0.0
+      },
+      {
+        "target": "鹅黄",
+        "status": "",
+        "engine": "legacy",
+        "checked": true,
+        "rid": "0W4Ck6WUaS",
+        "candidates": 1,
+        "engine_ms": 0.0
+      },
+      {
+        "target": "米色",
+        "status": "",
+        "engine": "legacy",
+        "checked": true,
+        "rid": "0tghdiulG7",
+        "candidates": 1,
+        "engine_ms": 0.0
+      },
+      {
+        "target": "卡其色",
+        "status": "",
+        "engine": "legacy",
+        "checked": true,
+        "rid": "0EKpPUB8xz",
+        "candidates": 1,
+        "engine_ms": 0.0
+      }
+    ],
+    "status": "4 条 · 标准色 4 · 已选 4"
+  }
+}

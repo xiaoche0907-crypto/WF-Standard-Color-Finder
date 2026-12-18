@@ -90,7 +90,8 @@ def sheet_tip(name, sid=''):
         parts.append('包含：' + contents)
     return '\n'.join(parts)
 
-APP_DIR = os.path.join(os.environ.get('LOCALAPPDATA', os.path.expanduser('~')), '标准色查询助手')
+APP_DIR = os.path.join(os.environ.get('LOCALAPPDATA', os.path.expanduser('~')),
+                       os.environ.get('WF_APP_DATA_NAME', '标准色查询助手'))
 DD_INDEX = os.path.join(APP_DIR, 'dd_index.json')
 DD_IMG_DIR = os.path.join(APP_DIR, 'dd_images')
 DD_WEB_DIR = os.path.join(APP_DIR, 'webview')

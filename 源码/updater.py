@@ -22,7 +22,8 @@ import time
 import urllib.parse
 import urllib.request
 
-APP_DIR = os.path.join(os.environ.get('LOCALAPPDATA', ''), '标准色查询助手')
+APP_DIR = os.path.join(os.environ.get('LOCALAPPDATA', ''),
+                       os.environ.get('WF_APP_DATA_NAME', '标准色查询助手'))
 CONFIG_FILE = os.path.join(APP_DIR, 'update_config.json')
 UPDATE_DIR = os.path.join(APP_DIR, 'updates')
 
