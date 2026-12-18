@@ -2,10 +2,11 @@
   "label": "云感绒/包芯纱",
   "total": 162,
   "status_counts": {
-    "similar_candidate": 3,
+    "similar_candidate": 1,
     "std_code_conflict": 147,
     "manufacturer_conflict": 11,
     "exact_match": 1,
+    "color_missing_identity_candidate": 2,
     "total": 162,
     "candidate_returned": 162,
     "auto_selected": 1

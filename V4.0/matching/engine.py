@@ -23,6 +23,8 @@ class EngineConfig:
     allow_similar_auto: bool = False
     # 多个 exact 候选同时存在时默认拒绝自动选择，避免“第一个就是对的”假设。
     allow_ambiguous_exact_auto: bool = False
+    # 字段缺失补偿默认关闭：只有开发集人工确认后，才允许“唯一身份且颜色缺失”自动。
+    allow_color_missing_identity_auto: bool = False
 
 
 _CONFLICT_PRIORITY = (
@@ -92,6 +94,10 @@ def _candidate_status(ev) -> str:
     )
     if base_exact and ev.color_status == 'exact':
         return 'exact_match'
+    if base_exact and ev.color_status == 'missing':
+        # 厂家、面料、款号、标准色号、花型、来源均已精确，仅颜色名缺失；
+        # 这是候选证据，不等于自动放行，必须交人工确认规则。
+        return 'color_missing_identity_candidate'
     if base_exact and ev.color_status == 'alias':
         return 'approved_alias_match'
     if base_exact and ev.color_status == 'similar':
@@ -111,7 +117,7 @@ def _candidate_reasons(status: str, ev) -> List[str]:
         if code not in reasons:
             reasons.append(code)
     if ev.color_status == 'missing':
-        reasons.append('candidate_color_missing')
+        reasons.append('candidate_color_missing_identity')
     elif ev.color_status == 'similar':
         reasons.append('color_similar_only')
     elif ev.color_status == 'conflict':
@@ -189,7 +195,7 @@ def evaluate_request(req, records: Sequence[dict],
         for code in auto.reason_codes:
             if code not in reason_codes:
                 reason_codes.append(code)
-    if status in ('exact_match', 'approved_alias_match'):
+    if status in ('exact_match', 'approved_alias_match', 'color_missing_identity_match'):
         reason_codes = []
     elif not reason_codes:
         reason_codes = _candidate_reasons(status, candidates[0].evidence) if candidates else [status]

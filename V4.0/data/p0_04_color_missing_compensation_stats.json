@@ -1,0 +1,10 @@
+{
+  "proposal_count": 2172,
+  "unique_identity": 1706,
+  "duplicate_identity": 466,
+  "old_correct_proxy": 1938,
+  "old_auto_wrong_proxy": 9,
+  "old_no_expected_proxy": 225,
+  "auto_enabled": false,
+  "rule": "仅厂家、面料、款号、标准色号、花型、来源全部 exact；颜色为空；唯一身份；待人工确认"
+}

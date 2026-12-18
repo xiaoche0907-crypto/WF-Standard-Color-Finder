@@ -51,7 +51,29 @@ class P0MatchingTests(unittest.TestCase):
     def test_single_candidate_without_color_not_auto(self):
         rec = make_rec(color='', text='100 image.png')
         d = run(make_req(), [rec])
-        assert d.status == 'single_candidate_insufficient'
+        assert d.status in ('single_candidate_insufficient', 'color_missing_identity_candidate')
+        assert d.auto_selected is False
+
+    def test_color_missing_identity_is_proposal_not_auto(self):
+        rec = make_rec(color='', text='100 image.png')
+        d = run(make_req(), [rec])
+        assert d.status == 'color_missing_identity_candidate'
+        assert d.auto_selected is False
+        assert 'color_missing_identity_candidate' in d.reason_codes
+        assert d.candidates[0].status == 'color_missing_identity_candidate'
+
+    def test_color_missing_identity_auto_requires_explicit_config(self):
+        rec = make_rec(color='', text='100 image.png')
+        d = run(make_req(), [rec], EngineConfig(allow_color_missing_identity_auto=True))
+        assert d.status == 'color_missing_identity_match'
+        assert d.auto_selected is True
+        assert d.selected_rid == 'r1'
+
+    def test_duplicate_color_missing_identity_not_auto(self):
+        recs = [make_rec(rid='r1', color='', text='100 image.png'),
+                make_rec(rid='r2', color='', text='100 image.png')]
+        d = run(make_req(), recs)
+        assert d.status == 'ambiguous_color_missing_identity'
         assert d.auto_selected is False
 
     def test_similar_color_not_auto(self):

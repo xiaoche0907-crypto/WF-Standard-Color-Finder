@@ -1,0 +1,9 @@
+{
+  "old_wrong_still_auto": 17,
+  "legacy_conflicts": 36,
+  "overlap": 17,
+  "union": 36,
+  "only_17": 0,
+  "only_36": 19,
+  "note": "36 是 17 的超集；三组数字不能相加为 53。"
+}

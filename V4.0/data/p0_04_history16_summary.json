@@ -1,0 +1,13 @@
+{
+  "total": 16,
+  "found": 16,
+  "auto_selected": 0,
+  "status_counts": {
+    "fabric_conflict": 3,
+    "same_code_diff_color": 9,
+    "manufacturer_conflict": 1,
+    "std_code_conflict": 2,
+    "color_missing_identity_candidate": 1
+  },
+  "note": "16 条旧版本错误种子仍为 pending，不作为人工真值；本表只记录新引擎回归状态。"
+}

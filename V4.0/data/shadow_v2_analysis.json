@@ -8,21 +8,23 @@
   "status_counts": {
     "code_conflict": 379,
     "same_code_diff_color": 1072,
-    "manufacturer_conflict": 2079,
+    "manufacturer_conflict": 2050,
     "fabric_conflict": 644,
     "pattern_conflict": 91,
-    "std_code_conflict": 2977,
+    "std_code_conflict": 2853,
     "exact_match": 364,
-    "similar_candidate": 1303,
-    "single_candidate_insufficient": 1511,
+    "similar_candidate": 580,
+    "color_missing_identity_candidate": 1704,
+    "ambiguous_color_missing_identity": 466,
+    "single_candidate_insufficient": 217,
     "no_card": 254,
     "coverage_gap": 143,
     "ambiguous_exact": 14
   },
   "latency_ms": {
-    "p50": 13.37,
-    "p95": 22.13,
-    "p99": 27.45
+    "p50": 11.86,
+    "p95": 21.71,
+    "p99": 28.08
   },
   "old_proxy": {
     "old_auto_wrong": 260,
@@ -48,10 +50,11 @@
       "candidate_returned": 162,
       "auto_selected": 1,
       "status_counts": {
-        "similar_candidate": 3,
+        "similar_candidate": 1,
         "std_code_conflict": 147,
         "manufacturer_conflict": 11,
-        "exact_match": 1
+        "exact_match": 1,
+        "color_missing_identity_candidate": 2
       }
     },
     "kongtiao": {

@@ -7,6 +7,7 @@
 - 相似候选、单候选证据不足、字段冲突一律不自动；
 - 不会用分数绕过硬守卫。
 """
+import re
 from dataclasses import dataclass
 from typing import List, Sequence
 
@@ -24,6 +25,27 @@ class AutoDecision:
 
 _AUTO_STATUS = ('exact_match', 'approved_alias_match')
 
+def _compact(s) -> str:
+    return re.sub(r'[\s_\-—–·,，。.;；:：/\\]+', '', str(s or '')).upper()
+
+
+def _std_forms(std: str) -> set:
+    s = _compact(std)
+    if not s:
+        return set()
+    forms = {s}
+    if s.isdigit() and len(s) >= 3:
+        forms.add('E' + s)
+    elif s.startswith('E') and s[1:].isdigit():
+        forms.add(s[1:])
+    return forms
+
+
+def _identity_key(candidate) -> tuple:
+    ev = candidate.evidence
+    std = candidate.record.get('std_code') or candidate.record.get('code') or ''
+    return (ev.manufacturer_id, ev.fabric_id, tuple(sorted(_std_forms(std))))
+
 
 def decide_auto(candidates: Sequence[CandidateDecision], config) -> AutoDecision:
     if not candidates:
@@ -38,6 +60,28 @@ def decide_auto(candidates: Sequence[CandidateDecision], config) -> AutoDecision
         return AutoDecision('ambiguous_exact', '', False,
                             'multiple_exact_candidates_require_human_review',
                             ('ambiguous_exact_candidates',))
+
+    # 颜色字段缺失的补偿层：只有唯一身份候选才允许进入人工确认队列；
+    # 默认 config 不允许自动，避免把“缺失”当“一致”。
+    compensated = [c for c in candidates if c.status == 'color_missing_identity_candidate']
+    if compensated:
+        if len(compensated) > 1:
+            return AutoDecision('ambiguous_color_missing_identity', '', False,
+                                'multiple_color_missing_identity_candidates',
+                                ('ambiguous_color_missing_identity',))
+        chosen = compensated[0]
+        same_identity = [c for c in candidates if _identity_key(c) == _identity_key(chosen)]
+        if len(same_identity) > 1:
+            return AutoDecision('ambiguous_color_missing_identity', '', False,
+                                'multiple_candidates_share_identity_without_color',
+                                ('ambiguous_color_missing_identity',))
+        if getattr(config, 'allow_color_missing_identity_auto', False):
+            return AutoDecision('color_missing_identity_match', chosen.rid, True,
+                                'unique_identity_color_missing_compensation',
+                                ())
+        return AutoDecision('color_missing_identity_candidate', '', False,
+                            'identity_complete_but_color_missing_requires_human',
+                            ('color_missing_identity_candidate',))
 
     top = candidates[0]
     conflict = _conflict_status(top)

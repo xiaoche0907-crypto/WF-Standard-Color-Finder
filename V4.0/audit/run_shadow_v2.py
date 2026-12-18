@@ -61,7 +61,12 @@ def category_pools(records):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--scope', choices=['all', 'aw27'], default='all')
+    ap.add_argument('--out-prefix', default='shadow_v2')
+    ap.add_argument('--allow-color-missing-identity-auto', action='store_true',
+                    help='仅用于离线补偿模拟；默认关闭，生产不得使用')
     args = ap.parse_args()
+    prefix = args.out_prefix
+    cfg = EngineConfig(allow_color_missing_identity_auto=args.allow_color_missing_identity_auto)
     test_raw, order_raw = rb.load_snapshot()
     test = test_raw['records']
     rb.prepare_test(test)
@@ -82,13 +87,13 @@ def main():
         pool = pools.get(cat, []) if cat else test
         req = rb.make_req(x)
         d = evaluate_request(req, pool, category=cat, snapshot_version='V3.8.28', entities=ent,
-                             record_views=views)
+                             config=cfg, record_views=views)
         d.product_id = str(x.get('product_id') or '')
         decisions.append(d)
         if (idx + 1) % 1000 == 0:
             print(f'progress {idx + 1}/{len(reqs)}', flush=True)
     seconds = time.perf_counter() - t0
-    jsonl = OUT / f'shadow_v2_decisions_{args.scope}.jsonl'
+    jsonl = OUT / f'{prefix}_decisions_{args.scope}.jsonl'
     with open(jsonl, 'w', encoding='utf-8') as f:
         for d in decisions:
             f.write(json.dumps(d.to_dict(), ensure_ascii=False) + '\n')
@@ -160,7 +165,7 @@ def main():
             'old_top1_rid': b.get('top1_rid', ''),
             'old_reason': b.get('reason', ''),
         })
-    write_csv(OUT / f'shadow_v2_cases_{args.scope}.csv', cases)
+    write_csv(OUT / f'{prefix}_cases_{args.scope}.csv', cases)
 
     metrics = {
         'scope': args.scope,
@@ -187,10 +192,11 @@ def main():
         'notes': [
             'old_* 字段来自 V3.8.28 旧 match_expected 审计口径，只是对照，不是人工真值。',
             'v2 自动选中仅允许 exact_match / approved_alias_match；本批 approved_alias 为空。',
+            '颜色缺失补偿仅在显式 --allow-color-missing-identity-auto 下进入模拟，默认关闭。',
             '相似、单候选证据不足、同码异色、厂家/面料/花型冲突、来源不可靠均不自动。',
         ],
     }
-    (OUT / f'shadow_v2_metrics_{args.scope}.json').write_text(
+    (OUT / f'{prefix}_metrics_{args.scope}.json').write_text(
         json.dumps(metrics, ensure_ascii=False, indent=2), encoding='utf-8')
 
     # 专项：按 request_id 对照新引擎状态与候选。
@@ -225,12 +231,12 @@ def main():
                 'v2_reject_reasons': '|'.join(d.reason_codes),
                 'v2_evidence': json.dumps(top.evidence.to_dict(), ensure_ascii=False) if top else '',
             })
-        write_csv(OUT / f'shadow_v2_special_{key}.csv', spec)
+        write_csv(OUT / f'{prefix}_special_{key}.csv', spec)
         summary = collections.Counter(d['v2_status'] for d in spec)
         summary['total'] = len(spec)
         summary['candidate_returned'] = sum(1 for d in spec if d['v2_candidate_count'])
         summary['auto_selected'] = sum(1 for d in spec if str(d['v2_auto_selected']).lower() == 'true')
-        (OUT / f'shadow_v2_special_{key}_summary.json').write_text(
+        (OUT / f'{prefix}_special_{key}_summary.json').write_text(
             json.dumps({'label': label, 'total': len(spec), 'status_counts': dict(summary)},
                        ensure_ascii=False, indent=2), encoding='utf-8')
 

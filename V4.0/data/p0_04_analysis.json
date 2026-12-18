@@ -1,0 +1,20 @@
+{
+  "regression_count": 3559,
+  "group_count": 114,
+  "old_wrong_still_auto": 17,
+  "legacy_conflicts": 36,
+  "overlap": 17,
+  "union": 36,
+  "compensation_proposals": 2172,
+  "compensation_unique_identity": 1706,
+  "compensation_duplicate_identity": 466,
+  "compensation_old_correct_proxy": 1938,
+  "compensation_old_auto_wrong_proxy": 9,
+  "compensation_old_no_expected_proxy": 225,
+  "compensation_auto_enabled": false,
+  "notes": [
+    "3,559 条是旧口径判对但新引擎未自动，不等于人工真值中的错误。",
+    "17 条与 36 条不是相加关系：36 包含 17。",
+    "补偿提案没有修改 auto_selected；必须人工确认后才能启用。"
+  ]
+}
