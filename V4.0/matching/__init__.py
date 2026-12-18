@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """WF Matching Engine 2.0（离线、确定性、可解释）。
 
-本包不接入 UI、不修改生产引擎；只向影子对照与单元测试提供稳定的请求判定结果。
-"""
+本包默认不写生产表；通过 `ui_adapter.py` 和 `WF_MATCH_ENGINE=v2` 在本地
+Qt 测试版接入，默认生产行为仍是 legacy。"""
+
 from .engine import evaluate_request, evaluate_requests, EngineConfig
 from .auto_select import decide_auto
 from .model import RequestDecision, CandidateDecision, Evidence

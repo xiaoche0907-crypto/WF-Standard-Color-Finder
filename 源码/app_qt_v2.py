@@ -25,6 +25,19 @@ import app_qt as base
 import review
 import request_ids
 
+# P0-05：V4 引擎只通过 WF_MATCH_ENGINE=v2 在本地测试版接入；
+# 找不到 V4.0 时保持 legacy，不让启动因为可选引擎失败。
+V4_DIR = ''
+_here = os.path.dirname(os.path.abspath(__file__))
+for _root in (_here, os.path.dirname(_here), getattr(sys, '_MEIPASS', '')):
+    _cand = os.path.join(_root, 'V4.0') if _root else ''
+    if _cand and os.path.isdir(os.path.join(_cand, 'matching')):
+        V4_DIR = _cand
+        break
+if V4_DIR:
+    sys.path.insert(0, V4_DIR)
+
+
 # 单文件版启动时后台线程会立即探测钉钉缩略图；先在主线程完成 PIL 插件导入，
 # 避免后台线程首次 import 触发 Pillow 懒加载在 Python 3.13 / PyInstaller 下崩溃。
 from PIL import Image as _PILImage
@@ -59,6 +72,39 @@ APP_NAME = 'WF沃芙 标准色查询助手'
 APP_VERSION = 'V3.8.28'
 VIDEO_HELP_NAME = '使用视频_30秒.mp4'
 USAGE_PDF_NAME = '使用说明_V3.8.28.pdf'
+
+
+class V2SearchThread(QtCore.QThread):
+    """V4 新引擎的 Qt 线程；只替换请求→候选→自动勾选决策。"""
+    done = QtCore.Signal(object)
+    failed = QtCore.Signal(str)
+
+    def __init__(self, reqs, shared, dd_recs, category='', test_only=False):
+        super().__init__()
+        self.reqs = list(reqs or [])
+        self.shared = list(shared or [])
+        self.dd_recs = list(dd_recs or [])
+        self.category = category or ''
+        self.test_only = bool(test_only)
+
+    def run(self):
+        try:
+            from matching.ui_adapter import run_v2_requests
+            from matching.engine import EngineConfig
+
+            records = list(self.dd_recs)
+            if self.test_only:
+                records = [r for r in records
+                           if r.get('sheet') == dd.TEST_SHEET[0]]
+            else:
+                records.extend(self.shared)
+            # 颜色缺失补偿仍默认关闭；测试版只能通过人工审核后的配置开启。
+            cfg = EngineConfig(allow_color_missing_identity_auto=False)
+            self.done.emit(run_v2_requests(
+                self.reqs, records, snapshot_version=APP_VERSION, config=cfg))
+        except Exception as e:
+            self.failed.emit(str(e) + '\n' + traceback.format_exc())
+
 
 
 def bundled_asset(*rel_paths):
@@ -1580,7 +1626,19 @@ class ResultRow:
         self.idx = idx
         self.req = item['req']
         self.cands = item['cands']
+        self.engine_mode = item.get('engine', 'legacy')
+        self.v2_status = item.get('v2_status', '')
+        self.v2_auto_selected = bool(item.get('v2_auto_selected', False))
+        self.v2_selected_rid = item.get('v2_selected_rid', '')
+        self.v2_decision_reason = item.get('v2_decision_reason', '')
+        self.v2_elapsed_ms = float(item.get('v2_elapsed_ms', 0) or 0)
         self.current = self.cands[0][1] if self.cands else None
+        # V4 exact 自动时直接展示被选中的卡；未自动时保持按证据分排序。
+        if self.v2_selected_rid:
+            for _, rec in self.cands:
+                if str(rec.get('rid') or '') == self.v2_selected_rid:
+                    self.current = rec
+                    break
         self.checked = False
         self.widgets = {}
         self.apply_cands(self.req, self.cands, self.current)
@@ -2627,8 +2685,11 @@ class MainWindow(QtWidgets.QMainWindow):
         hl = QtWidgets.QHBoxLayout(host)
         hl.setContentsMargins(10, 0, 0, 0)
         chk = base.CheckMark()
-        auto = bool(row.cands) and (len(row.cands) == 1 or row.cands[0][0] >= 150) \
-            and not same_code_color_mismatch(row.current, row.req)
+        if getattr(row, 'engine_mode', 'legacy') == 'v2':
+            auto = bool(row.cands) and row.v2_auto_selected
+        else:
+            auto = bool(row.cands) and (len(row.cands) == 1 or row.cands[0][0] >= 150) \
+                and not same_code_color_mismatch(row.current, row.req)
         chk.setChecked(auto)
         chk.setEnabled(bool(row.cands))
         row.checked = auto
@@ -3181,8 +3242,12 @@ class MainWindow(QtWidgets.QMainWindow):
             elif mode is False:
                 row.widgets['chk'].setChecked(False)
             else:
-                row.widgets['chk'].setChecked(
-                    row_score(row) >= 100 and not same_code_color_mismatch(row.current, row.req))
+                if getattr(row, 'engine_mode', 'legacy') == 'v2':
+                    auto = bool(row.cands) and row.v2_auto_selected
+                else:
+                    auto = (row_score(row) >= 100
+                            and not same_code_color_mismatch(row.current, row.req))
+                row.widgets['chk'].setChecked(auto)
             row.checked = row.widgets['chk'].isChecked()
         self.update_selection()
 
@@ -3679,6 +3744,13 @@ class MainWindow(QtWidgets.QMainWindow):
             category = ''
             self.print_mode.setChecked(True)
         print_mode = self.print_mode.isChecked()
+        # P0-05 本地测试开关：默认 legacy；只有显式 WF_MATCH_ENGINE=v2 才走新引擎。
+        engine_mode = str(os.environ.get('WF_MATCH_ENGINE', 'legacy') or 'legacy').strip().lower()
+        if engine_mode not in ('legacy', 'v2'):
+            engine_mode = 'legacy'
+        if engine_mode == 'v2' and print_mode:
+            # 本轮 V4 只覆盖标准色查询；印花仍走 legacy，避免未验证路径。
+            engine_mode = 'legacy'
         # 默认勾选 = 严格只查测试表；只有手动取消勾选，才允许测试表缺卡时兜底。
         test_only = bool(self.test_only_chk.isChecked() and not print_mode)
         allow_fallback = (not test_only) and not print_mode
@@ -3723,6 +3795,8 @@ class MainWindow(QtWidgets.QMainWindow):
             scope = '测试表优先 · 测不到再查其他表'
         else:
             scope = '测试表 · 只查测试表（严格）'
+        if engine_mode == 'v2':
+            scope += ' · 新引擎预览'
         self.status.setText(f'正在匹配 {len(reqs)} 条 · 范围 {scope}')
         self.status.setStyleSheet(f'color:{PRIMARY};')
         self._review_scope = scope
@@ -3743,9 +3817,14 @@ class MainWindow(QtWidgets.QMainWindow):
             self._apply_detail(False)
         self._search_dots = 0
         self._search_timer.start()
-        self._search_thread = base.SearchThread(
-            reqs, self.records if self.use_shared else [], self.dd_records,
-            category, print_mode, test_only)
+        if engine_mode == 'v2':
+            self._search_thread = V2SearchThread(
+                reqs, self.records if self.use_shared else [], self.dd_records,
+                category, test_only)
+        else:
+            self._search_thread = base.SearchThread(
+                reqs, self.records if self.use_shared else [], self.dd_records,
+                category, print_mode, test_only)
         self._search_thread.done.connect(self.on_search_done)
         self._search_thread.failed.connect(self.on_search_fail)
         self._search_thread.start()

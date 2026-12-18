@@ -222,10 +222,14 @@ def _color_status(req, rec: dict, entities, view=None) -> Tuple[str, int, List[s
 def _source_status(rec: dict, view=None) -> Tuple[str, bool]:
     is_test = view.is_test if view is not None else str(rec.get('sheet') or '').startswith('测试表')
     is_std = view.is_std if view is not None else bool(rec.get('is_std'))
-    image_url = _n(view.image_url if view is not None else rec.get('image_url'))
-    if is_test and is_std and image_url:
+    # Qt 生产记录常只有 thumb/path（钉钉懒下载），没有 image_url；
+    # 只要本地已有图片资产，就按可靠来源处理，不再把可用标准卡判成不可靠。
+    image = _n(view.image_url if view is not None else rec.get('image_url'))
+    if not image:
+        image = _n(rec.get('path')) or _n(rec.get('thumb'))
+    if is_test and is_std and image:
         return 'reliable', True
-    if is_test and is_std and not image_url:
+    if is_test and is_std and not image:
         return 'unreliable', True
     if is_test:
         return 'unknown', False

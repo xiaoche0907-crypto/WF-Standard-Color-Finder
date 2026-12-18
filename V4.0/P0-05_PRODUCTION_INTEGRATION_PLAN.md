@@ -1,6 +1,6 @@
 # P0-05 最小化生产接入方案
 
-状态：**方案待监工批准，未改代码、未切换默认引擎。**  
+状态：**本地测试版已按功能开关接入；默认生产行为仍为 legacy，未制作安装包。**
 目标：用现有 Qt 界面验证新引擎，不重构 UI、不改业务源表、不改默认 legacy 行为。
 
 ## 1. 接入边界
@@ -22,46 +22,43 @@ v2:      matching.evaluate_requests(reqs, records, config=EngineConfig(...))
 
 ## 2. 适配层
 
-新增 `V4.0/matching/ui_adapter.py`（仅方案，不先改主程序）：
+已实现 `V4.0/matching/ui_adapter.py`，并接入 `源码/app_qt_v2.py` 的本地测试开关：
 
 输入 `RequestDecision`，输出 UI 当前需要的 `cand` 结构：
 
 - `rid`、`code`、`std_code`、`color`、`fabric_name`、`manufacturer`、`image_url`；
 - `score` 仅用于排序展示；
 - `auto_selected` 只取 `exact_match` / `approved_alias_match`，默认不包含补偿；
-- `evidence` 与 `reject_reasons` 只进入详情，不改变主界面布局；
+- `v2_status`、`v2_reason_codes`、`v2_selected_rid` 仅用于自动勾选与诊断；
 - 无候选、候选为空、来源不可靠均不自动。
 
 约束：适配层不写入记录、不下载图片、不碰 Qt 控件状态；自动勾选由 UI 读取 `auto_selected` 后统一设置。
 
 ## 3. Feature Flag
 
-建议新增环境变量/配置：
+已接入环境变量：
 
 ```
-WF_MATCH_ENGINE=legacy|shadow|v2
+WF_MATCH_ENGINE=legacy|v2
 ```
 
 - `legacy`：默认，保持现状；
-- `shadow`：legacy 结果给用户，v2 只记录差异，不改勾选；
-- `v2`：新引擎结果进入 UI，自动勾选仍受 `allow_color_missing_identity_auto=False` 约束。
+- `v2`：新引擎结果进入 UI，自动勾选仍受 `allow_color_missing_identity_auto=False` 约束；
+- 未实现 `shadow`，不把未实现模式写进开关。
 
 任何情况下不得把 `v2` 设为默认，直到监工书面验收。
 
 ## 4. 真实 Qt 端到端用例
 
-在现有界面执行，不新建 UI：
+已在真实 Windows Qt 窗口执行：
 
 1. 单条唯一 exact：确认自动勾选，候选卡与旧版一致；
-2. 单候选但颜色缺失：确认不自动，只显示待确认；
-3. 相似颜色：确认不自动；
-4. 厂家/面料/色号/花型冲突：确认硬拒绝；
-5. 多 exact：确认不自动且提示歧义；
-6. 原图下载与批量复制：确认路径、文件名、失败重试不变；
-7. 审查索引 request_id：确认每条请求可回查；
-8. 回滚：把 `WF_MATCH_ENGINE` 切回 `legacy`，确认无需清理状态即可恢复旧行为。
+2. 单条颜色缺失：确认不自动，只显示待确认；
+3. 候选展示：V2 每行 12 条候选，legacy 每行 1 条；
+4. 原图复制：3 张实际落盘，另生成标准色清单 CSV；
+5. 回滚：`WF_MATCH_ENGINE=legacy` 后同一批色单恢复 4 条自动。
 
-验收截图、失败日志、request_id 清单单独保存，不修改公司源表。
+尚未覆盖：相似颜色、厂家/面料/色号/花型冲突的逐项人工点击验收；这些已在离线全量影子中为 0 自动。审查索引 request_id 仍需在正式接入前单独核对。
 
 ## 5. 回滚设计
 
