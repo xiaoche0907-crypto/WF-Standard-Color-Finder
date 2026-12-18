@@ -21,7 +21,7 @@ from PySide6.QtSvg import QSvgRenderer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 # V4.1 预览版：数据目录与生产版隔离，避免同步 / 审查 / 复制配置污染 V3.8.28。
-APP_VERSION = 'V4.1.0-preview'
+APP_VERSION = 'V4.1.0-preview2'
 IS_PREVIEW = 'preview' in APP_VERSION.lower()
 if IS_PREVIEW:
     os.environ.setdefault('WF_APP_DATA_NAME', '标准色查询助手_V4.1Preview')
@@ -50,41 +50,52 @@ if V4_DIR:
 from PIL import Image as _PILImage
 _PILImage.init()
 
-# ---------------- Design Tokens / V4.1 ----------------
-# 中性灰白工作台；WF 蓝只用于主操作和焦点，状态色只表达结果语义。
-PRIMARY = '#2563EB'
-PRIMARY_HOVER = '#1D4ED8'
-PRIMARY_PRESSED = '#1E40AF'
-PRIMARY_SOFT = '#EEF4FF'
-PRIMARY_BORDER = '#D5E2FF'
-WORKSPACE = '#F4F5F7'
-PANEL = '#FFFFFF'
-BORDER = '#DDE1E7'
-BORDER_SOFT = '#EEF1F4'
-TEXT = '#161A22'
-MUTED = '#6B7280'
-FAINT = '#98A2B3'
-SUCCESS = '#14804A'
-SUCCESS_SOFT = '#ECFDF3'
-SUCCESS_BORDER = '#C7EBD7'
-WARN = '#B45309'
-WARN_SOFT = '#FFF7ED'
-WARN_BORDER = '#F5D9B8'
-DANGER = '#B42318'
-DANGER_SOFT = '#FEF3F2'
-DANGER_BORDER = '#F3D0CC'
-HOVER = '#F8F9FB'
-SELECTED = '#F3F7FF'
-BRAND_NAVY = '#0B1F3A'
-BRAND_BLUE = '#2563EB'
+# ---------------- Design Tokens / V4.1 Preview 2 ----------------
+# 所有颜色、字号、间距、控件高度与断点统一来自 ui_tokens.py，不在页面里零散定义。
+import ui_tokens as T
 
-FONT_UI = '"Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei"'
-FONT_MONO = '"Cascadia Mono", "Consolas", "Microsoft YaHei UI"'
+PRIMARY = T.C['primary']
+PRIMARY_HOVER = T.C['primaryHover']
+PRIMARY_PRESSED = T.C['primaryPressed']
+PRIMARY_SOFT = T.C['primarySoft']
+PRIMARY_BORDER = T.C['primaryBorder']
+WORKSPACE = T.C['workspace']
+SIDEBAR = T.C['sidebar']
+SECONDARY_BG = T.C['secondary']
+PANEL = '#FFFFFF'
+BORDER = T.C['border']
+BORDER_SOFT = T.C['borderSoft']
+TEXT = T.C['text']
+MUTED = T.C['textSecondary']
+FAINT = T.C['textMuted']
+SUCCESS = T.C['success']
+SUCCESS_SOFT = T.C['successSoft']
+SUCCESS_BORDER = T.C['successBorder']
+WARN = T.C['pending']
+WARN_SOFT = T.C['pendingSoft']
+WARN_BORDER = T.C['pendingBorder']
+DANGER = T.C['danger']
+DANGER_SOFT = T.C['dangerSoft']
+DANGER_BORDER = T.C['dangerBorder']
+HOVER = T.C['hover']
+SELECTED = T.C['selected']
+BRAND_NAVY = T.C['text']
+BRAND_BLUE = T.C['primary']
+
+FONT_UI = T.FONT_UI
+FONT_MONO = T.FONT_MONO
+FS = T.FS
+SP = T.SP
+CTRL = T.CTRL
+ICON = T.ICON
+MODE_SPEC = T.MODE_SPEC
+LAYOUT_BREAKS = (T.BREAK_WIDE, T.BREAK_STANDARD, T.BREAK_COMPACT, T.BREAK_SMALL)
+layout_mode_for = T.layout_mode_for
+APP_MIN_W, APP_MIN_H = T.MIN_WINDOW_W, T.MIN_WINDOW_H
 
 APP_NAME = 'WF 标准色查询助手'
 VIDEO_HELP_NAME = '使用视频_30秒.mp4'
 USAGE_PDF_NAME = '使用说明_V3.8.28.pdf'
-
 
 class V2SearchThread(QtCore.QThread):
     """V4 新引擎的 Qt 线程；只替换请求→候选→自动勾选决策。"""
@@ -241,218 +252,7 @@ class _UpdateDownloadThread(QtCore.QThread):
             self.failed.emit(str(exc))
 
 
-V2_QSS = '''
-* { font-family: %(FONT_UI)s; font-size: 12px; color: %(TEXT)s; }
-QMainWindow, QWidget#root { background: %(WORKSPACE)s; }
-QToolTip { background: #18181B; color: #FFFFFF; border: none; padding: 6px 9px; font-size: 11px; }
-
-QFrame#topbar { background: %(PANEL)s; border-bottom: 1px solid %(BORDER)s; }
-QLabel#brandTitle { color: %(TEXT)s; font-size: 16px; font-weight: 600; }
-QLabel#brandSub { color: %(FAINT)s; font-size: 10px; letter-spacing: 0.4px; }
-QLabel#topStatus { color: %(MUTED)s; font-size: 11px; }
-QLabel#topStatusNumber { color: %(TEXT)s; font-family: %(FONT_MONO)s; font-size: 11px; }
-QLabel#connDot { font-size: 12px; }
-QFrame#topDivider { background: %(BORDER)s; }
-QPushButton#topAction { background: transparent; color: %(MUTED)s; border: none;
-                        padding: 0 8px; min-height: 28px; font-size: 11px; border-radius: 4px; }
-QPushButton#topAction:hover { color: %(TEXT)s; background: %(HOVER)s; }
-QPushButton#topNav { background: transparent; color: %(MUTED)s; border: none;
-                     padding: 0 10px; min-height: 30px; font-size: 11.5px; border-radius: 5px; }
-QPushButton#topNav:hover { color: %(TEXT)s; background: %(HOVER)s; }
-QPushButton#topNav:checked { color: %(PRIMARY)s; background: %(PRIMARY_SOFT)s; font-weight: 600; }
-QToolButton#topMore { background: transparent; color: %(MUTED)s; border: none;
-                      padding: 0 8px; min-height: 28px; font-size: 11px; border-radius: 4px; }
-QToolButton#topMore:hover { color: %(TEXT)s; background: %(HOVER)s; }
-QToolButton#topMore::menu-indicator { image: none; width: 0; }
-QPushButton#topUpdate { background: %(PRIMARY_SOFT)s; color: %(PRIMARY)s; border: 1px solid #D5E0FF;
-                        padding: 0 10px; min-height: 30px; font-size: 11px; font-weight: 600;
-                        border-radius: 5px; }
-QPushButton#topUpdate:hover { background: #E3ECFF; border-color: #B9CDFF; color: %(PRIMARY_HOVER)s; }
-QPushButton#topSync { background: transparent; color: %(MUTED)s; border: none;
-                      padding: 0 10px; min-height: 30px; font-size: 12px; border-radius: 5px; }
-QPushButton#topSync:hover { color: %(PRIMARY)s; background: %(PRIMARY_SOFT)s; }
-QPushButton#topSync:disabled { color: %(FAINT)s; }
-QLabel#engineChip { color: %(WARN)s; background: %(WARN_SOFT)s; border: 1px solid %(WARN_BORDER)s;
-                    border-radius: 4px; padding: 2px 7px; font-size: 10px; font-weight: 600; }
-QLabel#legacyChip { color: %(MUTED)s; background: #F8F9FB; border: 1px solid %(BORDER)s;
-                    border-radius: 4px; padding: 2px 7px; font-size: 10px; }
-QPushButton#filterChip { background: transparent; color: %(MUTED)s; border: 1px solid transparent;
-                         border-radius: 13px; min-height: 26px; padding: 0 10px;
-                         font-size: 11px; font-weight: 500; }
-QPushButton#filterChip:hover { color: %(TEXT)s; background: %(HOVER)s; }
-QPushButton#filterChip:checked { color: %(TEXT)s; background: %(PANEL)s;
-                                 border-color: %(BORDER)s; font-weight: 600; }
-QPushButton#filterChip[accent="true"]:checked { color: %(PRIMARY)s; border-color: %(PRIMARY_BORDER)s;
-                                                background: %(PRIMARY_SOFT)s; }
-QLabel#candCount { color: %(FAINT)s; font-size: 9.5px; }
-QLabel#engineNote { color: %(FAINT)s; font-size: 9.5px; }
-QPushButton#candMore { background: %(PANEL)s; color: %(PRIMARY)s; border: 1px solid %(PRIMARY_BORDER)s;
-                       border-radius: 5px; min-height: 28px; padding: 0 10px; font-size: 10.5px;
-                       font-weight: 500; }
-QPushButton#candMore:hover { background: %(PRIMARY_SOFT)s; }
-QDialog#candDrawer { background: %(PANEL)s; }
-QFrame#drawerHead { background: %(PANEL)s; border-bottom: 1px solid %(BORDER)s; }
-QLabel#drawerTitle { color: %(TEXT)s; font-size: 13px; font-weight: 600; }
-QLabel#drawerSub { color: %(MUTED)s; font-size: 10px; }
-QFrame#detailOverlay { background: %(PANEL)s; border-left: 1px solid %(BORDER)s; }
-QFrame#evidenceRow { background: transparent; border-bottom: 1px solid %(BORDER_SOFT)s; }
-QLabel#evidenceKey { color: %(MUTED)s; font-size: 10px; }
-QLabel#evidenceVal { color: %(TEXT)s; font-size: 10.5px; }
-QLabel#evidenceState { font-size: 9.5px; font-weight: 600; }
-QPushButton#health { background: transparent; border: none; padding: 0 2px; min-height: 20px;
-                     font-size: 10.5px; font-weight: 400; }
-
-QFrame#syncBanner { background: #FFF8EC; border-bottom: 1px solid #F0E2C8; }
-QLabel#syncBannerText { color: %(WARN)s; font-size: 11px; }
-QPushButton#syncBannerBtn { background: transparent; color: %(WARN)s; border: none;
-                            font-size: 11px; font-weight: 500; padding: 0 6px; }
-QPushButton#syncBannerBtn:hover { color: #9A5C12; text-decoration: underline; }
-QPushButton#syncBannerClose { background: transparent; color: #A98A55; border: none;
-                              font-size: 14px; padding: 0 4px; }
-
-QFrame#panel { background: %(PANEL)s; border: none; border-radius: 0; }
-QLabel#panelNo { color: %(FAINT)s; font-family: %(FONT_MONO)s; font-size: 9px;
-                 font-weight: 400; }
-QLabel#panelTitle { color: %(TEXT)s; font-size: 13px; font-weight: 600; }
-QLabel#panelHint { color: %(FAINT)s; font-size: 11px; }
-QLabel#sectionLabel { color: %(MUTED)s; font-size: 11px; font-weight: 600; }
-QLabel#scopeHint { color: %(PRIMARY)s; background: #EEF3FF; border: 1px solid #D6E2FF;
-                   border-radius: 6px; padding: 5px 7px; font-size: 10.5px; }
-QLabel#meta { color: %(MUTED)s; font-size: 12px; }
-QLabel#metaStrong { color: %(TEXT)s; font-size: 12px; font-weight: 600; }
-QLabel#emptyTitle { color: %(TEXT)s; font-size: 17px; font-weight: 600; }
-QLabel#parsedNum { color: %(BRAND_NAVY)s; font-family: %(FONT_MONO)s; font-size: 56px;
-                   font-weight: 600; }
-QLabel#emptySub { color: %(MUTED)s; font-size: 12px; }
-QLabel#emptyStep { color: %(MUTED)s; font-size: 10.5px; }
-QLabel#keyCap { color: #52525B; background: #F4F4F5; border-radius: 3px;
-                padding: 2px 6px; font-family: %(FONT_MONO)s; font-size: 9.5px; }
-QLabel#statusText { color: %(MUTED)s; font-size: 10.5px; }
-QLabel#statusRight { color: %(FAINT)s; font-size: 10.5px; }
-QLabel#statusOk { color: %(SUCCESS)s; font-size: 10.5px; }
-QLabel#statusErr { color: %(DANGER)s; font-size: 10.5px; }
-QLabel#countChip { color: %(FAINT)s; background: transparent; border: none;
-                   padding: 0 2px; font-size: 11px; }
-QLabel#countChip[accent="true"] { color: %(SUCCESS)s; }
-
-QTextEdit#editor { background: #FFFFFF; border: 1px solid %(BORDER)s; border-radius: 6px;
-                   padding: 9px 10px 10px 4px; color: %(TEXT)s;
-                   font-family: %(FONT_MONO)s; font-size: 11.5px;
-                   selection-background-color: #DCE6FF; selection-color: %(TEXT)s; }
-QTextEdit#editor:focus { border: 1px solid #C9D6F8; }
-
-QLineEdit { background: #FFFFFF; border: 1px solid %(BORDER)s; border-radius: 6px;
-            padding: 0 10px; min-height: 34px; color: %(TEXT)s; font-size: 12px; }
-QLineEdit:focus { border: 1px solid #C9D6F8; }
-QLineEdit#destEdit { background: #F6F6F7; border: 1px solid transparent; border-radius: 5px;
-                     font-family: %(FONT_MONO)s; font-size: 10.5px; color: #52525B;
-                     padding: 0 10px; min-height: 32px; }
-QLineEdit#destEdit:focus { border: 1px solid #D8DEEF; background: #FFFFFF; }
-
-QPushButton { background: transparent; color: %(TEXT)s; border: none;
-              border-radius: 6px; padding: 0 10px; min-height: 30px; font-size: 12px; }
-QPushButton:hover { background: %(HOVER)s; }
-QPushButton:pressed { background: #F2F2F4; }
-QPushButton:disabled { color: %(FAINT)s; background: transparent; }
-QPushButton#primary { background: %(PRIMARY)s; color: #FFFFFF; border: none;
-                      font-weight: 500; }
-QPushButton#primary:hover { background: %(PRIMARY_HOVER)s; }
-QPushButton#primary:pressed { background: #1E40AF; }
-QPushButton#primary:disabled { background: #ECECEF; color: %(FAINT)s; }
-QPushButton#secondary { background: #F4F4F5; color: #3F3F46; border: none; }
-QPushButton#secondary:hover { background: #ECECEF; }
-QPushButton#ghost { background: transparent; color: %(MUTED)s; border: none;
-                    padding: 0 6px; min-height: 24px; font-size: 11px; border-radius: 4px; }
-QPushButton#ghost:hover { color: %(TEXT)s; background: %(HOVER)s; }
-QPushButton#linkBtn { background: transparent; color: %(PRIMARY)s; border: none;
-                      padding: 0; min-height: 24px; font-size: 12px; text-align: left; }
-QPushButton#linkBtn:hover { text-decoration: underline; }
-QPushButton#toggle { background: transparent; color: %(MUTED)s; border: none;
-                     border-radius: 4px; padding: 0 6px; min-height: 26px; font-size: 11px; }
-QPushButton#toggle:hover { color: %(TEXT)s; background: %(HOVER)s; }
-QPushButton#toggle:checked { color: %(PRIMARY)s; background: transparent; }
-QPushButton#iconBtn { background: transparent; border: none; color: %(MUTED)s;
-                      padding: 0; min-height: 28px; min-width: 28px; border-radius: 4px; }
-QPushButton#iconBtn:hover { color: %(TEXT)s; background: %(HOVER)s; }
-
-QComboBox { border: 1px solid transparent; border-radius: 5px; padding: 0 26px 0 9px;
-            min-height: 32px; background: #F6F6F7; color: %(TEXT)s; font-size: 11.5px; }
-QComboBox:hover { background: #F1F1F3; }
-QComboBox:focus { border: 1px solid #D8DEEF; background: #FFFFFF; }
-QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: top right;
-                       width: 26px; border: none; background: transparent; }
-QComboBox::down-arrow { image: url("%(ARROW)s"); width: 11px; height: 11px; }
-QComboBox QAbstractItemView { border: 1px solid %(BORDER)s; border-radius: 6px;
-                              background: #FFFFFF; color: %(TEXT)s; outline: 0; padding: 4px;
-                              selection-background-color: %(PRIMARY_SOFT)s;
-                              selection-color: %(TEXT)s; }
-QComboBox QAbstractItemView::item { min-height: 30px; padding: 0 10px; color: %(TEXT)s; }
-QComboBox QAbstractItemView::item:hover { background: %(HOVER)s; }
-
-QCheckBox { color: %(MUTED)s; spacing: 7px; font-size: 11px; }
-QCheckBox::indicator { width: 15px; height: 15px; border-radius: 4px;
-                       border: 1px solid #D4D4D8; background: #FFFFFF; }
-QCheckBox::indicator:hover { border-color: #B9C4E7; }
-QCheckBox::indicator:checked { background: %(PRIMARY)s; border-color: %(PRIMARY)s;
-                               image: url("%(CHECK)s"); }
-QCheckBox::indicator:disabled { background: #F4F4F5; border-color: %(BORDER)s; }
-QCheckBox#optionChk { color: #3F3F46; font-size: 11px; }
-
-QTableWidget#resultTable { background: %(PANEL)s; border: none; gridline-color: transparent;
-                           outline: 0; selection-background-color: %(SELECTED)s; }
-QTableWidget#resultTable::item { border-bottom: 1px solid #F1F1F3; padding: 0; }
-QTableWidget#resultTable::item:selected { background: %(SELECTED)s; color: %(TEXT)s; }
-QTableWidget#resultTable::item:hover { background: %(HOVER)s; }
-QHeaderView::section { background: %(PANEL)s; color: %(MUTED)s; border: none;
-                       border-bottom: 1px solid %(BORDER_SOFT)s; padding: 0 6px;
-                       font-size: 10.5px; font-weight: 400; }
-QTableWidget QTableCornerButton::section { background: %(PANEL)s; border: none; }
-
-QListWidget#candList { background: transparent; border: none; padding: 0; outline: 0;
-                       selection-background-color: %(PRIMARY_SOFT)s; selection-color: %(TEXT)s; }
-QListWidget#candList::item { padding: 8px 8px 8px 10px; border-radius: 0; color: %(TEXT)s;
-                             border-bottom: 1px solid #F1F1F3; }
-QListWidget#candList::item:selected { background: %(PRIMARY)s; color: #FFFFFF;
-                                      border-left: 2px solid %(PRIMARY_PRESSED)s; }
-QListWidget#candList::item:hover { background: %(HOVER)s; }
-
-QFrame#previewBox { background: #F4F4F5; border: none; border-radius: 0; }
-QLabel#detailTitle { color: %(TEXT)s; font-size: 13px; font-weight: 400; }
-QLabel#detailCode { color: %(TEXT)s; font-family: %(FONT_MONO)s; font-size: 25px;
-                    font-weight: 600; }
-QLabel#detailColorName { color: #52525B; font-size: 12px; }
-QLabel#detailMetaKey { color: %(FAINT)s; font-size: 10px; }
-QLabel#detailMetaVal { color: #3F3F46; font-size: 11px; }
-QLabel#detailFile { color: %(FAINT)s; font-family: %(FONT_MONO)s; font-size: 9.5px; }
-
-QFrame#footer { background: %(PANEL)s; border-top: 1px solid %(BORDER)s; }
-QFrame#statusbar { background: %(WORKSPACE)s; border-top: 1px solid #ECECEF; }
-QProgressBar { border: none; border-radius: 2px; background: #E4E7EC; height: 3px; }
-QProgressBar::chunk { background: %(PRIMARY)s; border-radius: 2px; }
-
-QScrollArea { border: none; background: transparent; }
-QScrollBar:vertical { background: transparent; width: 7px; margin: 2px 1px; }
-QScrollBar::handle:vertical { background: #D4D4D8; border-radius: 4px; min-height: 36px; }
-QScrollBar::handle:vertical:hover { background: #A1A1AA; }
-QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
-QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }
-QScrollBar:horizontal { background: transparent; height: 7px; margin: 1px 2px; }
-QScrollBar::handle:horizontal { background: #D4D4D8; border-radius: 4px; min-width: 36px; }
-QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0; }
-
-QSplitter::handle { background: %(BORDER)s; }
-QSplitter::handle:horizontal { width: 1px; }
-QSplitter::handle:vertical { height: 1px; }
-''' % dict(FONT_UI=FONT_UI, FONT_MONO=FONT_MONO, PRIMARY=PRIMARY, PRIMARY_HOVER=PRIMARY_HOVER,
-           PRIMARY_SOFT=PRIMARY_SOFT, WORKSPACE=WORKSPACE, PANEL=PANEL, BORDER=BORDER,
-           BORDER_SOFT=BORDER_SOFT, TEXT=TEXT, MUTED=MUTED, FAINT=FAINT, SUCCESS=SUCCESS,
-           SUCCESS_SOFT=SUCCESS_SOFT, HOVER=HOVER, SELECTED=SELECTED, DANGER=DANGER,
-           BRAND_NAVY=BRAND_NAVY, WARN=WARN, WARN_SOFT=WARN_SOFT,
-           PRIMARY_BORDER=PRIMARY_BORDER, WARN_BORDER=WARN_BORDER,
-           PRIMARY_PRESSED=PRIMARY_PRESSED,
-           ARROW=base.asset_path('chevron_down.png').replace('\\', '/'),
-           CHECK=base.asset_path('check_white.png').replace('\\', '/'))
-
+V2_QSS = T.build_qss(base.asset_path('chevron_down.png'))
 
 class ElideLabel(QtWidgets.QLabel):
     def __init__(self, text='', parent=None, mode=Qt.ElideRight):
@@ -609,7 +409,7 @@ class V2Gutter(QtWidgets.QWidget):
         p.fillRect(self.rect(), QtGui.QColor('#FAFBFC'))
         p.setPen(QtGui.QColor('#E9ECF0'))
         p.drawLine(self.width() - 1, 0, self.width() - 1, self.height())
-        p.setFont(QtGui.QFont('Consolas', 8))
+        gf = QtGui.QFont('Segoe UI'); gf.setPixelSize(12); p.setFont(gf)
         if not self.editor.toPlainText().strip():
             r0 = self.editor.cursorRect(QtGui.QTextCursor(self.editor.document()))
             lh = max(16, r0.height())
@@ -628,7 +428,7 @@ class V2Gutter(QtWidgets.QWidget):
             if r.top() > self.height():
                 break
             if r.bottom() >= 0:
-                p.setPen(QtGui.QColor('#98A2B3'))
+                p.setPen(QtGui.QColor('#71717A'))
                 p.drawText(QtCore.QRectF(0, r.top(), self.width() - 7, r.height()),
                            Qt.AlignRight | Qt.AlignVCenter,
                            str(block.blockNumber() + 1))
@@ -740,7 +540,7 @@ class StatusBadge(QtWidgets.QLabel):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setAlignment(Qt.AlignCenter)
-        self.setFixedHeight(22)
+        self.setFixedHeight(24)
         self.setSizePolicy(QtWidgets.QSizePolicy.Maximum,
                            QtWidgets.QSizePolicy.Fixed)
         self.set_state('待核对', 'warn')
@@ -750,7 +550,7 @@ class StatusBadge(QtWidgets.QLabel):
         self.setText(str(text or ''))
         self.setStyleSheet(
             f'color:{fg};background:{bg};border:1px solid {border};'
-            'border-radius:10px;padding:0 8px;font-size:10px;font-weight:600;'
+            'border-radius:12px;padding:0 9px;font-size:12px;font-weight:600;'
             'letter-spacing:0.2px;')
 
 
@@ -768,7 +568,7 @@ class StatusCell(QtWidgets.QWidget):
         self.sub.setObjectName('candCount')
         self.sub.setAlignment(Qt.AlignLeft)
         self.sub.setStyleSheet(
-            f'color:{MUTED};background:transparent;font-size:9.5px;font-weight:500;')
+            f'color:{MUTED};background:transparent;font-size:12px;font-weight:500;')
         v.addWidget(self.sub, 0, Qt.AlignLeft)
         v.addStretch(1)
 
@@ -852,10 +652,10 @@ class CandidateDrawer(QtWidgets.QDialog):
         head = QtWidgets.QFrame()
         head.setObjectName('drawerHead')
         h = QtWidgets.QHBoxLayout(head)
-        h.setContentsMargins(14, 10, 10, 10)
+        h.setContentsMargins(16, 12, 12, 12)
         h.setSpacing(8)
         titles = QtWidgets.QVBoxLayout()
-        titles.setSpacing(1)
+        titles.setSpacing(2)
         self.title = QtWidgets.QLabel('全部候选')
         self.title.setObjectName('drawerTitle')
         titles.addWidget(self.title)
@@ -865,6 +665,7 @@ class CandidateDrawer(QtWidgets.QDialog):
         h.addLayout(titles, 1)
         close = QtWidgets.QPushButton('关闭')
         close.setObjectName('ghost')
+        close.setFixedHeight(28)
         close.setCursor(Qt.PointingHandCursor)
         close.clicked.connect(self.close)
         h.addWidget(close)
@@ -877,7 +678,7 @@ class CandidateDrawer(QtWidgets.QDialog):
         self.note = QtWidgets.QLabel(
             '按 ESC 关闭 · 点击候选可切换当前图片')
         self.note.setObjectName('engineNote')
-        self.note.setContentsMargins(14, 8, 14, 10)
+        self.note.setContentsMargins(16, 8, 16, 12)
         v.addWidget(self.note)
 
     def refresh(self, row):
@@ -894,7 +695,7 @@ class CandidateDrawer(QtWidgets.QDialog):
                 item = QtWidgets.QListWidgetItem()
                 item.setToolTip((rec.get('fname') or '') + f'\n得分 {score}')
                 item.setData(Qt.UserRole, core.rec_key(rec))
-                item.setSizeHint(QtCore.QSize(0, 52))
+                item.setSizeHint(QtCore.QSize(0, 56))
                 self.list.addItem(item)
                 self.list.setItemWidget(item, self.win._candidate_widget(score, rec))
                 if core.rec_key(rec) == core.rec_key(row.current or {}):
@@ -912,14 +713,21 @@ class CandidateDrawer(QtWidgets.QDialog):
             self.raise_()
             self.activateWindow()
             return
+        # 以主窗口所在屏幕的可用区域为界：高 DPI / 小屏时抽屉不会跑出屏幕
+        scr = self.win.screen() or QtGui.QGuiApplication.primaryScreen()
+        avail = scr.availableGeometry() if scr else QtCore.QRect(0, 0, 1920, 1080)
         parent = self.win.frameGeometry()
-        self.resize(380, max(420, min(560, self.win.height() - 150)))
-        x = max(parent.x() + 80, parent.right() - self.width() - 16)
+        w = 380
+        h = max(420, min(560, min(self.win.height() - 120, avail.height() - 80)))
+        self.resize(w, h)
+        x = min(parent.x() + 80, parent.right() - w - 16)
+        x = max(avail.left() + 8, min(x, avail.right() - w - 8))
         y = parent.y() + 84
+        y = max(avail.top() + 8, min(y, avail.bottom() - h - 8))
         self.move(x, y)
         self.show()
         self.raise_()
-
+        self.activateWindow()
 
 def row_score(row):
     return next((s for s, r in row.cands
@@ -1915,17 +1723,40 @@ class ResultRow:
             self.app.refresh_detail(keep_candidate=False)
 
 
+class SettingsPopover(QtWidgets.QFrame):
+    """查询设置浮层：Qt.Popup 独立窗口，打开/关闭都不参与主窗口布局。"""
+
+    closed = QtCore.Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName('settingsPopover')
+        self.setWindowFlags(Qt.Popup | Qt.FramelessWindowHint)
+        self.setFocusPolicy(Qt.StrongFocus)
+
+    def hideEvent(self, e):
+        super().hideEvent(e)
+        self.closed.emit()
+
+    def keyPressEvent(self, e):
+        if e.key() == Qt.Key_Escape:
+            self.hide()
+            return
+        super().keyPressEvent(e)
+
+
 class MainWindow(QtWidgets.QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(APP_NAME)
         if os.path.exists(APP_ICON):
             self.setWindowIcon(QtGui.QIcon(APP_ICON))
+        self.setMinimumSize(APP_MIN_W, APP_MIN_H)
         scr = QtWidgets.QApplication.primaryScreen()
         avail = scr.availableGeometry() if scr else QtCore.QRect(0, 0, 1500, 940)
-        self.resize(max(1200, min(avail.width(), int(avail.width() * 0.96))),
-                    max(720, min(avail.height(), int(avail.height() * 0.92))))
-        self.setMinimumSize(850, 480)
+        # 默认按可用逻辑区域取约 94%×92%；不写死任何单一分辨率尺寸。
+        self.resize(max(APP_MIN_W, min(avail.width(), int(avail.width() * 0.94))),
+                    max(APP_MIN_H, min(avail.height(), int(avail.height() * 0.92))))
         self.records = []
         self.dd_records = []
         self.use_shared = False
@@ -1944,18 +1775,35 @@ class MainWindow(QtWidgets.QMainWindow):
         self._search_timer.setInterval(360)
         self._search_timer.timeout.connect(self._tick_search)
         if IS_PREVIEW:
-            self.settings = QtCore.QSettings('WFV41Preview', '标准色查询助手 V4.1 Preview')
+            self.settings = QtCore.QSettings('WFV41Preview2', '标准色查询助手 V4.1 Preview 2')
         else:
             self.settings = QtCore.QSettings('标准色助手', '标准色查询助手 V2')
         self._really_quit = False
         self._tray_tip_shown = False
         self.tray = None
-        self._detail_visible = True
-        self._detail_width = 420
-        self._detail_pinned = False
-        self._detail_overlay = False
-        self._left_collapsed = False
-        self._left_opts_manual = False
+        # ---- 响应式 / 交互状态 ----
+        self._mode = None
+        self._in_layout = False
+        self._detail_open = False          # 右侧详情当前是否展开（与布局模式无关）
+        self._left_collapsed = False       # 左侧色单面板是否折叠
+        self._detail_is_drawer = False     # 当前详情是停靠三栏还是浮层抽屉
+        self._narrow_chips = False         # 紧凑模式下隐藏工具栏里的重复统计 chip
+        self._saved_left_w = 0
+        self._saved_detail_w = 0
+        self._ev_expanded = False
+        try:
+            self._saved_left_w = int(self.settings.value('leftW', 0) or 0)
+            self._saved_detail_w = int(self.settings.value('detailW', 0) or 0)
+        except Exception:
+            self._saved_left_w = 0
+            self._saved_detail_w = 0
+        # ---- 查询 / 结果同步状态 ----
+        self._results_stale = False        # 输入已改，但表格仍是上一次查询的结果
+        self._last_query_text = None       # 上一次查询发起时的输入原文
+        self._last_query_count = 0
+        self._query_text_snapshot = ''
+        self._search_in_progress = False
+        self._search_started_at = 0.0
         self.filter_mode = 'all'
         self._filter_buttons = {}
         self._candidate_drawer = None
@@ -1976,6 +1824,7 @@ class MainWindow(QtWidgets.QMainWindow):
         lay.addWidget(self.sync_banner)
 
         self.body = QtWidgets.QSplitter(Qt.Horizontal)
+        self.body.setObjectName('body')
         self.body.setChildrenCollapsible(True)
         self.body.setHandleWidth(1)
         self.left_panel = self._build_left_panel()
@@ -1987,154 +1836,180 @@ class MainWindow(QtWidgets.QMainWindow):
         self.body.setStretchFactor(0, 0)
         self.body.setStretchFactor(1, 1)
         self.body.setStretchFactor(2, 0)
-        self.body.setSizes([380, 820, 420])
         lay.addWidget(self.body, 1)
 
         lay.addWidget(self._build_footer())
         lay.addWidget(self._build_statusbar())
 
+        self._detail_shadow = QtWidgets.QGraphicsDropShadowEffect(self.detail_panel)
+        self._detail_shadow.setBlurRadius(24)
+        self._detail_shadow.setOffset(-4, 0)
+        self._detail_shadow.setColor(QtGui.QColor(24, 24, 27, 46))
+
+        self._settings_open = False
+        self._resize_timer = QtCore.QTimer(self)
+        self._resize_timer.setSingleShot(True)
+        self._resize_timer.setInterval(36)
+        self._resize_timer.timeout.connect(self._on_resize_settled)
+        self._drawer_timer = QtCore.QTimer(self)
+        self._drawer_timer.setSingleShot(True)
+        self._drawer_timer.setInterval(12)
+        self._drawer_timer.timeout.connect(self._reposition_detail_drawer)
+
         self.load_index()
         self._refresh_review_badge()
+        self._refresh_more_info()
+
         geo = self.settings.value('geometry')
-        if geo:
-            self.restoreGeometry(geo)
-            if self.width() > avail.width() or self.height() > avail.height():
-                self.resize(min(self.width(), avail.width()),
-                             min(self.height(), avail.height()))
-            # 旧设置里存过很小的窗口，恢复后仍然只有 1350×830；
-            # 用户明确要求面板尽量大，低于 1440×860 就自动放大。
-            if (self.width() < min(1440, avail.width() - 40)
-                    or self.height() < min(860, avail.height() - 40)):
-                self.resize(min(1440, avail.width() - 20),
-                             min(880, avail.height() - 20))
-        split = self.settings.value('split')
-        if split:
-            try:
-                self.body.restoreState(split)
-            except Exception:
-                pass
-        if not self.rows:
-            self._apply_detail(False)
+        if geo and self.restoreGeometry(geo):
+            self._clamp_window_to_screen(avail)
         dest = self.settings.value('dest')
         if dest:
             fixed_dest = repair_existing_dir(str(dest))
             if fixed_dest:
                 self.dest_edit.setText(fixed_dest)
+        self._apply_detail(False)
 
         sc = QtGui.QShortcut(QtGui.QKeySequence('Ctrl+Return'), self)
         sc.activated.connect(self.request_search)
+        sc2 = QtGui.QShortcut(QtGui.QKeySequence('Ctrl+Shift+V'), self)
+        sc2.activated.connect(self.paste_clipboard)
+        sc3 = QtGui.QShortcut(QtGui.QKeySequence('Ctrl+F'), self)
+        sc3.activated.connect(lambda: (self.setFocus(Qt.OtherFocusReason), self.editor.setFocus()))
         self._init_tray()
         QtCore.QTimer.singleShot(1800, lambda: self.check_download_status(False))
         if not IS_PREVIEW:
             QtCore.QTimer.singleShot(7000, lambda: self.on_update_clicked(auto=True))
+
+    def _clamp_window_to_screen(self, avail):
+        """恢复上次窗口位置后，保证整个窗口仍在当前屏幕可用区域内。"""
+        try:
+            w = min(self.width(), avail.width())
+            h = min(self.height(), avail.height())
+            if w != self.width() or h != self.height():
+                self.resize(w, h)
+            fg = self.frameGeometry()
+            x, y = fg.x(), fg.y()
+            x = max(avail.left(), min(x, avail.right() - w))
+            y = max(avail.top(), min(y, avail.bottom() - h))
+            if (x, y) != (fg.x(), fg.y()):
+                self.move(x, y)
+        except Exception:
+            pass
+
+    def _save_panel_widths(self):
+        try:
+            # 只记宽屏/标准停靠态下的宽度；紧凑/小窗的抽屉态不覆盖用户偏好
+            if (self._mode in ('wide', 'standard') and not self._left_collapsed
+                    and hasattr(self, 'left_panel') and self.left_panel.isVisible()):
+                self._saved_left_w = self.left_panel.width()
+            if (hasattr(self, 'detail_panel') and self._detail_open
+                    and not self._detail_is_drawer and self.detail_panel.isVisible()):
+                self._saved_detail_w = self.detail_panel.width()
+            self.settings.setValue('leftW', int(self._saved_left_w or 0))
+            self.settings.setValue('detailW', int(self._saved_detail_w or 0))
+        except Exception:
+            pass
 
     # ---------------- Top bar ----------------
     def _vline(self, h=16):
         line = QtWidgets.QFrame()
         line.setObjectName('topDivider')
         line.setFixedSize(1, h)
+        line.setStyleSheet(f'background:{BORDER};border:none;')
         return line
 
     def _build_topbar(self):
         bar = QtWidgets.QFrame()
         bar.setObjectName('topbar')
-        bar.setFixedHeight(56)
+        bar.setFixedHeight(CTRL['topbar'])
         self.topbar = bar
         h = QtWidgets.QHBoxLayout(bar)
-        h.setContentsMargins(16, 0, 14, 0)
+        h.setContentsMargins(SP['lg'], 0, SP['lg'], 0)
         h.setSpacing(0)
 
-        brand = QtWidgets.QWidget()
-        bh = QtWidgets.QHBoxLayout(brand)
-        bh.setContentsMargins(0, 0, 0, 0)
-        bh.setSpacing(9)
-        mark = QtWidgets.QLabel()
+        mark = QtWidgets.QLabel('WF')
+        mark.setObjectName('brandMark')
         mark.setFixedSize(30, 30)
+        mark.setAlignment(Qt.AlignCenter)
         pm = QtGui.QPixmap(BRAND_MARK)
         if not pm.isNull():
             mark.setPixmap(pm.scaled(30, 30, Qt.KeepAspectRatio, Qt.SmoothTransformation))
-        mark.setStyleSheet('background:transparent;')
-        bh.addWidget(mark, 0, Qt.AlignVCenter)
+        h.addWidget(mark, 0, Qt.AlignVCenter)
+        h.addSpacing(SP['sm'])
 
-        bc = QtWidgets.QVBoxLayout()
-        bc.setContentsMargins(0, 0, 0, 0)
-        bc.setSpacing(0)
         title = QtWidgets.QLabel('WF 标准色查询助手')
         title.setObjectName('brandTitle')
-        bc.addWidget(title)
-        sub = QtWidgets.QLabel('Color Workspace · V4.1 Preview')
-        sub.setObjectName('brandSub')
-        bc.addWidget(sub)
-        bh.addLayout(bc)
-        h.addWidget(brand, 0, Qt.AlignVCenter)
+        h.addWidget(title, 0, Qt.AlignVCenter)
+        h.addSpacing(SP['xl'])
 
-        h.addSpacing(22)
         self.nav_query = QtWidgets.QPushButton('标准色查询')
         self.nav_query.setObjectName('topNav')
         self.nav_query.setCheckable(True)
         self.nav_query.setChecked(True)
         self.nav_query.setCursor(Qt.PointingHandCursor)
-        self.nav_query.setFixedHeight(30)
+        self.nav_query.setFixedHeight(CTRL['topbar'] - 1)
         self.nav_query.setToolTip('当前工作台：输入色单并核对标准色')
         self.nav_query.clicked.connect(lambda: self.nav_query.setChecked(True))
-        h.addWidget(self.nav_query, 0, Qt.AlignVCenter)
+        h.addWidget(self.nav_query, 0, Qt.AlignBottom)
 
         self.review_btn = QtWidgets.QPushButton('异常审查')
         self.review_btn.setObjectName('topNav')
         self.review_btn.setCursor(Qt.PointingHandCursor)
-        self.review_btn.setFixedHeight(30)
-        self.review_btn.setIcon(svg_icon('alert'))
-        self.review_btn.setIconSize(QtCore.QSize(14, 14))
+        self.review_btn.setFixedHeight(CTRL['topbar'] - 1)
+        self.review_btn.setIcon(svg_icon('alert', MUTED))
+        self.review_btn.setIconSize(QtCore.QSize(16, 16))
         self.review_btn.setToolTip('查看查不到的色号：按色号、面料品名和厂家记录查询次数')
         self.review_btn.clicked.connect(self.open_review_panel)
-        h.addWidget(self.review_btn, 0, Qt.AlignVCenter)
+        h.addWidget(self.review_btn, 0, Qt.AlignBottom)
 
         h.addStretch(1)
 
-        self.engine_chip = QtWidgets.QLabel()
+        # 当前引擎状态
         engine = str(os.environ.get('WF_MATCH_ENGINE', 'legacy') or 'legacy').strip().lower()
+        self.engine_chip = QtWidgets.QLabel()
+        self.engine_chip.setObjectName('engineChip')
+        self.engine_chip.setAlignment(Qt.AlignCenter)
+        self.engine_chip.setFixedHeight(26)
         if engine == 'v2':
-            self.engine_chip.setObjectName('engineChip')
             self.engine_chip.setText('V4 新引擎 · 本地测试')
-            self.engine_chip.setToolTip(
-                '本次运行使用 V4 匹配引擎，仅供本地验收；颜色缺失补偿仍关闭。')
+            self.engine_chip.setProperty('v2', True)
+            self.engine_chip.setToolTip('本次运行使用 V4 匹配引擎，仅供本地验收；颜色缺失补偿仍关闭。')
         else:
-            self.engine_chip.setObjectName('legacyChip')
             self.engine_chip.setText('Legacy 生产引擎')
+            self.engine_chip.setProperty('v2', False)
             self.engine_chip.setToolTip('默认生产引擎；V4 新引擎需显式设置 WF_MATCH_ENGINE=v2。')
         h.addWidget(self.engine_chip, 0, Qt.AlignVCenter)
-        h.addSpacing(10)
+        h.addSpacing(SP['md'])
 
+        # 钉钉连接状态（低频的色库数量/同步时间收进「更多」菜单）
         self.conn_dot = QtWidgets.QLabel('●')
         self.conn_dot.setObjectName('connDot')
-        self.conn_dot.setStyleSheet(f'color:{SUCCESS};font-size:11px;background:transparent;')
+        self.conn_dot.setAlignment(Qt.AlignCenter)
+        self.conn_dot.setFixedWidth(12)
+        self.conn_dot.setStyleSheet(f'color:{SUCCESS};font-size:10px;background:transparent;')
         h.addWidget(self.conn_dot, 0, Qt.AlignVCenter)
         self.conn_text = QtWidgets.QLabel('钉钉 已连接')
         self.conn_text.setObjectName('topStatus')
         h.addWidget(self.conn_text, 0, Qt.AlignVCenter)
-        h.addSpacing(9)
-        h.addWidget(self._vline(), 0, Qt.AlignVCenter)
-        h.addSpacing(9)
+        h.addSpacing(SP['md'])
 
-        self.lib_chip = QtWidgets.QLabel('11,420 标准色')
+        # 兼容字段：不放进工具栏，只在「更多」菜单里显示
+        self.lib_chip = QtWidgets.QLabel('标准色库 未同步')
         self.lib_chip.setObjectName('topStatus')
-        self.lib_chip.setToolTip('钉钉「产品标准色库」本地只读副本')
-        h.addWidget(self.lib_chip, 0, Qt.AlignVCenter)
-        h.addSpacing(9)
-        h.addWidget(self._vline(), 0, Qt.AlignVCenter)
-        h.addSpacing(9)
-
+        self.lib_chip.setParent(self)
+        self.lib_chip.hide()
         self.sync_lbl = QtWidgets.QLabel('未同步')
         self.sync_lbl.setObjectName('topStatus')
-        h.addWidget(self.sync_lbl, 0, Qt.AlignVCenter)
-        h.addSpacing(6)
+        self.sync_lbl.setParent(self)
+        self.sync_lbl.hide()
 
         self.update_btn = QtWidgets.QPushButton('检查更新')
         self.update_btn.setObjectName('topAction')
         self.update_btn.setCursor(Qt.PointingHandCursor)
-        self.update_btn.setFixedHeight(30)
+        self.update_btn.setFixedHeight(CTRL['btn'])
         self.update_btn.setIcon(svg_icon('download'))
-        self.update_btn.setIconSize(QtCore.QSize(15, 15))
+        self.update_btn.setIconSize(QtCore.QSize(16, 16))
         self.update_btn.setToolTip('检查共享盘更新；有新版时点一下即可下载并静默安装')
         self.update_btn.clicked.connect(self.on_update_clicked)
         self.update_btn.hide()
@@ -2144,51 +2019,71 @@ class MainWindow(QtWidgets.QMainWindow):
         self._update_download_thread = None
         self._update_progress = None
 
+        self.sync_btn = QtWidgets.QPushButton('同步')
+        self.sync_btn.setObjectName('topSync')
+        self.sync_btn.setFixedHeight(CTRL['btn'])
+        self.sync_btn.setCursor(Qt.PointingHandCursor)
+        self.sync_btn.setIcon(svg_icon('refresh', PRIMARY))
+        self.sync_btn.setIconSize(QtCore.QSize(16, 16))
+        self.sync_btn.setToolTip('更新钉钉色库；未登录时会先弹出扫码登录')
+        self.sync_btn.clicked.connect(self.sync_dingtalk)
+        h.addWidget(self.sync_btn, 0, Qt.AlignVCenter)
+        h.addSpacing(SP['sm'])
+
         self.more_btn = QtWidgets.QToolButton()
         self.more_btn.setObjectName('topMore')
         self.more_btn.setText('更多')
         self.more_btn.setCursor(Qt.PointingHandCursor)
-        self.more_btn.setFixedHeight(28)
+        self.more_btn.setFixedHeight(CTRL['btn'])
         self.more_btn.setPopupMode(QtWidgets.QToolButton.InstantPopup)
         menu = QtWidgets.QMenu(self.more_btn)
+        menu.addSection('状态')
+        self.more_info_lib = menu.addAction('标准色库：—')
+        self.more_info_sync = menu.addAction('钉钉同步：—')
+        self.more_info_ver = menu.addAction('版本：—')
+        for a in (self.more_info_lib, self.more_info_sync, self.more_info_ver):
+            a.setEnabled(False)
+        menu.addSeparator()
+        act_help = menu.addAction('使用说明')
+        act_help.triggered.connect(self.show_usage_tips)
+        act_video = menu.addAction('视频教程（30 秒）')
+        act_video.triggered.connect(self.show_video_help)
         act_feedback = menu.addAction('反馈与建议')
         act_feedback.triggered.connect(self.open_feedback)
         act_contact = menu.addAction('联系作者')
         act_contact.triggered.connect(self.show_contact_author)
-        act_help = menu.addAction('使用说明 / 视频')
-        act_help.triggered.connect(self.show_video_help)
         menu.addSeparator()
         self.update_action = menu.addAction('检查更新')
         self.update_action.triggered.connect(self.on_update_clicked)
         if IS_PREVIEW:
             # 本地预览版不接入正式自动更新，避免误触生产版本。
             self.update_action.setVisible(False)
+        self.more_menu = menu
         self.more_btn.setMenu(menu)
+        menu.aboutToShow.connect(self._refresh_more_info)
         h.addWidget(self.more_btn, 0, Qt.AlignVCenter)
-        h.addSpacing(4)
-
-        self.sync_btn = QtWidgets.QPushButton('同步')
-        self.sync_btn.setObjectName('topSync')
-        self.sync_btn.setFixedHeight(30)
-        self.sync_btn.setCursor(Qt.PointingHandCursor)
-        self.sync_btn.setIcon(svg_icon('refresh', PRIMARY))
-        self.sync_btn.setIconSize(QtCore.QSize(14, 14))
-        self.sync_btn.setToolTip('更新钉钉色库；未登录时会先弹出扫码登录')
-        self.sync_btn.clicked.connect(self.sync_dingtalk)
-        h.addWidget(self.sync_btn, 0, Qt.AlignVCenter)
         return bar
 
-    # ---------------- Left panel ----------------
+    def _refresh_more_info(self):
+        try:
+            lib = self.lib_chip.text() if hasattr(self, 'lib_chip') else '—'
+            sync = self.sync_lbl.text() if hasattr(self, 'sync_lbl') else '—'
+            self.more_info_lib.setText(f'标准色库：{lib}')
+            self.more_info_sync.setText(f'钉钉同步：{sync}')
+            eng = ('V4 新引擎（本地测试）'
+                   if str(os.environ.get('WF_MATCH_ENGINE', 'legacy')).strip().lower() == 'v2'
+                   else 'Legacy 生产引擎')
+            self.more_info_ver.setText(f'版本：{APP_VERSION} · {eng}')
+        except Exception:
+            pass
+
+    # ---------------- Left panel (V2) ----------------
     def _panel_head(self, no, title, hint=''):
         host = QtWidgets.QWidget()
-        host.setFixedHeight(30)
+        host.setFixedHeight(CTRL['panelHead'])
         h = QtWidgets.QHBoxLayout(host)
         h.setContentsMargins(0, 0, 0, 0)
-        h.setSpacing(7)
-        if no:
-            n = QtWidgets.QLabel(no)
-            n.setObjectName('panelNo')
-            h.addWidget(n, 0, Qt.AlignVCenter)
+        h.setSpacing(SP['sm'])
         t = QtWidgets.QLabel(title)
         t.setObjectName('panelTitle')
         h.addWidget(t, 0, Qt.AlignVCenter)
@@ -2200,103 +2095,111 @@ class MainWindow(QtWidgets.QMainWindow):
         host._head = h
         return host
 
+    def _icon_button(self, icon_name, tip, size=28, icon_size=16, color=None):
+        b = QtWidgets.QPushButton()
+        b.setObjectName('iconBtn')
+        b.setFixedSize(size, size)
+        b.setProperty('isz', str(int(size)))
+        b.setIcon(svg_icon(icon_name, color or MUTED))
+        b.setIconSize(QtCore.QSize(icon_size, icon_size))
+        b.setCursor(Qt.PointingHandCursor)
+        b.setToolTip(tip)
+        return b
+
     def _build_left_panel(self):
         panel = QtWidgets.QFrame()
-        panel.setObjectName('panel')
-        panel.setMinimumWidth(240)
-        panel.setMaximumWidth(440)
+        panel.setObjectName('panelLeft')
+        panel.setMinimumWidth(MODE_SPEC['small']['left_min'])
+        panel.setMaximumWidth(MODE_SPEC['wide']['left_max'])
+        panel.setSizePolicy(QtWidgets.QSizePolicy.Preferred,
+                            QtWidgets.QSizePolicy.Expanding)
+        self.left_panel = panel
         v = QtWidgets.QVBoxLayout(panel)
-        v.setContentsMargins(16, 14, 16, 12)
-        v.setSpacing(10)
+        v.setContentsMargins(SP['lg'], SP['md'], SP['lg'], SP['lg'])
+        v.setSpacing(SP['sm'])
+        self._left_lay = v
 
-        head = self._panel_head('', '色单输入')
+        head = QtWidgets.QWidget()
+        head.setFixedHeight(CTRL['panelHead'])
+        hh = QtWidgets.QHBoxLayout(head)
+        hh.setContentsMargins(0, 0, 0, 0)
+        hh.setSpacing(SP['sm'])
+        t = QtWidgets.QLabel('色单输入')
+        t.setObjectName('panelTitle')
+        hh.addWidget(t, 0, Qt.AlignVCenter)
         self.parsed_chip = QtWidgets.QLabel('0 条')
         self.parsed_chip.setObjectName('countChip')
-        head._head.addWidget(self.parsed_chip, 0, Qt.AlignVCenter)
-        b_paste = QtWidgets.QPushButton()
-        b_paste.setObjectName('iconBtn')
-        b_paste.setFixedSize(28, 28)
-        b_paste.setIcon(svg_icon('clipboard'))
-        b_paste.setIconSize(QtCore.QSize(15, 15))
-        b_paste.setCursor(Qt.PointingHandCursor)
-        b_paste.setToolTip('从系统剪贴板读取色单')
-        b_paste.clicked.connect(self.paste_clipboard)
-        head._head.addWidget(b_paste, 0, Qt.AlignVCenter)
-        b_clear = QtWidgets.QPushButton()
-        b_clear.setObjectName('iconBtn')
-        b_clear.setFixedSize(28, 28)
-        b_clear.setIcon(svg_icon('x'))
-        b_clear.setIconSize(QtCore.QSize(14, 14))
-        b_clear.setCursor(Qt.PointingHandCursor)
-        b_clear.setToolTip('清空当前色单')
-        head._head.addWidget(b_clear, 0, Qt.AlignVCenter)
-        self.left_opts_toggle = QtWidgets.QPushButton('设置')
-        self.left_opts_toggle.setObjectName('ghost')
-        self.left_opts_toggle.setFixedHeight(24)
-        self.left_opts_toggle.setCursor(Qt.PointingHandCursor)
-        self.left_opts_toggle.setToolTip('展开 / 收起查询范围与选项，给色单输入留出更多高度')
-        self.left_opts_toggle.clicked.connect(self.toggle_left_options)
-        head._head.addWidget(self.left_opts_toggle, 0, Qt.AlignVCenter)
+        self.parsed_chip.setAlignment(Qt.AlignCenter)
+        hh.addWidget(self.parsed_chip, 0, Qt.AlignVCenter)
+        hh.addStretch(1)
+        b_paste = self._icon_button('clipboard', '粘贴剪贴板里的色单（Ctrl+Shift+V）')
+        b_clear = self._icon_button('x', '清空当前色单')
+        b_collapse = self._icon_button('chevron-left', '收起色单输入面板')
+        hh.addWidget(b_paste, 0, Qt.AlignVCenter)
+        hh.addWidget(b_clear, 0, Qt.AlignVCenter)
+        hh.addWidget(b_collapse, 0, Qt.AlignVCenter)
         v.addWidget(head)
-
-        split = QtWidgets.QSplitter(Qt.Vertical)
-        split.setChildrenCollapsible(False)
-        split.setHandleWidth(1)
-
-        editor_box = QtWidgets.QWidget()
-        eb = QtWidgets.QVBoxLayout(editor_box)
-        eb.setContentsMargins(0, 0, 0, 0)
-        eb.setSpacing(4)
 
         self.editor = V2TextEdit()
         self.editor.setObjectName('editor')
-        self.editor.setMinimumHeight(170)
+        self.editor.setMinimumHeight(110)
+        self.editor.setSizePolicy(QtWidgets.QSizePolicy.Expanding,
+                                  QtWidgets.QSizePolicy.Expanding)
         self.editor.setToolTip(
             '每行一条色单；左侧 1/2/3 与结果表行号对应。\n'
             '黄色高亮 = 自动识别出的标准色号。')
         self.editor.textChanged.connect(self.update_parsed)
         b_clear.clicked.connect(self.editor.clear)
-        eb.addWidget(self.editor, 1)
+        b_collapse.clicked.connect(lambda: self.toggle_left_panel(False))
+        v.addWidget(self.editor, 1)
 
         self.editor_hint = QtWidgets.QLabel(self.editor.viewport())
         self.editor_hint.setWordWrap(True)
         self.editor_hint.setAttribute(Qt.WA_TransparentForMouseEvents)
         self.editor_hint.setAlignment(Qt.AlignLeft | Qt.AlignTop)
         self.editor_hint.setStyleSheet(
-            'color:#A1A1AA; font-size:11px; background:transparent; '
-            'font-family:"Microsoft YaHei UI"; line-height:18px;')
+            'color:#A1A1AA; font-size:12px; background:transparent; '
+            'font-family:"Segoe UI","Microsoft YaHei UI"; line-height:20px;')
         self.editor_hint.setText(
             '粘贴 ERP / 钉钉色单，每行一条。\n'
             '保留原始行号、标准色号与面料。')
         self.editor_hint.show()
 
-        meta_row = QtWidgets.QHBoxLayout()
-        meta_row.setSpacing(6)
+        hint_row = QtWidgets.QHBoxLayout()
+        hint_row.setContentsMargins(0, 0, 0, 0)
+        hint_row.setSpacing(SP['sm'])
         b_sample = QtWidgets.QPushButton('填入示例')
         b_sample.setObjectName('ghost')
-        b_sample.setFixedHeight(24)
+        b_sample.setFixedHeight(28)
         b_sample.setCursor(Qt.PointingHandCursor)
         b_sample.clicked.connect(self.fill_sample)
-        meta_row.addWidget(b_sample)
-        meta_row.addStretch(1)
-        key = QtWidgets.QLabel('Ctrl + Enter 查询')
-        key.setObjectName('panelHint')
-        meta_row.addWidget(key)
-        eb.addLayout(meta_row)
-        split.addWidget(editor_box)
+        hint_row.addWidget(b_sample, 0, Qt.AlignVCenter)
+        hint_row.addStretch(1)
+        key = QtWidgets.QLabel('Ctrl + Enter')
+        key.setObjectName('keyCap')
+        key.setAlignment(Qt.AlignCenter)
+        key.setFixedHeight(20)
+        hint_row.addWidget(key, 0, Qt.AlignVCenter)
+        key2 = QtWidgets.QLabel('查找')
+        key2.setObjectName('panelHint')
+        hint_row.addWidget(key2, 0, Qt.AlignVCenter)
+        v.addLayout(hint_row)
 
-        opts = QtWidgets.QWidget()
-        ob = QtWidgets.QVBoxLayout(opts)
-        ob.setContentsMargins(0, 0, 0, 0)
-        ob.setSpacing(9)
-
-        lab = QtWidgets.QLabel('查询范围 · 测试表优先')
-        lab.setObjectName('sectionLabel')
-        ob.addWidget(lab)
-
+        # 查询范围：常驻显示，不再随「设置」一起消失
+        scope_row = QtWidgets.QHBoxLayout()
+        scope_row.setContentsMargins(0, 4, 0, 0)
+        scope_row.setSpacing(SP['sm'])
+        sl = QtWidgets.QLabel('查询范围')
+        sl.setObjectName('sectionLabel')
+        scope_row.addWidget(sl, 0, Qt.AlignVCenter)
         self.cat_combo = base.CategoryCombo()
+        self.cat_combo.setSizeAdjustPolicy(QtWidgets.QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.cat_combo.setMinimumContentsLength(4)
+        self.cat_combo.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Fixed)
         self.cat_combo.setObjectName('catCombo')
-        self.cat_combo.setFixedHeight(34)
+        self.cat_combo.setFixedHeight(CTRL['input'])
+        self.cat_combo.setSizePolicy(QtWidgets.QSizePolicy.Expanding,
+                                     QtWidgets.QSizePolicy.Fixed)
         self.cat_combo.setToolTip(
             '默认「全品」= 先查测试表；测试表没有标准卡，才查正式分表兜底。\n'
             '共享盘默认关闭，开启后才兜底。\n\n分类包含：\n' + dd.CATEGORY_HELP)
@@ -2309,27 +2212,94 @@ class MainWindow(QtWidgets.QMainWindow):
             self.cat_combo.setItemData(idx, dd.sheet_tip(_name, _sid), Qt.ToolTipRole)
         self.cat_combo.addItem('印花大类 · 全部分表', '__PRINT__')
         self.cat_combo.currentIndexChanged.connect(self.on_category_changed)
-        ob.addWidget(self.cat_combo)
-        self.scope_hint = QtWidgets.QLabel('只查测试表（严格）；测试表没有就留空，其他表不参与。')
-        self.scope_hint.setObjectName('scopeHint')
-        self.scope_hint.setWordWrap(True)
-        ob.addWidget(self.scope_hint)
+        scope_row.addWidget(self.cat_combo, 1)
+        v.addLayout(scope_row)
+        self.scope_brief = ElideLabel('范围：只查测试表（严格）')
+        self.scope_brief.setObjectName('scopeBrief')
+        v.addWidget(self.scope_brief)
 
-        chk_row = QtWidgets.QHBoxLayout()
-        chk_row.setSpacing(14)
-        self.confirm_chk = QtWidgets.QCheckBox('先确认色号')
+        # 固定可见操作区：查找按钮 + 查询设置（设置是独立浮层，不影响这里的布局）
+        act = QtWidgets.QHBoxLayout()
+        act.setContentsMargins(0, 4, 0, 0)
+        act.setSpacing(SP['sm'])
+        self.search_btn = QtWidgets.QPushButton('查找标准色')
+        self.search_btn.setObjectName('primary')
+        self.search_btn.setFixedHeight(CTRL['btnPrimary'])
+        self.search_btn.setMinimumWidth(120)
+        self.search_btn.setSizePolicy(QtWidgets.QSizePolicy.Expanding,
+                                      QtWidgets.QSizePolicy.Fixed)
+        self.search_btn.setCursor(Qt.PointingHandCursor)
+        self.search_btn.setIcon(svg_icon('search', '#FFFFFF'))
+        self.search_btn.setIconSize(QtCore.QSize(ICON['md'], ICON['md']))
+        self.search_btn.setToolTip('查找标准色（Ctrl + Enter）')
+        self.search_btn.clicked.connect(self.request_search)
+        act.addWidget(self.search_btn, 1)
+        self.left_opts_toggle = QtWidgets.QPushButton('查询设置')
+        self.left_opts_toggle.setProperty('lg', 'true')
+        self.left_opts_toggle.setObjectName('secondary')
+        self.left_opts_toggle.setFixedHeight(CTRL['btnPrimary'])
+        self.left_opts_toggle.setMinimumWidth(92)
+        self.left_opts_toggle.setIcon(svg_icon('sliders', MUTED))
+        self.left_opts_toggle.setIconSize(QtCore.QSize(ICON['sm'], ICON['sm']))
+        self.left_opts_toggle.setCursor(Qt.PointingHandCursor)
+        self.left_opts_toggle.setToolTip('打开查询设置浮层：确认色号、印花规则、严格模式、共享盘等')
+        self.left_opts_toggle.clicked.connect(lambda: self.toggle_left_options())
+        act.addWidget(self.left_opts_toggle, 0)
+        v.addLayout(act)
+
+        self._build_left_options()
+        self.update_scope_hint()
+        return panel
+
+    def _build_left_options(self):
+        """查询设置浮层内容（原左栏 opts 容器）；独立 Popup，打开/关闭不改变主界面布局。"""
+        pop = SettingsPopover(self)
+        self._settings_pop = pop
+        pop.closed.connect(self._on_settings_closed)
+        outer = QtWidgets.QVBoxLayout(pop)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+
+        head = QtWidgets.QFrame()
+        head.setObjectName('settingsHead')
+        head.setFixedHeight(48)
+        hh = QtWidgets.QHBoxLayout(head)
+        hh.setContentsMargins(SP['lg'], 0, 10, 0)
+        hh.setSpacing(SP['sm'])
+        ht = QtWidgets.QLabel('查询设置')
+        ht.setObjectName('settingsTitle')
+        hh.addWidget(ht, 0, Qt.AlignVCenter)
+        hh.addStretch(1)
+        close = self._icon_button('x', '关闭查询设置')
+        close.clicked.connect(pop.hide)
+        hh.addWidget(close, 0, Qt.AlignVCenter)
+        outer.addWidget(head)
+
+        opts = QtWidgets.QWidget()
+        self.left_opts = opts
+        ob = QtWidgets.QVBoxLayout(opts)
+        ob.setContentsMargins(SP['lg'], SP['md'], SP['lg'], SP['lg'])
+        ob.setSpacing(SP['sm'])
+
+        lab = QtWidgets.QLabel('查询选项')
+        lab.setObjectName('sectionLabel')
+        ob.addWidget(lab)
+
+        self.confirm_chk = QtWidgets.QCheckBox('查找前先确认标准色号')
         self.confirm_chk.setObjectName('optionChk')
         self.confirm_chk.setChecked(True)
         self.confirm_chk.setCursor(Qt.PointingHandCursor)
         self.confirm_chk.setToolTip('查找前先弹出识别结果，可双击修正标准色号')
-        chk_row.addWidget(self.confirm_chk)
-        self.print_mode = QtWidgets.QCheckBox('有印花')
+        ob.addWidget(self.confirm_chk)
+
+        self.print_mode = QtWidgets.QCheckBox('按印花规则解析（印花批量）')
         self.print_mode.setObjectName('optionChk')
         self.print_mode.setCursor(Qt.PointingHandCursor)
         self.print_mode.setToolTip('按印花规则拆分印花编号 / 花号 / 颜色')
         self.print_mode.toggled.connect(self.on_print_mode_toggle)
-        chk_row.addWidget(self.print_mode)
-        self.test_only_chk = QtWidgets.QCheckBox('只查测试表')
+        ob.addWidget(self.print_mode)
+
+        self.test_only_chk = QtWidgets.QCheckBox('只查测试表（严格，不跨表兜底）')
         self.test_only_chk.setObjectName('optionChk')
         self.test_only_chk.setCursor(Qt.PointingHandCursor)
         self.test_only_chk.setToolTip(
@@ -2337,112 +2307,146 @@ class MainWindow(QtWidgets.QMainWindow):
             '测试表确实没有这张卡时，才取消勾选，按“测不到再查其他表”兜底。')
         self.test_only_chk.setChecked(True)
         self.test_only_chk.toggled.connect(self.update_scope_hint)
-        chk_row.addWidget(self.test_only_chk)
-        chk_row.addStretch(1)
-        ob.addLayout(chk_row)
+        ob.addWidget(self.test_only_chk)
 
-        shared_row = QtWidgets.QHBoxLayout()
-        shared_row.setSpacing(8)
+        card = QtWidgets.QFrame()
+        card.setObjectName('optCard')
+        cv = QtWidgets.QVBoxLayout(card)
+        cv.setContentsMargins(SP['md'], 10, SP['md'], 10)
+        cv.setSpacing(SP['sm'])
+        row = QtWidgets.QHBoxLayout()
+        row.setSpacing(SP['sm'])
         self.shared_chip = QtWidgets.QPushButton('包含共享盘')
         self.shared_chip.setObjectName('toggle')
         self.shared_chip.setCheckable(True)
         self.shared_chip.setCursor(Qt.PointingHandCursor)
-        self.shared_chip.setFixedHeight(26)
-        self.shared_chip.setToolTip('默认开启：测试表优先，测试表缺卡时用共享盘色卡只读兜底')
+        self.shared_chip.setFixedHeight(30)
+        self.shared_chip.setToolTip('默认关闭：只查测试表/钉钉库；开启后共享盘只读兜底')
         self.shared_chip.clicked.connect(self.on_shared_toggle)
-        shared_row.addWidget(self.shared_chip)
+        row.addWidget(self.shared_chip, 0, Qt.AlignVCenter)
         self.rebuild_btn = QtWidgets.QPushButton('重建索引')
-        self.rebuild_btn.setObjectName('ghost')
-        self.rebuild_btn.setFixedHeight(26)
+        self.rebuild_btn.setObjectName('secondary')
+        self.rebuild_btn.setFixedHeight(30)
         self.rebuild_btn.setCursor(Qt.PointingHandCursor)
         self.rebuild_btn.setEnabled(False)
         self.rebuild_btn.setToolTip('共享盘关闭时不可用；先勾选「包含共享盘」')
         self.rebuild_btn.clicked.connect(self.rebuild_index)
-        shared_row.addWidget(self.rebuild_btn)
-        shared_row.addStretch(1)
-        ob.addLayout(shared_row)
-
-        self.search_btn = QtWidgets.QPushButton('查找标准色')
-        self.search_btn.setObjectName('primary')
-        self.search_btn.setFixedHeight(38)
-        self.search_btn.setCursor(Qt.PointingHandCursor)
-        self.search_btn.setIcon(svg_icon('search', '#FFFFFF'))
-        self.search_btn.setIconSize(QtCore.QSize(16, 16))
-        self.search_btn.setToolTip('Ctrl + Enter 也可直接查询')
-        self.search_btn.clicked.connect(self.request_search)
-        ob.addWidget(self.search_btn)
-
+        row.addWidget(self.rebuild_btn, 0, Qt.AlignVCenter)
+        row.addStretch(1)
+        cv.addLayout(row)
         self.print_btn = QtWidgets.QPushButton('印花批量查找')
-        self.print_btn.setObjectName('ghost')
-        self.print_btn.setFixedHeight(26)
+        self.print_btn.setObjectName('linkBtn')
+        self.print_btn.setFixedHeight(24)
         self.print_btn.setCursor(Qt.PointingHandCursor)
-        self.print_btn.setToolTip('印花编号 / 花号 / 颜色 / 文件名，查全部分表')
-        self.print_btn.setIcon(svg_icon('search'))
-        self.print_btn.setIconSize(QtCore.QSize(13, 13))
+        self.print_btn.setToolTip('按印花编号 / 花号 / 颜色 / 文件名，查全部分表')
+        self.print_btn.setIcon(svg_icon('search', PRIMARY))
+        self.print_btn.setIconSize(QtCore.QSize(ICON['sm'], ICON['sm']))
         self.print_btn.clicked.connect(self.open_print_search)
-        ob.addWidget(self.print_btn)
+        cv.addWidget(self.print_btn, 0, Qt.AlignLeft)
+        ob.addWidget(card)
 
-        key2 = QtWidgets.QLabel('默认只查测试表 · 测不到再手动放开兜底')
-        key2.setObjectName('panelHint')
-        ob.addWidget(key2)
-        self.update_scope_hint()
-        ob.addStretch(1)
-        split.addWidget(opts)
-        split.setStretchFactor(0, 1)
-        split.setStretchFactor(1, 0)
-        split.setSizes([420, 260])
-        self.left_split = split
-        self.left_opts = opts
-        v.addWidget(split, 1)
-        return panel
+        self.scope_hint = QtWidgets.QLabel('只查测试表（严格）；测试表没有就留空，其他表不参与。')
+        self.scope_hint.setObjectName('scopeHint')
+        self.scope_hint.setWordWrap(True)
+        ob.addWidget(self.scope_hint)
+        outer.addWidget(opts)
 
-    # ---------------- Center panel ----------------
+    def _on_settings_closed(self):
+        self._settings_open = False
+        self._set_btn_active(self.left_opts_toggle, False)
+
+    def _set_btn_active(self, btn, on):
+        try:
+            btn.setProperty('active', 'true' if on else 'false')
+            btn.style().unpolish(btn)
+            btn.style().polish(btn)
+            btn.update()
+        except Exception:
+            pass
+
+    def toggle_left_options(self, force=None):
+        pop = getattr(self, '_settings_pop', None)
+        if pop is None:
+            return
+        open_ = (not pop.isVisible()) if force is None else bool(force)
+        if not open_:
+            pop.hide()
+            return
+        pop.adjustSize()
+        hint = pop.sizeHint()
+        w = max(348, min(384, hint.width()))
+        h = hint.height()
+        pop.resize(w, h)
+        btn = self.left_opts_toggle
+        pos = btn.mapToGlobal(QtCore.QPoint(0, btn.height() + 6))
+        scr = self.screen() or QtGui.QGuiApplication.primaryScreen()
+        avail = scr.availableGeometry() if scr else QtCore.QRect(0, 0, 1920, 1080)
+        x = min(max(avail.left() + 8, pos.x()), avail.right() - w - 8)
+        y = pos.y()
+        if y + h > avail.bottom() - 8:
+            top = btn.mapToGlobal(QtCore.QPoint(0, 0))
+            y = max(avail.top() + 8, top.y() - h - 6)
+        pop.move(x, y)
+        pop.show()
+        pop.raise_()
+        self._settings_open = True
+        self._set_btn_active(btn, True)
+
+# ---------------- Center panel ----------------
     def _build_center_panel(self):
         panel = QtWidgets.QFrame()
-        panel.setObjectName('panel')
-        panel.setMinimumWidth(400)
+        panel.setObjectName('panelCenter')
+        panel.setMinimumWidth(MODE_SPEC['compact']['center_min'])
+        panel.setSizePolicy(QtWidgets.QSizePolicy.Expanding,
+                            QtWidgets.QSizePolicy.Expanding)
         v = QtWidgets.QVBoxLayout(panel)
         v.setContentsMargins(0, 0, 0, 0)
         v.setSpacing(0)
+        self._center_lay = v
 
-        head = QtWidgets.QWidget()
-        head.setFixedHeight(82)
+        head = QtWidgets.QFrame()
+        head.setObjectName('centerHead')
         hv = QtWidgets.QVBoxLayout(head)
         hv.setContentsMargins(0, 0, 0, 0)
         hv.setSpacing(0)
+
         row1 = QtWidgets.QWidget()
-        row1.setFixedHeight(42)
+        row1.setFixedHeight(46)
         h = QtWidgets.QHBoxLayout(row1)
-        h.setContentsMargins(16, 8, 14, 2)
-        h.setSpacing(8)
-        t = QtWidgets.QLabel('匹配结果')
+        h.setContentsMargins(SP['md'], 6, SP['md'], 2)
+        h.setSpacing(SP['sm'])
+
+        self.left_toggle = QtWidgets.QPushButton('收起色单')
+        self.left_toggle.setObjectName('ghost')
+        self.left_toggle.setFixedHeight(28)
+        self.left_toggle.setIcon(svg_icon('panel'))
+        self.left_toggle.setIconSize(QtCore.QSize(ICON['sm'], ICON['sm']))
+        self.left_toggle.setCursor(Qt.PointingHandCursor)
+        self.left_toggle.setToolTip('收起 / 展开左侧色单输入面板')
+        self.left_toggle.clicked.connect(lambda: self.toggle_left_panel())
+        h.addWidget(self.left_toggle, 0, Qt.AlignVCenter)
+
+        t = QtWidgets.QLabel('查询结果')
         t.setObjectName('panelTitle')
         h.addWidget(t, 0, Qt.AlignVCenter)
-        h.addSpacing(2)
+
         self.hit_chip = QtWidgets.QLabel('等待输入')
         self.hit_chip.setObjectName('countChip')
+        self.hit_chip.setAlignment(Qt.AlignCenter)
         h.addWidget(self.hit_chip, 0, Qt.AlignVCenter)
         self.std_chip = QtWidgets.QLabel('标准色 0')
         self.std_chip.setObjectName('countChip')
-        self.std_chip.setProperty('accent', False)
+        self.std_chip.setProperty('accent', 'true')
+        self.std_chip.setAlignment(Qt.AlignCenter)
         h.addWidget(self.std_chip, 0, Qt.AlignVCenter)
         self.sel_chip = QtWidgets.QLabel('已选 0')
         self.sel_chip.setObjectName('countChip')
-        self.sel_chip.setProperty('accent', True)
+        self.sel_chip.setProperty('accent', 'true')
+        self.sel_chip.setAlignment(Qt.AlignCenter)
         h.addWidget(self.sel_chip, 0, Qt.AlignVCenter)
         self.std_chip.hide()
         self.sel_chip.hide()
         h.addStretch(1)
-
-        self.left_toggle = QtWidgets.QPushButton('色单')
-        self.left_toggle.setObjectName('ghost')
-        self.left_toggle.setFixedHeight(26)
-        self.left_toggle.setIcon(svg_icon('panel'))
-        self.left_toggle.setIconSize(QtCore.QSize(14, 14))
-        self.left_toggle.setCursor(Qt.PointingHandCursor)
-        self.left_toggle.setToolTip('显示 / 收起左侧色单输入面板')
-        self.left_toggle.clicked.connect(lambda: self.toggle_left_panel())
-        h.addWidget(self.left_toggle, 0, Qt.AlignVCenter)
 
         self.center_actions = []
         for text, fn in (('全选', lambda: self.set_all(True)),
@@ -2450,7 +2454,7 @@ class MainWindow(QtWidgets.QMainWindow):
                          ('只选精确', lambda: self.set_all(None))):
             b = QtWidgets.QPushButton(text)
             b.setObjectName('ghost')
-            b.setFixedHeight(26)
+            b.setFixedHeight(28)
             b.setCursor(Qt.PointingHandCursor)
             b.clicked.connect(fn)
             h.addWidget(b, 0, Qt.AlignVCenter)
@@ -2460,10 +2464,11 @@ class MainWindow(QtWidgets.QMainWindow):
 
         self.detail_toggle = QtWidgets.QPushButton('详情')
         self.detail_toggle.setObjectName('ghost')
-        self.detail_toggle.setFixedHeight(26)
+        self.detail_toggle.setFixedHeight(28)
         self.detail_toggle.setIcon(svg_icon('panel'))
-        self.detail_toggle.setIconSize(QtCore.QSize(14, 14))
+        self.detail_toggle.setIconSize(QtCore.QSize(ICON['sm'], ICON['sm']))
         self.detail_toggle.setCursor(Qt.PointingHandCursor)
+        self.detail_toggle.setToolTip('展开 / 收起标准色详情')
         self.detail_toggle.clicked.connect(lambda: self.toggle_detail())
         h.addWidget(self.detail_toggle, 0, Qt.AlignVCenter)
         self.detail_toggle.hide()
@@ -2472,15 +2477,15 @@ class MainWindow(QtWidgets.QMainWindow):
         row2 = QtWidgets.QWidget()
         row2.setFixedHeight(40)
         fh = QtWidgets.QHBoxLayout(row2)
-        fh.setContentsMargins(14, 4, 14, 6)
-        fh.setSpacing(4)
+        fh.setContentsMargins(SP['md'], 2, SP['md'], 6)
+        fh.setSpacing(2)
         for key, text in (('all', '全部'), ('exact', '精确'),
                           ('pending', '待核对'), ('missing', '缺失')):
             b = QtWidgets.QPushButton(text)
             b.setObjectName('filterChip')
             b.setCheckable(True)
+            b.setFixedHeight(26)
             b.setCursor(Qt.PointingHandCursor)
-            b.setProperty('accent', key == 'all')
             b.clicked.connect(lambda _=False, k=key: self.set_filter(k))
             fh.addWidget(b, 0, Qt.AlignVCenter)
             self._filter_buttons[key] = b
@@ -2490,33 +2495,54 @@ class MainWindow(QtWidgets.QMainWindow):
         self.filter_note.setObjectName('engineNote')
         fh.addWidget(self.filter_note, 0, Qt.AlignVCenter)
         hv.addWidget(row2)
+        self.center_head = head
         v.addWidget(head)
+
+        # 输入已改但结果仍是上一次查询时显示的提示条（会禁用复制按钮，防止误复制旧结果）
+        self.stale_bar = QtWidgets.QFrame()
+        self.stale_bar.setObjectName('staleBar')
+        sb = QtWidgets.QHBoxLayout(self.stale_bar)
+        sb.setContentsMargins(SP['lg'], SP['sm'], SP['md'], SP['sm'])
+        sb.setSpacing(SP['sm'])
+        sic = QtWidgets.QLabel()
+        sic.setPixmap(svg_pixmap('alert', ICON['sm'], WARN))
+        sic.setStyleSheet('background:transparent;')
+        sb.addWidget(sic, 0, Qt.AlignVCenter)
+        self.stale_text = ElideLabel('色单已修改，下方结果仍属于上一次查询')
+        self.stale_text.setObjectName('staleText')
+        self.stale_text.setMinimumWidth(0)
+        sb.addWidget(self.stale_text, 1, Qt.AlignVCenter)
+        self.stale_btn = QtWidgets.QPushButton('重新查找')
+        self.stale_btn.setObjectName('staleBtn')
+        self.stale_btn.setFixedHeight(28)
+        self.stale_btn.setCursor(Qt.PointingHandCursor)
+        self.stale_btn.setToolTip('按当前色单重新查找（Ctrl + Enter）')
+        self.stale_btn.clicked.connect(self.request_search)
+        sb.addWidget(self.stale_btn, 0, Qt.AlignVCenter)
+        self.stale_bar.hide()
+        v.addWidget(self.stale_bar)
 
         self.unmarked_bar = QtWidgets.QFrame()
         self.unmarked_bar.setObjectName('unmarkedBar')
-        self.unmarked_bar.setMinimumHeight(42)
         ub = QtWidgets.QHBoxLayout(self.unmarked_bar)
-        ub.setContentsMargins(16, 6, 14, 6)
-        ub.setSpacing(8)
+        ub.setContentsMargins(SP['lg'], SP['sm'], SP['md'], SP['sm'])
+        ub.setSpacing(SP['sm'])
         self.unmarked_bar_text = QtWidgets.QLabel()
         self.unmarked_bar_text.setWordWrap(True)
         self.unmarked_bar_text.setTextFormat(Qt.RichText)
         self.unmarked_bar_text.setStyleSheet(
-            'color:#92400E;font-size:10.5px;background:transparent;')
+            'color:#92400E;font-size:12px;background:transparent;')
         ub.addWidget(self.unmarked_bar_text, 1, Qt.AlignVCenter)
         self.unmarked_jump = QtWidgets.QPushButton('定位')
         self.unmarked_jump.setCursor(Qt.PointingHandCursor)
-        self.unmarked_jump.setFixedHeight(24)
+        self.unmarked_jump.setFixedHeight(28)
         self.unmarked_jump.setToolTip('打开钉钉产品标准色库对应分表，并定位当前标准色号')
         self.unmarked_jump.setStyleSheet(
             'QPushButton{background:#FFFFFF;color:#92400E;border:1px solid #FCD34D;'
-            'border-radius:5px;padding:0 9px;font-size:10.5px;font-weight:600;}'
-            'QPushButton:hover{background:#FFF7ED;border-color:#F59E0B;}')
+            'border-radius:5px;padding:0 10px;font-size:12px;font-weight:600;}'
+            'QPushButton:hover{background:#FEF3C7;border-color:#F59E0B;}')
         self.unmarked_jump.clicked.connect(self.focus_first_unmarked)
         ub.addWidget(self.unmarked_jump, 0, Qt.AlignVCenter)
-        self.unmarked_bar.setStyleSheet(
-            'QFrame#unmarkedBar{background:#FFFBEB;border:1px solid #FDE68A;'
-            'border-radius:6px;}')
         self.unmarked_bar.hide()
         v.addWidget(self.unmarked_bar)
 
@@ -2524,7 +2550,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.table = QtWidgets.QTableWidget(0, 6)
         self.table.setObjectName('resultTable')
         self.table.setHorizontalHeaderLabels(
-            ['', '#', '预览', '色单 / 面料', '标准色号', '状态'])
+            ['', '#', '预览', '色单 / 面料 / 来源', '标准色号', '状态'])
         for col in (1, 2, 4, 5):
             item = self.table.horizontalHeaderItem(col)
             if item:
@@ -2541,203 +2567,170 @@ class MainWindow(QtWidgets.QMainWindow):
         self.table.setFocusPolicy(Qt.StrongFocus)
         self.table.setAlternatingRowColors(False)
         self.table.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.table.verticalHeader().setDefaultSectionSize(64)
+        self.table.setVerticalScrollMode(QtWidgets.QAbstractItemView.ScrollPerPixel)
+        self.table.verticalHeader().setDefaultSectionSize(CTRL['row'])
         hh = self.table.horizontalHeader()
-        hh.setFixedHeight(30)
+        hh.setFixedHeight(CTRL['tableHead'])
         hh.setHighlightSections(False)
         hh.setMinimumSectionSize(28)
-        for col, w in ((0, 32), (1, 32), (2, 56), (4, 76), (5, 92)):
+        hh.setDefaultAlignment(Qt.AlignCenter)
+        hh.setStretchLastSection(False)
+        for col, w in ((0, 44), (1, 40), (2, 68), (4, 96), (5, 132)):
             self.table.setColumnWidth(col, w)
         hh.setSectionResizeMode(3, QtWidgets.QHeaderView.Stretch)
         self.table.currentCellChanged.connect(self.on_table_current)
         self.table.doubleClicked.connect(self.on_table_double)
         self.table_stack.addWidget(self.table)
 
+        # 空态：简洁图标 + 标题 + 一行操作提示（不用大面积插画）
         empty = QtWidgets.QWidget()
         ev = QtWidgets.QVBoxLayout(empty)
-        ev.setContentsMargins(24, 24, 24, 24)
-        ev.addSpacing(20)
-
-        self.empty_art = QtWidgets.QLabel()
-        pm_empty = QtGui.QPixmap(EMPTY_ART)
-        if not pm_empty.isNull():
-            self.empty_art.setPixmap(pm_empty.scaled(
-                280, 210, Qt.KeepAspectRatio, Qt.SmoothTransformation))
-        self.empty_art.setAlignment(Qt.AlignCenter)
-        ev.addWidget(self.empty_art, 0, Qt.AlignHCenter)
-        ev.addSpacing(12)
-
+        ev.setContentsMargins(SP['xl'], SP['xl'], SP['xl'], SP['xl'])
+        ev.setSpacing(0)
+        ev.addStretch(1)
+        self.empty_icon = QtWidgets.QLabel()
+        self.empty_icon.setObjectName('emptyIcon')
+        self.empty_icon.setFixedSize(56, 56)
+        self.empty_icon.setAlignment(Qt.AlignCenter)
+        self.empty_icon.setPixmap(svg_pixmap('search', 26, PRIMARY))
+        ev.addWidget(self.empty_icon, 0, Qt.AlignHCenter)
+        ev.addSpacing(SP['lg'])
         self.empty_title = QtWidgets.QLabel('粘贴色单，开始匹配标准色')
         self.empty_title.setObjectName('emptyTitle')
         self.empty_title.setAlignment(Qt.AlignCenter)
         ev.addWidget(self.empty_title)
-        ev.addSpacing(6)
-        self.empty_sub = QtWidgets.QLabel(
-            '支持 ERP 与钉钉格式。批量查一个品类：先在左侧「查询范围」选品类，再贴整张色单一次查完。')
+        ev.addSpacing(SP['sm'])
+        self.empty_sub = QtWidgets.QLabel('在左侧粘贴 ERP 或钉钉色单，每行一条。')
         self.empty_sub.setObjectName('emptySub')
         self.empty_sub.setWordWrap(True)
-        self.empty_sub.setMaximumWidth(620)
+        self.empty_sub.setMaximumWidth(460)
         self.empty_sub.setAlignment(Qt.AlignCenter)
-        ev.addWidget(self.empty_sub)
-        ev.addSpacing(22)
-        hair = QtWidgets.QFrame()
-        hair.setFixedHeight(1)
-        hair.setMaximumWidth(500)
-        hair.setStyleSheet(f'background:{BORDER_SOFT};border:none;')
-        ev.addWidget(hair, 0, Qt.AlignHCenter)
-        ev.addSpacing(16)
-
-        self.empty_steps = QtWidgets.QWidget()
-        self.empty_steps.setMaximumWidth(620)
-        sh = QtWidgets.QHBoxLayout(self.empty_steps)
-        sh.setContentsMargins(0, 0, 0, 0)
-        sh.setSpacing(24)
-        for no, txt in (('01', '粘贴 ERP 色单'), ('02', '核对标准色候选'),
-                        ('03', '勾选并复制文件')):
-            cell = QtWidgets.QWidget()
-            cv = QtWidgets.QVBoxLayout(cell)
-            cv.setContentsMargins(0, 0, 0, 0)
-            cv.setSpacing(4)
-            n = QtWidgets.QLabel(no)
-            n.setStyleSheet(f'color:{FAINT};font-family:{FONT_MONO};font-size:9px;')
-            cv.addWidget(n)
-            lab = QtWidgets.QLabel(txt)
-            lab.setObjectName('emptyStep')
-            cv.addWidget(lab)
-            sh.addWidget(cell, 1)
-        ev.addWidget(self.empty_steps, 0, Qt.AlignHCenter)
-        ev.addSpacing(18)
+        ev.addWidget(self.empty_sub, 0, Qt.AlignHCenter)
+        ev.addSpacing(SP['lg'])
         keyrow = QtWidgets.QWidget()
         kh = QtWidgets.QHBoxLayout(keyrow)
         kh.setContentsMargins(0, 0, 0, 0)
         kh.setSpacing(6)
         kh.addStretch(1)
-        for cap, desc in (('Ctrl + V', '粘贴'), ('Ctrl + ↵', '查找')):
+        for cap, desc in (('Ctrl + V', '粘贴'), ('Ctrl + Enter', '查找')):
             c = QtWidgets.QLabel(cap)
             c.setObjectName('keyCap')
+            c.setAlignment(Qt.AlignCenter)
+            c.setFixedHeight(20)
             kh.addWidget(c, 0, Qt.AlignVCenter)
             d = QtWidgets.QLabel(desc)
             d.setObjectName('panelHint')
             kh.addWidget(d, 0, Qt.AlignVCenter)
-            kh.addSpacing(10)
+            kh.addSpacing(SP['md'])
         kh.addStretch(1)
         ev.addWidget(keyrow)
         ev.addStretch(1)
         self.empty_wrap = empty
-
-        parsed = QtWidgets.QWidget()
-        pv = QtWidgets.QVBoxLayout(parsed)
-        pv.setContentsMargins(24, 24, 24, 24)
-        pv.addStretch(1)
-        self.parsed_num = QtWidgets.QLabel('18')
-        self.parsed_num.setObjectName('parsedNum')
-        self.parsed_num.setAlignment(Qt.AlignCenter)
-        pv.addWidget(self.parsed_num)
-        self.parsed_title = QtWidgets.QLabel('条色单已解析')
-        self.parsed_title.setObjectName('emptyTitle')
-        self.parsed_title.setAlignment(Qt.AlignCenter)
-        pv.addWidget(self.parsed_title)
-        pv.addSpacing(6)
-        self.parsed_sub = QtWidgets.QLabel('SF3550 · 6 个颜色 · 测试表优先')
-        self.parsed_sub.setObjectName('emptySub')
-        self.parsed_sub.setAlignment(Qt.AlignCenter)
-        pv.addWidget(self.parsed_sub)
-        pv.addSpacing(12)
-        self.parsed_meta = QtWidgets.QLabel('18 行 · 6 个颜色 · 正式表兜底')
-        self.parsed_meta.setObjectName('panelHint')
-        self.parsed_meta.setAlignment(Qt.AlignCenter)
-        pv.addWidget(self.parsed_meta)
-        pv.addSpacing(20)
-        go_row = QtWidgets.QHBoxLayout()
-        go_row.setSpacing(6)
-        go_row.addStretch(1)
-        cap = QtWidgets.QLabel('Ctrl + ↵')
-        cap.setObjectName('keyCap')
-        go_row.addWidget(cap, 0, Qt.AlignVCenter)
-        self.parsed_go = QtWidgets.QPushButton('开始查找标准色')
-        self.parsed_go.setObjectName('linkBtn')
-        self.parsed_go.setCursor(Qt.PointingHandCursor)
-        self.parsed_go.clicked.connect(self.request_search)
-        go_row.addWidget(self.parsed_go, 0, Qt.AlignVCenter)
-        go_row.addStretch(1)
-        pv.addLayout(go_row)
-        pv.addStretch(1)
-        self.parsed_wrap = parsed
-        self.table_stack.addWidget(parsed)
         self.table_stack.addWidget(empty)
+
+        # 查询中状态页：显示真实进度（已用时 + 当前状态），避免界面像假死
+        searching = QtWidgets.QWidget()
+        sv = QtWidgets.QVBoxLayout(searching)
+        sv.setContentsMargins(SP['xl'], SP['xl'], SP['xl'], SP['xl'])
+        sv.setSpacing(0)
+        sv.addStretch(1)
+        s_icon = QtWidgets.QLabel()
+        s_icon.setObjectName('emptyIcon')
+        s_icon.setFixedSize(56, 56)
+        s_icon.setAlignment(Qt.AlignCenter)
+        s_icon.setPixmap(svg_pixmap('search', 26, PRIMARY))
+        sv.addWidget(s_icon, 0, Qt.AlignHCenter)
+        sv.addSpacing(SP['lg'])
+        s_title = QtWidgets.QLabel('正在匹配标准色…')
+        s_title.setObjectName('emptyTitle')
+        s_title.setAlignment(Qt.AlignCenter)
+        sv.addWidget(s_title)
+        sv.addSpacing(SP['sm'])
+        self.searching_sub = QtWidgets.QLabel('正在检索钉钉色库，请稍候…')
+        self.searching_sub.setObjectName('emptySub')
+        self.searching_sub.setAlignment(Qt.AlignCenter)
+        sv.addWidget(self.searching_sub)
+        sv.addSpacing(SP['lg'])
+        self.searching_bar = QtWidgets.QProgressBar()
+        self.searching_bar.setFixedSize(240, 4)
+        self.searching_bar.setTextVisible(False)
+        self.searching_bar.setRange(0, 0)
+        sv.addWidget(self.searching_bar, 0, Qt.AlignHCenter)
+        sv.addSpacing(SP['sm'])
+        self.searching_time = QtWidgets.QLabel('已用时 0.0 秒')
+        self.searching_time.setObjectName('panelHint')
+        self.searching_time.setAlignment(Qt.AlignCenter)
+        sv.addWidget(self.searching_time)
+        sv.addStretch(1)
+        self.searching_wrap = searching
+        self.table_stack.addWidget(searching)
         self.table_stack.setCurrentWidget(empty)
         v.addWidget(self.table_stack, 1)
         return panel
 
-    # ---------------- Detail panel ----------------
+# ---------------- Detail panel ----------------
     def _build_detail_panel(self):
         panel = QtWidgets.QFrame()
-        panel.setObjectName('panel')
-        panel.setMinimumWidth(300)
-        panel.setMaximumWidth(460)
+        panel.setObjectName('panelRight')
+        panel.setMinimumWidth(MODE_SPEC['wide']['detail_min'])
+        panel.setMaximumWidth(MODE_SPEC['wide']['detail_max'])
+        panel.setSizePolicy(QtWidgets.QSizePolicy.Preferred,
+                            QtWidgets.QSizePolicy.Expanding)
+        self.detail_panel = panel
         v = QtWidgets.QVBoxLayout(panel)
-        v.setContentsMargins(16, 12, 14, 10)
-        v.setSpacing(0)
+        v.setContentsMargins(SP['lg'], SP['md'], SP['lg'], SP['md'])
+        v.setSpacing(SP['sm'])
+        self._detail_v = v
 
         head = QtWidgets.QWidget()
-        head.setFixedHeight(32)
+        head.setFixedHeight(CTRL['panelHead'])
         hh = QtWidgets.QHBoxLayout(head)
         hh.setContentsMargins(0, 0, 0, 0)
-        hh.setSpacing(5)
-        t = QtWidgets.QLabel('记录详情')
+        hh.setSpacing(6)
+        t = QtWidgets.QLabel('标准色详情')
         t.setObjectName('panelTitle')
         hh.addWidget(t, 0, Qt.AlignVCenter)
         self.d_seq = QtWidgets.QLabel('#—')
-        self.d_seq.setStyleSheet(f'color:{FAINT};font-family:{FONT_MONO};font-size:10px;')
+        self.d_seq.setStyleSheet(
+            f'color:{FAINT};font-family:{FONT_MONO};font-size:12px;background:transparent;')
         hh.addWidget(self.d_seq, 0, Qt.AlignVCenter)
         hh.addStretch(1)
         self.d_engine = QtWidgets.QLabel('—')
         self.d_engine.setStyleSheet(
-            f'color:{FAINT};font-size:9px;background:transparent;')
+            f'color:{FAINT};font-size:12px;background:transparent;')
         hh.addWidget(self.d_engine, 0, Qt.AlignVCenter)
         self.fix_btn = QtWidgets.QPushButton('改条件')
+        self.fix_btn.setObjectName('linkBtn')
         self.fix_btn.setFixedHeight(26)
-        self.fix_btn.setMinimumWidth(56)
         self.fix_btn.setCursor(Qt.PointingHandCursor)
         self.fix_btn.setIcon(svg_icon('sliders', PRIMARY))
-        self.fix_btn.setIconSize(QtCore.QSize(13, 13))
+        self.fix_btn.setIconSize(QtCore.QSize(14, 14))
         self.fix_btn.setToolTip('定位到色单对应行，修改后 Ctrl+Enter 重查')
         self.fix_btn.setEnabled(False)
         self.fix_btn.clicked.connect(self.focus_edit_current_line)
-        self.fix_btn.setStyleSheet(
-            'QPushButton{background:transparent;color:#1D4ED8;border:none;'
-            'border-radius:5px;padding:0 6px;font-size:10.5px;font-weight:500;}'
-            'QPushButton:hover{background:#EEF4FF;color:#1E40AF;}'
-            'QPushButton:disabled{background:transparent;color:#A1A1AA;}')
         self.fix_btn.clicked.connect(self.open_fix_search)
         hh.addWidget(self.fix_btn, 0, Qt.AlignVCenter)
-        close = QtWidgets.QPushButton()
-        close.setObjectName('iconBtn')
-        close.setFixedSize(26, 26)
-        close.setIcon(svg_icon('x'))
-        close.setIconSize(QtCore.QSize(13, 13))
-        close.setCursor(Qt.PointingHandCursor)
-        close.setToolTip('收起详情面板')
-        close.clicked.connect(lambda: self.toggle_detail(False))
-        hh.addWidget(close, 0, Qt.AlignVCenter)
+        self.detail_close_btn = self._icon_button('x', '收起标准色详情', 28, 16)
+        self.detail_close_btn.clicked.connect(lambda: self.toggle_detail(False))
+        hh.addWidget(self.detail_close_btn, 0, Qt.AlignVCenter)
         v.addWidget(head)
 
-        scroll = QtWidgets.QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QtWidgets.QFrame.NoFrame)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
-        scroll.setStyleSheet(
-            'QScrollArea{background:transparent;border:none;}'
-            'QScrollArea>QWidget>QWidget{background:transparent;}')
+        self.detail_scroll = QtWidgets.QScrollArea()
+        self.detail_scroll.setWidgetResizable(True)
+        self.detail_scroll.setFrameShape(QtWidgets.QFrame.NoFrame)
+        self.detail_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.detail_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         inner = QtWidgets.QWidget()
         inner.setStyleSheet('background:transparent;')
+        self.detail_inner = inner
         iv = QtWidgets.QVBoxLayout(inner)
-        iv.setContentsMargins(0, 8, 2, 0)
+        iv.setContentsMargins(0, SP['sm'], 2, SP['sm'])
         iv.setSpacing(0)
-        scroll.setWidget(inner)
-        v.addWidget(scroll, 1)
+        self._detail_iv = iv
+        self.detail_scroll.setWidget(inner)
+        v.addWidget(self.detail_scroll, 1)
 
+        # ---- 标准色大图（不做任何滤镜/蒙版/覆盖，只等比缩放）----
         box = QtWidgets.QFrame()
         box.setObjectName('previewBox')
         box.setFixedHeight(220)
@@ -2747,42 +2740,45 @@ class MainWindow(QtWidgets.QMainWindow):
         self.d_preview = ClickLabel('选择一行查看大图')
         self.d_preview.setAlignment(Qt.AlignCenter)
         self.d_preview.setStyleSheet(
-            f'color:{FAINT};font-size:11px;background:#F7F8FA;border:none;')
+            f'color:{FAINT};font-size:12px;background:transparent;border:none;')
         self.d_preview.setCursor(Qt.PointingHandCursor)
         self.d_preview.setToolTip('点击打开大图预览')
+        self.d_preview.setSizePolicy(QtWidgets.QSizePolicy.Expanding,
+                                     QtWidgets.QSizePolicy.Expanding)
         self.d_preview.clicked.connect(self.open_detail_preview)
         bl.addWidget(self.d_preview)
         iv.addWidget(box)
-        iv.addSpacing(10)
+        iv.addSpacing(SP['md'])
 
+        # ---- 核心信息 ----
         self.d_title = QtWidgets.QLabel('未选择记录')
         self.d_title.setObjectName('detailTitle')
         self.d_title.setWordWrap(True)
-        self.d_title.setMaximumHeight(36)
+        self.d_title.setMaximumHeight(46)
         iv.addWidget(self.d_title)
 
         code_row = QtWidgets.QHBoxLayout()
         code_row.setContentsMargins(0, 4, 0, 0)
-        code_row.setSpacing(8)
+        code_row.setSpacing(SP['sm'])
         self.d_code = QtWidgets.QLabel('—')
         self.d_code.setObjectName('detailCode')
         self.d_code.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.d_code.setMinimumWidth(0)
-        self.d_code.setSizePolicy(
-            QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Preferred)
+        self.d_code.setSizePolicy(QtWidgets.QSizePolicy.Ignored,
+                                  QtWidgets.QSizePolicy.Preferred)
         code_row.addWidget(self.d_code, 1, Qt.AlignBaseline)
         self.d_color = QtWidgets.QLabel('')
         self.d_color.setObjectName('detailColorName')
         self.d_color.setMinimumWidth(0)
-        self.d_color.setSizePolicy(
-            QtWidgets.QSizePolicy.Minimum, QtWidgets.QSizePolicy.Preferred)
+        self.d_color.setSizePolicy(QtWidgets.QSizePolicy.Minimum,
+                                   QtWidgets.QSizePolicy.Preferred)
         code_row.addWidget(self.d_color, 0, Qt.AlignBaseline)
         iv.addLayout(code_row)
 
-        self.d_status = StatusBadge()
         status_row = QtWidgets.QHBoxLayout()
-        status_row.setContentsMargins(0, 4, 0, 0)
-        status_row.setSpacing(6)
+        status_row.setContentsMargins(0, 6, 0, 0)
+        status_row.setSpacing(SP['sm'])
+        self.d_status = StatusBadge()
         status_row.addWidget(self.d_status, 0, Qt.AlignVCenter)
         self.d_engine_note = QtWidgets.QLabel('')
         self.d_engine_note.setObjectName('engineNote')
@@ -2790,7 +2786,7 @@ class MainWindow(QtWidgets.QMainWindow):
         status_row.addWidget(self.d_engine_note, 1, Qt.AlignVCenter)
         self.d_cand_open = QtWidgets.QPushButton('全部候选')
         self.d_cand_open.setObjectName('candMore')
-        self.d_cand_open.setFixedHeight(24)
+        self.d_cand_open.setFixedHeight(28)
         self.d_cand_open.setCursor(Qt.PointingHandCursor)
         self.d_cand_open.setToolTip('打开独立候选抽屉，可滚轮逐条核对')
         self.d_cand_open.clicked.connect(self.show_candidates)
@@ -2802,30 +2798,52 @@ class MainWindow(QtWidgets.QMainWindow):
         self.d_unmarked_tip.setWordWrap(True)
         self.d_unmarked_tip.setTextFormat(Qt.RichText)
         self.d_unmarked_tip.setStyleSheet(
-            'color:#92400E;font-size:10px;background:#FFFBEB;'
-            'border:1px solid #FDE68A;border-radius:5px;padding:6px 8px;')
+            'color:#92400E;font-size:12px;background:#FFFBEB;'
+            'border:1px solid #FDE68A;border-radius:6px;padding:8px 10px;')
         self.d_unmarked_tip.hide()
-        iv.addSpacing(6)
+        iv.addSpacing(SP['sm'])
         iv.addWidget(self.d_unmarked_tip)
 
-        ev_label = QtWidgets.QLabel('匹配证据')
-        ev_label.setObjectName('sectionLabel')
-        iv.addSpacing(12)
-        iv.addWidget(ev_label)
-        iv.addSpacing(3)
+        # ---- 匹配证据（可折叠，默认收起；摘要常显）----
+        self.ev_head = QtWidgets.QWidget()
+        eh = QtWidgets.QHBoxLayout(self.ev_head)
+        eh.setContentsMargins(0, SP['md'], 0, 0)
+        eh.setSpacing(6)
+        self.ev_toggle = QtWidgets.QToolButton()
+        self.ev_toggle.setObjectName('sectionToggle')
+        self.ev_toggle.setCheckable(True)
+        self.ev_toggle.setChecked(False)
+        self.ev_toggle.setText('▸  匹配证据')
+        self.ev_toggle.setCursor(Qt.PointingHandCursor)
+        self.ev_toggle.setFixedHeight(28)
+        self.ev_toggle.setToolTip('展开 / 收起匹配证据')
+        self.ev_toggle.clicked.connect(lambda: self.toggle_evidence())
+        eh.addWidget(self.ev_toggle, 0, Qt.AlignVCenter)
+        self.ev_summary = ElideLabel('—')
+        self.ev_summary.setObjectName('engineNote')
+        self.ev_summary.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.ev_summary.setMinimumWidth(0)
+        self.ev_summary.setSizePolicy(QtWidgets.QSizePolicy.Ignored,
+                                      QtWidgets.QSizePolicy.Preferred)
+        eh.addWidget(self.ev_summary, 1, Qt.AlignVCenter)
+        iv.addWidget(self.ev_head)
 
+        self.ev_body = QtWidgets.QWidget()
+        evb = QtWidgets.QVBoxLayout(self.ev_body)
+        evb.setContentsMargins(0, 4, 0, 0)
+        evb.setSpacing(0)
         self.d_ev = {}
         for key, title in (('maker', '厂家身份'), ('fabric', '面料身份'),
                            ('std', '标准色号'), ('color', '颜色证据')):
             rowf = QtWidgets.QFrame()
             rowf.setObjectName('evidenceRow')
-            rowf.setFixedHeight(28)
+            rowf.setFixedHeight(32)
             rh = QtWidgets.QHBoxLayout(rowf)
             rh.setContentsMargins(0, 0, 0, 0)
-            rh.setSpacing(6)
+            rh.setSpacing(SP['sm'])
             k = QtWidgets.QLabel(title)
             k.setObjectName('evidenceKey')
-            k.setFixedWidth(54)
+            k.setFixedWidth(58)
             rh.addWidget(k, 0, Qt.AlignVCenter)
             val = ElideLabel('—')
             val.setObjectName('evidenceVal')
@@ -2834,10 +2852,12 @@ class MainWindow(QtWidgets.QMainWindow):
             state = QtWidgets.QLabel('—')
             state.setObjectName('evidenceState')
             state.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
-            state.setMinimumWidth(34)
+            state.setMinimumWidth(40)
             rh.addWidget(state, 0, Qt.AlignVCenter)
-            iv.addWidget(rowf)
+            evb.addWidget(rowf)
             self.d_ev[key] = (val, state)
+        self.ev_body.hide()
+        iv.addWidget(self.ev_body)
 
         self.d_meta_code = QtWidgets.QLabel('—')
         self.d_meta_sku = QtWidgets.QLabel('—')
@@ -2845,17 +2865,19 @@ class MainWindow(QtWidgets.QMainWindow):
         self.d_meta_sku.hide()
 
         meta_row = QtWidgets.QHBoxLayout()
-        meta_row.setContentsMargins(0, 8, 0, 0)
-        meta_row.setSpacing(8)
+        meta_row.setContentsMargins(0, SP['md'], 0, 0)
+        meta_row.setSpacing(SP['sm'])
         self.d_fname = QtWidgets.QLabel('—')
         self.d_fname.setObjectName('detailFile')
         self.d_fname.setWordWrap(False)
         self.d_fname.setMinimumWidth(0)
+        self.d_fname.setSizePolicy(QtWidgets.QSizePolicy.Ignored,
+                                   QtWidgets.QSizePolicy.Preferred)
         meta_row.addWidget(self.d_fname, 1, Qt.AlignVCenter)
         self.d_dir = QtWidgets.QLabel('—')
         self.d_dir.setObjectName('detailFile')
         self.d_dir.setWordWrap(False)
-        self.d_dir.setMaximumWidth(150)
+        self.d_dir.setMaximumWidth(120)
         self.d_dir.setAlignment(Qt.AlignRight)
         meta_row.addWidget(self.d_dir, 0, Qt.AlignVCenter)
         iv.addLayout(meta_row)
@@ -2871,33 +2893,39 @@ class MainWindow(QtWidgets.QMainWindow):
         self.d_file = QtWidgets.QLabel('—')
         self.d_file.hide()
 
-        iv.addSpacing(14)
+        # ---- 候选（唯一候选给摘要卡；多候选进独立滚动区域，不挤压主图/证据）----
+        self.cand_section = QtWidgets.QWidget()
+        cs = QtWidgets.QVBoxLayout(self.cand_section)
+        cs.setContentsMargins(0, SP['md'], 0, 0)
+        cs.setSpacing(6)
         self.cand_title = QtWidgets.QLabel('首选候选')
         self.cand_title.setObjectName('sectionLabel')
-        iv.addWidget(self.cand_title)
-        iv.addSpacing(4)
+        cs.addWidget(self.cand_title)
         cand = QtWidgets.QFrame()
         cand.setStyleSheet(
-            'QFrame{background:#F8FAFC;border:1px solid #E5EAF0;border-radius:6px;}')
+            'QFrame{background:#F7F8FA;border:1px solid #F1F1F3;border-radius:6px;}')
         ch = QtWidgets.QHBoxLayout(cand)
-        ch.setContentsMargins(8, 7, 8, 7)
-        ch.setSpacing(8)
+        ch.setContentsMargins(10, 8, 10, 8)
+        ch.setSpacing(SP['sm'])
         self.cand_thumb = QtWidgets.QLabel()
-        self.cand_thumb.setFixedSize(42, 52)
+        self.cand_thumb.setFixedSize(40, 48)
         self.cand_thumb.setAlignment(Qt.AlignCenter)
-        self.cand_thumb.setStyleSheet('background:#FFFFFF;border:1px solid #E5EAF0;')
+        self.cand_thumb.setStyleSheet(
+            'background:#FFFFFF;border:1px solid #E4E4E7;border-radius:4px;')
         ch.addWidget(self.cand_thumb, 0, Qt.AlignVCenter)
         cv = QtWidgets.QVBoxLayout()
         cv.setContentsMargins(0, 0, 0, 0)
         cv.setSpacing(2)
-        self.cand_name = QtWidgets.QLabel('—')
+        self.cand_name = ElideLabel('—')
+        self.cand_name.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Preferred)
         self.cand_name.setStyleSheet(
-            f'color:{TEXT};font-size:11px;font-weight:600;background:transparent;')
+            f'color:{TEXT};font-size:13px;font-weight:600;background:transparent;')
         self.cand_name.setWordWrap(False)
         cv.addWidget(self.cand_name)
-        self.cand_meta = QtWidgets.QLabel('—')
+        self.cand_meta = ElideLabel('—')
+        self.cand_meta.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Preferred)
         self.cand_meta.setStyleSheet(
-            f'color:{MUTED};font-size:9.5px;background:transparent;')
+            f'color:{MUTED};font-size:12px;background:transparent;')
         self.cand_meta.setWordWrap(False)
         cv.addWidget(self.cand_meta)
         ch.addLayout(cv, 1)
@@ -2908,39 +2936,33 @@ class MainWindow(QtWidgets.QMainWindow):
         self.cand_more_btn.setToolTip('打开独立候选抽屉，逐张核对')
         self.cand_more_btn.clicked.connect(self.show_candidates)
         ch.addWidget(self.cand_more_btn, 0, Qt.AlignVCenter)
-        iv.addWidget(cand)
+        cs.addWidget(cand)
 
-        # 旧详情里的候选列表不再堆在面板底部；保留对象兼容旧数据路径。
         self.cand_list = CandidateList()
+        self.cand_list.setFixedHeight(168)
         self.cand_list.itemClicked.connect(self.on_candidate_pick)
         self.cand_list.hide()
+        cs.addWidget(self.cand_list)
+        iv.addWidget(self.cand_section)
 
-        iv.addSpacing(10)
         btns = QtWidgets.QHBoxLayout()
-        btns.setSpacing(2)
-        self.prev_btn = QtWidgets.QPushButton()
-        self.prev_btn.setObjectName('iconBtn')
-        self.prev_btn.setFixedSize(28, 28)
-        self.prev_btn.setIcon(svg_icon('chevron-left'))
-        self.prev_btn.setIconSize(QtCore.QSize(14, 14))
-        self.prev_btn.setToolTip('上一行')
+        btns.setContentsMargins(0, SP['sm'], 0, 0)
+        btns.setSpacing(SP['xs'])
+        self.prev_btn = self._icon_button('chevron-left', '上一行（↑）', 32, 16)
         self.prev_btn.clicked.connect(lambda: self.step_row(-1))
         btns.addWidget(self.prev_btn)
-        self.next_btn = QtWidgets.QPushButton()
-        self.next_btn.setObjectName('iconBtn')
-        self.next_btn.setFixedSize(28, 28)
-        self.next_btn.setIcon(svg_icon('chevron-right'))
-        self.next_btn.setIconSize(QtCore.QSize(14, 14))
-        self.next_btn.setToolTip('下一行')
+        self.next_btn = self._icon_button('chevron-right', '下一行（↓）', 32, 16)
         self.next_btn.clicked.connect(lambda: self.step_row(1))
         btns.addWidget(self.next_btn)
-        self.d_score = QtWidgets.QLabel('')
-        self.d_score.setStyleSheet(f'color:{FAINT};font-size:9.5px;')
-        btns.addWidget(self.d_score)
-        btns.addStretch(1)
+        self.d_score = ElideLabel('')
+        self.d_score.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Preferred)
+        self.d_score.setStyleSheet(
+            f'color:{FAINT};font-size:12px;background:transparent;')
+        self.d_score.setMinimumWidth(0)
+        btns.addWidget(self.d_score, 1, Qt.AlignVCenter)
         self.lib_btn = QtWidgets.QPushButton('色库比对')
         self.lib_btn.setObjectName('ghost')
-        self.lib_btn.setFixedHeight(26)
+        self.lib_btn.setFixedHeight(28)
         self.lib_btn.setCursor(Qt.PointingHandCursor)
         self.lib_btn.setToolTip('打开钉钉产品标准色库对应分表，并尝试定位当前色号')
         self.lib_btn.clicked.connect(lambda: self.open_color_library())
@@ -2950,14 +2972,24 @@ class MainWindow(QtWidgets.QMainWindow):
         iv.addStretch(1)
         return panel
 
+    def toggle_evidence(self, checked=None):
+        if checked is None:
+            checked = not self._ev_expanded
+        self._ev_expanded = bool(checked)
+        self.ev_toggle.setChecked(self._ev_expanded)
+        self.ev_toggle.setText('▾  匹配证据' if self._ev_expanded else '▸  匹配证据')
+        self.ev_body.setVisible(self._ev_expanded)
+
     # ---------------- Footer / status ----------------
     def _build_footer(self):
         foot = QtWidgets.QFrame()
         foot.setObjectName('footer')
-        foot.setFixedHeight(62)
+        foot.setFixedHeight(CTRL['footer'])
+        self.footer = foot
         h = QtWidgets.QHBoxLayout(foot)
-        h.setContentsMargins(22, 12, 22, 12)
-        h.setSpacing(8)
+        h.setContentsMargins(SP['lg'], 9, SP['lg'], 9)
+        h.setSpacing(SP['sm'])
+        self._footer_lay = h
         lab = QtWidgets.QLabel('保存到')
         lab.setObjectName('sectionLabel')
         h.addWidget(lab, 0, Qt.AlignVCenter)
@@ -2965,70 +2997,75 @@ class MainWindow(QtWidgets.QMainWindow):
         self.dest_edit = QtWidgets.QLineEdit()
         self.dest_edit.setObjectName('destEdit')
         self.dest_edit.setPlaceholderText('选择本地文件夹，例如 D:\\标准色打包')
-        self.dest_edit.setFixedHeight(36)
+        self.dest_edit.setFixedHeight(CTRL['input'])
+        self.dest_edit.setMinimumWidth(80)
+        self.dest_edit.setSizePolicy(QtWidgets.QSizePolicy.Expanding,
+                                     QtWidgets.QSizePolicy.Fixed)
+        self.dest_edit.setClearButtonEnabled(True)
+        self.dest_edit.textChanged.connect(
+            lambda t: self.dest_edit.setToolTip(t or '保存目录：尚未选择'))
         h.addWidget(self.dest_edit, 1)
 
-        browse = QtWidgets.QPushButton('更改')
-        browse.setObjectName('ghost')
-        browse.setFixedHeight(32)
-        browse.setCursor(Qt.PointingHandCursor)
-        browse.setIcon(svg_icon('folder'))
-        browse.setIconSize(QtCore.QSize(14, 14))
-        browse.setToolTip('更换保存目录')
-        browse.clicked.connect(self.pick_dest)
-        h.addWidget(browse)
+        self.browse_btn = QtWidgets.QPushButton('更改')
+        self.browse_btn.setObjectName('secondary')
+        self.browse_btn.setFixedHeight(CTRL['input'])
+        self.browse_btn.setCursor(Qt.PointingHandCursor)
+        self.browse_btn.setIcon(svg_icon('folder'))
+        self.browse_btn.setIconSize(QtCore.QSize(ICON['sm'], ICON['sm']))
+        self.browse_btn.setToolTip('更换保存目录')
+        self.browse_btn.clicked.connect(self.pick_dest)
+        h.addWidget(self.browse_btn, 0, Qt.AlignVCenter)
 
-        h.addSpacing(6)
         self.manifest_chk = base.CheckMark()
         self.manifest_chk.setObjectName('footerCheck')
         self.manifest_chk.setChecked(True)
+        self.manifest_chk.setFixedSize(20, 20)
         self.manifest_chk.setToolTip('复制完成后生成「标准色清单.csv」')
         h.addWidget(self.manifest_chk, 0, Qt.AlignVCenter)
-        mlab = QtWidgets.QLabel('清单 CSV')
-        mlab.setObjectName('meta')
-        h.addWidget(mlab)
+        self.mlab = QtWidgets.QLabel('清单 CSV')
+        self.mlab.setObjectName('meta')
+        h.addWidget(self.mlab, 0, Qt.AlignVCenter)
 
-        h.addSpacing(10)
+        h.addSpacing(SP['xs'])
         self.copy_btn = QtWidgets.QPushButton('复制已选 0')
         self.copy_btn.setObjectName('primary')
-        self.copy_btn.setFixedHeight(38)
-        self.copy_btn.setMinimumWidth(154)
+        self.copy_btn.setFixedHeight(CTRL['btnPrimary'])
+        self.copy_btn.setMinimumWidth(148)
+        self.copy_btn.setSizePolicy(QtWidgets.QSizePolicy.Minimum,
+                                    QtWidgets.QSizePolicy.Fixed)
         self.copy_btn.setEnabled(False)
         self.copy_btn.setCursor(Qt.PointingHandCursor)
         self.copy_btn.setIcon(svg_icon('copy', '#FFFFFF'))
-        self.copy_btn.setIconSize(QtCore.QSize(15, 15))
+        self.copy_btn.setIconSize(QtCore.QSize(ICON['sm'], ICON['sm']))
+        self.copy_btn.setToolTip('把已勾选的标准色原图复制到保存目录')
         self.copy_btn.clicked.connect(self.do_copy)
-        h.addWidget(self.copy_btn)
+        h.addWidget(self.copy_btn, 0, Qt.AlignVCenter)
         return foot
 
     def _build_sync_banner(self):
         bar = QtWidgets.QFrame()
         bar.setObjectName('syncBanner')
-        bar.setFixedHeight(42)
+        bar.setFixedHeight(40)
         bar.hide()
         h = QtWidgets.QHBoxLayout(bar)
-        h.setContentsMargins(20, 0, 16, 0)
-        h.setSpacing(8)
+        h.setContentsMargins(SP['lg'], 0, SP['lg'], 0)
+        h.setSpacing(SP['sm'])
         ic = QtWidgets.QLabel()
-        ic.setFixedSize(18, 18)
+        ic.setFixedSize(16, 16)
         ic.setPixmap(svg_pixmap('alert', 16, WARN))
         ic.setStyleSheet('background:transparent;')
         h.addWidget(ic, 0, Qt.AlignVCenter)
         self.sync_banner_text = QtWidgets.QLabel('图片下载被拦截，缩略图可能无法显示')
-        self.sync_banner_text.setStyleSheet(
-            f'color:{WARN};font-size:11.5px;font-weight:500;background:transparent;')
+        self.sync_banner_text.setObjectName('syncBannerText')
         h.addWidget(self.sync_banner_text, 0, Qt.AlignVCenter)
         self.sync_banner_hint = QtWidgets.QLabel('· 重新同步钉钉后恢复')
-        self.sync_banner_hint.setStyleSheet(
-            f'color:{MUTED};font-size:10.5px;background:transparent;')
+        self.sync_banner_hint.setObjectName('engineNote')
         h.addWidget(self.sync_banner_hint, 0, Qt.AlignVCenter)
         h.addStretch(1)
         btn = QtWidgets.QPushButton('重新同步钉钉')
         btn.setObjectName('syncBannerBtn')
-        btn.setFixedHeight(26)
+        btn.setFixedHeight(28)
         btn.setCursor(Qt.PointingHandCursor)
-        btn.setIcon(svg_icon('refresh', WARN))
-        btn.setIconSize(QtCore.QSize(13, 13))
         btn.clicked.connect(self.sync_dingtalk)
         h.addWidget(btn, 0, Qt.AlignVCenter)
         return bar
@@ -3036,15 +3073,19 @@ class MainWindow(QtWidgets.QMainWindow):
     def _build_statusbar(self):
         bar = QtWidgets.QFrame()
         bar.setObjectName('statusbar')
-        bar.setFixedHeight(29)
+        bar.setFixedHeight(CTRL['statusbar'])
+        self.statusbar_w = bar
         h = QtWidgets.QHBoxLayout(bar)
-        h.setContentsMargins(22, 0, 22, 0)
-        h.setSpacing(10)
+        h.setContentsMargins(SP['lg'], 0, SP['lg'], 0)
+        h.setSpacing(SP['md'])
         self.status = QtWidgets.QLabel('等待输入色单')
         self.status.setObjectName('statusText')
+        self.status.setMinimumWidth(0)
+        self.status.setSizePolicy(QtWidgets.QSizePolicy.Ignored,
+                                  QtWidgets.QSizePolicy.Preferred)
         h.addWidget(self.status, 1)
         self.prog = QtWidgets.QProgressBar()
-        self.prog.setFixedSize(110, 2)
+        self.prog.setFixedSize(120, 4)
         self.prog.setTextVisible(False)
         self.prog.hide()
         h.addWidget(self.prog, 0, Qt.AlignVCenter)
@@ -3058,7 +3099,7 @@ class MainWindow(QtWidgets.QMainWindow):
         h.addWidget(self.download_chip, 0, Qt.AlignVCenter)
         self.status_right = QtWidgets.QLabel('只读复制 · 源文件不改动')
         self.status_right.setObjectName('statusRight')
-        h.addWidget(self.status_right)
+        h.addWidget(self.status_right, 0, Qt.AlignVCenter)
         return bar
 
     # ---------------- Table rows ----------------
@@ -3069,7 +3110,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _make_row(self, i, row):
         self.table.setRowCount(i + 1)
-        self.table.setRowHeight(i, 64)
+        self.table.setRowHeight(i, self._spec()['row'])
         for c in range(6):
             item = QtWidgets.QTableWidgetItem('')
             item.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
@@ -3077,7 +3118,7 @@ class MainWindow(QtWidgets.QMainWindow):
         host = QtWidgets.QWidget()
         host.setStyleSheet('background:transparent;')
         hl = QtWidgets.QHBoxLayout(host)
-        hl.setContentsMargins(9, 0, 0, 0)
+        hl.setContentsMargins(8, 0, 0, 0)
         chk = base.CheckMark()
         if getattr(row, 'engine_mode', 'legacy') == 'v2':
             auto = bool(row.cands) and row.v2_auto_selected
@@ -3093,11 +3134,12 @@ class MainWindow(QtWidgets.QMainWindow):
 
         num = QtWidgets.QLabel(f'{i + 1:02d}')
         num.setAlignment(Qt.AlignCenter)
-        num.setStyleSheet(f'color:{FAINT};font-family:{FONT_MONO};font-size:9.5px;')
+        num.setStyleSheet(f'color:{FAINT};font-family:{FONT_MONO};font-size:11px;')
         self.table.setCellWidget(i, 1, num)
 
         thumb = ClickLabel()
-        thumb.setFixedSize(48, 54)
+        tw, th_ = self._spec()['thumb_px']
+        thumb.setFixedSize(tw, th_)
         thumb.setAlignment(Qt.AlignCenter)
         thumb.setCursor(Qt.PointingHandCursor)
         thumb.setToolTip('点击查看大图')
@@ -3116,10 +3158,10 @@ class MainWindow(QtWidgets.QMainWindow):
         tv.setSpacing(1)
         title = ElideLabel()
         title.setStyleSheet(
-            f'color:{TEXT};font-size:12.5px;font-weight:600;background:transparent;')
+            f'color:{TEXT};font-size:13px;font-weight:600;background:transparent;')
         tv.addWidget(title)
         sub = ElideLabel()
-        sub.setStyleSheet(f'color:{MUTED};font-size:10.5px;background:transparent;')
+        sub.setStyleSheet(f'color:{MUTED};font-size:12px;background:transparent;')
         tv.addWidget(sub)
         self.table.setCellWidget(i, 3, text_host)
 
@@ -3142,28 +3184,30 @@ class MainWindow(QtWidgets.QMainWindow):
                            status=status)
         self.fill_row(row)
 
-    def _thumb_pixmap(self, path, w=48, h=54):
+    def _thumb_pixmap(self, path, w=None, h=None):
         if not path:
             return None
         pm = QtGui.QPixmap(path)
         if pm.isNull():
             return None
+        if w is None or h is None:
+            sw, sh = self._spec().get('thumb_px', (44, 50))
+            w = w or sw
+            h = h or sh
         return pm.scaled(w, h, Qt.KeepAspectRatio, Qt.SmoothTransformation)
 
     def _code_style(self, tone):
+        base_f = f'font-family:{FONT_MONO};font-size:13px;font-weight:600;'
         if tone == 'success':
-            return (f'color:{SUCCESS};font-family:{FONT_MONO};font-size:12px;'
-                    'font-weight:600;background:#ECFDF3;border:1px solid #C7EBD7;'
-                    'border-radius:4px;padding:2px 6px;')
+            return (f'color:{SUCCESS};{base_f}'
+                    'background:#ECFDF5;border:1px solid #A7F3D0;border-radius:4px;padding:2px 7px;')
         if tone == 'warn':
-            return (f'color:{WARN};font-family:{FONT_MONO};font-size:11.5px;'
-                    'font-weight:600;background:#FFF7ED;border:1px solid #F5D9B8;'
-                    'border-radius:4px;padding:2px 6px;')
+            return (f'color:{WARN};{base_f}'
+                    'background:#FFFBEB;border:1px solid #FDE68A;border-radius:4px;padding:2px 7px;')
         if tone == 'danger':
-            return (f'color:{DANGER};font-family:{FONT_MONO};font-size:11.5px;'
-                    'font-weight:600;background:#FEF3F2;border:1px solid #F3D0CC;'
-                    'border-radius:4px;padding:2px 6px;')
-        return (f'color:#52525B;font-family:{FONT_MONO};font-size:11.5px;'
+            return (f'color:{DANGER};{base_f}'
+                    'background:#FEF2F2;border:1px solid #FECACA;border-radius:4px;padding:2px 7px;')
+        return (f'color:{MUTED};font-family:{FONT_MONO};font-size:13px;'
                 'background:transparent;')
 
     def fill_row(self, row):
@@ -3230,8 +3274,8 @@ class MainWindow(QtWidgets.QMainWindow):
             w['thumb'].setPixmap(QtGui.QPixmap())
             w['thumb'].setText('无图')
             w['thumb'].setStyleSheet(
-                f'background:#FAFBFC;border:1px solid {BORDER_SOFT};border-radius:3px;'
-                f'color:{FAINT};font-size:9px;')
+                f'background:#F7F8FA;border:1px solid {BORDER_SOFT};border-radius:4px;'
+                f'color:{FAINT};font-size:11px;')
             w['code'].setStyleSheet(self._code_style('danger' if engine_v2 else 'muted'))
             if engine_v2:
                 meta = v2_status_meta(row.v2_status, row.v2_reason_codes)
@@ -3257,13 +3301,13 @@ class MainWindow(QtWidgets.QMainWindow):
             w['thumb'].setPixmap(QtGui.QPixmap())
             w['thumb'].setText('读取失败')
             w['thumb'].setStyleSheet(
-                f'background:#FAFBFC;border:1px solid {BORDER_SOFT};border-radius:3px;'
-                f'color:{DANGER};font-size:9px;')
+                f'background:#F7F8FA;border:1px solid {BORDER_SOFT};border-radius:4px;'
+                f'color:{DANGER};font-size:11px;')
         else:
             w['thumb'].setText('')
             w['thumb'].setPixmap(pm)
             w['thumb'].setStyleSheet(
-                'background:#F7F8FA;border:1px solid #EEF1F4;border-radius:3px;')
+                'background:#F7F8FA;border:1px solid #F1F1F3;border-radius:4px;')
 
         if engine_v2:
             meta = v2_status_meta(row.v2_status, row.v2_reason_codes)
@@ -3317,7 +3361,9 @@ class MainWindow(QtWidgets.QMainWindow):
     def on_table_current(self, cur_row, cur_col, prev_row, prev_col):
         self._paint_row_selection()
         if 0 <= cur_row < len(self.rows):
-            self.refresh_detail()
+            # 宽屏/标准：详情停靠时随行刷新；紧凑/小窗：不自动弹抽屉，由「详情」按钮打开
+            if getattr(self, '_detail_open', False):
+                self.refresh_detail()
 
     def _paint_row_selection(self):
         cur = self.table.currentRow()
@@ -3349,10 +3395,10 @@ class MainWindow(QtWidgets.QMainWindow):
         value = (value or '—').strip() or '—'
         val.setText(value)
         val.setToolTip(value)
-        color = {'success': SUCCESS, 'warn': WARN, 'danger': DANGER}.get(tone, FAINT)
+        color = {'success': SUCCESS, 'warn': WARN, 'danger': DANGER}.get(tone, MUTED)
         lab.setText(state)
         lab.setStyleSheet(
-            f'color:{color};font-size:9.5px;font-weight:600;background:transparent;')
+            f'color:{color};font-size:12px;font-weight:600;background:transparent;')
 
     def _detail_alert(self, html, tone='warn'):
         if not html:
@@ -3360,12 +3406,12 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         if tone == 'danger':
             self.d_unmarked_tip.setStyleSheet(
-                f'color:{DANGER};font-size:10px;background:{DANGER_SOFT};'
-                f'border:1px solid {DANGER_BORDER};border-radius:5px;padding:6px 8px;')
+                f'color:{DANGER};font-size:12px;background:{DANGER_SOFT};'
+                f'border:1px solid {DANGER_BORDER};border-radius:6px;padding:8px 10px;')
         else:
             self.d_unmarked_tip.setStyleSheet(
-                'color:#92400E;font-size:10px;background:#FFFBEB;'
-                'border:1px solid #FDE68A;border-radius:5px;padding:6px 8px;')
+                'color:#92400E;font-size:12px;background:#FFFBEB;'
+                'border:1px solid #FDE68A;border-radius:6px;padding:8px 10px;')
         self.d_unmarked_tip.setText(html)
         self.d_unmarked_tip.show()
 
@@ -3389,15 +3435,22 @@ class MainWindow(QtWidgets.QMainWindow):
         self.fix_btn.setEnabled(row is not None)
         self.d_seq.setText(f'#{cur_idx + 1:02d}' if cur_idx >= 0 else '#—')
         if not row:
+            self._d_pixmap = None
             self.d_title.setText('未选择记录')
+            self.d_title.setToolTip('')
             self.d_code.setText('—')
+            self.d_code.setToolTip('')
             self.d_color.setText('')
             self.d_meta_code.setText('—')
             self.d_meta_sku.setText('—')
             self.d_fname.setText('—')
+            self.d_fname.setToolTip('')
             self.d_dir.setText('—')
-            self.d_source.setText('选择左侧结果行查看匹配证据')
+            self.d_dir.setToolTip('')
+            self.d_source.setText('选择结果表中的一行查看标准色详情')
             self.d_engine.setText('—')
+            self.d_engine.setStyleSheet(
+                f'color:{FAINT};font-size:12px;background:transparent;')
             self.d_engine_note.setText('')
             self.d_status.set_state('未选择', 'muted')
             self.d_preview.setPixmap(QtGui.QPixmap())
@@ -3415,8 +3468,11 @@ class MainWindow(QtWidgets.QMainWindow):
             self.cand_more_btn.setEnabled(False)
             self.d_cand_open.hide()
             self.cand_list.clear()
+            self.ev_head.hide()
+            self.ev_body.hide()
             self.fix_btn.setEnabled(False)
             self.lib_btn.setEnabled(False)
+            self._fit_detail_preview()
             if self._candidate_drawer and self._candidate_drawer.isVisible():
                 self._candidate_drawer.refresh(None)
             return
@@ -3446,7 +3502,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.d_status.set_state(label, tone)
             self.d_engine.setText('V4 本地测试')
             self.d_engine.setStyleSheet(
-                f'color:{WARN};font-size:9px;background:transparent;')
+                f'color:{WARN};font-size:12px;font-weight:600;background:transparent;')
             self.d_engine_note.setText(
                 '仅本地验收 · 颜色缺失补偿关闭'
                 if group == 'pending' else '新引擎判定 · 生产仍用 Legacy')
@@ -3455,29 +3511,43 @@ class MainWindow(QtWidgets.QMainWindow):
             self.d_status.set_state(label, tone)
             self.d_engine.setText('LEGACY')
             self.d_engine.setStyleSheet(
-                f'color:{FAINT};font-size:9px;background:transparent;')
+                f'color:{FAINT};font-size:12px;background:transparent;')
             self.d_engine_note.setText('旧引擎 · 生产默认')
 
         if not rec:
+            # ---- 未找到：只给出「原因 + 当前查询条件 + 后续操作」 ----
+            self._d_pixmap = None
             self.d_preview.setPixmap(QtGui.QPixmap())
-            self.d_preview.setText(
-                '该行未匹配到图片\n'
-                + ('严格模式只查测试表' if self.test_only_chk.isChecked()
-                   else '可点「改条件」再搜'))
+            self.d_preview.setText('该行没有匹配到图片')
             self.d_color.setText('')
             self.d_fname.setText('未匹配到图片')
+            self.d_fname.setToolTip('')
             self.d_dir.setText('—')
-            self.d_source.setText(
-                '严格模式：只查测试表，其他表未查；测试表确实没有时再取消勾选'
-                if self.test_only_chk.isChecked()
-                else ('钉钉 / 共享盘均未匹配' if self.use_shared else '钉钉未匹配；共享盘关闭'))
+            self.d_dir.setToolTip('')
+            scope_now = ''
+            if hasattr(self, 'scope_brief'):
+                scope_now = self.scope_brief.text().replace('范围：', '', 1)
+            cat_txt = self._scope_display() if hasattr(self, 'cat_combo') else ''
+            if self.test_only_chk.isChecked():
+                src_txt = '未匹配原因：严格模式只查测试表，其他表没有参与。'
+            elif self.use_shared:
+                src_txt = '未匹配原因：钉钉库与共享盘均没有可用标准卡。'
+            else:
+                src_txt = '未匹配原因：钉钉库没有可用标准卡，共享盘未开启。'
+            self.d_source.setText(src_txt)
             for key in getattr(self, 'd_ev', {}):
                 self._set_evidence(key, '—', '—', 'muted')
             self._detail_alert(
                 f'<b>{label}</b>　{reason}<br>'
-                '该行没有候选图，不能直接复制；请改条件或核对色库。',
+                f'<span style="color:#52525B">当前查询条件：范围 {scope_now or "—"}'
+                f' · 品类 {cat_txt or "全品"}</span><br>'
+                f'<span style="color:#52525B">下一步：① 点「改条件」修正色单重查；'
+                f'② 在「查询设置」里放开「只查测试表」兜底；'
+                f'③ 点「色库比对」人工核对色库。</span>',
                 'danger' if tone == 'danger' else 'warn')
             self.d_score.setText('')
+            self.ev_head.hide()
+            self.ev_body.hide()
             self.cand_title.setText('首选候选')
             self.cand_name.setText('无候选')
             self.cand_meta.setText('未匹配到图片记录')
@@ -3487,20 +3557,21 @@ class MainWindow(QtWidgets.QMainWindow):
             self.cand_more_btn.setEnabled(False)
             self.d_cand_open.hide()
             self.cand_list.clear()
+            self.cand_list.hide()
+            self._fit_detail_preview()
             if self._candidate_drawer and self._candidate_drawer.isVisible():
                 self._candidate_drawer.refresh(row)
             return
 
         pm = QtGui.QPixmap(rec.get('path') or rec.get('thumb') or '')
         if pm.isNull():
+            self._d_pixmap = None
             self.d_preview.setPixmap(QtGui.QPixmap())
             self.d_preview.setText('图片读取失败\n' + (rec.get('fname') or ''))
         else:
-            # 标准色图片不做任何滤镜、色彩蒙版或透明度处理，只等比缩放。
-            self.d_preview.setPixmap(pm.scaled(
-                max(200, self.d_preview.width() - 2),
-                max(120, self.d_preview_box.height() - 2),
-                Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            # 标准色图片不做任何滤镜、色彩蒙版、透明度或选中色覆盖，只等比缩放。
+            self._d_pixmap = pm
+            self._fit_detail_preview()
             self.d_preview.setText('')
 
         is_dd = rec.get('src') == 'dd'
@@ -3562,11 +3633,27 @@ class MainWindow(QtWidgets.QMainWindow):
             self._set_evidence('std', std if std != '—' else '未标', *sd_state)
             self._set_evidence(
                 'color', color_name or '颜色字段缺失', *color_state)
+            states = [mk_state, fb_state, sd_state, color_state]
+            good = sum(1 for st in states if st[1] == 'success')
+            bad_n = sum(1 for st in states if st[1] == 'danger')
+            wait_n = len(states) - good - bad_n
+            bits = [f'{good} 项一致']
+            if bad_n:
+                bits.append(f'{bad_n} 项冲突')
+            if wait_n:
+                bits.append(f'{wait_n} 项待核对')
+            self.ev_summary.setText(' · '.join(bits))
         else:
             self._set_evidence('maker', maker or '未标', '记录', 'muted')
             self._set_evidence('fabric', fabric_name or '未标', '记录', 'muted')
             self._set_evidence('std', std if std != '—' else '未标', '旧引擎', 'muted')
             self._set_evidence('color', color_name or '—', '记录', 'muted')
+            self.ev_summary.setText('4 项记录')
+        self.ev_head.show()
+        self.ev_body.setVisible(bool(getattr(self, '_ev_expanded', False)))
+        self.ev_toggle.setChecked(bool(getattr(self, '_ev_expanded', False)))
+        self.ev_toggle.setText('▾  匹配证据' if getattr(self, '_ev_expanded', False)
+                               else '▸  匹配证据')
 
         if engine_v2 and group == 'pending':
             self._detail_alert(
@@ -3597,12 +3684,11 @@ class MainWindow(QtWidgets.QMainWindow):
         hit_i = next((i for i, (s, r) in enumerate(row.cands)
                       if core.rec_key(r) == core.rec_key(rec)), 0)
         if test_std:
-            self.d_score.setText(f'测试表标准色卡 · {hit_i + 1}/{len(row.cands)}')
+            self.d_score.setText(f'标准色卡 · {hit_i + 1}/{len(row.cands)} · 匹配度 {score}')
         else:
             self.d_score.setText(f'匹配度 {score} · {hit_i + 1}/{len(row.cands)}')
 
         cand_code = (rec.get('std_code') or rec.get('code') or '').strip()
-        cand_color = rec_color_label(rec)
         self.cand_title.setText('首选候选')
         self.cand_name.setText(cand_code or product or '未标品名')
         cand_sub = (short_sheet(rec.get('sheet') or '') if is_dd else '共享盘') or ''
@@ -3610,16 +3696,18 @@ class MainWindow(QtWidgets.QMainWindow):
         if color_name:
             cand_sub += f' · {color_name}'
         self.cand_meta.setText(cand_sub)
-        cpm = self._thumb_pixmap(rec.get('thumb') or rec.get('path'), 42, 52)
+        cpm = self._thumb_pixmap(rec.get('thumb') or rec.get('path'), 36, 44)
         if cpm is None:
             self.cand_thumb.setPixmap(QtGui.QPixmap())
             self.cand_thumb.setText('无图')
             self.cand_thumb.setStyleSheet(
-                'background:#FFFFFF;border:1px solid #E5EAF0;color:#98A2B3;font-size:8px;')
+                'background:#FFFFFF;border:1px solid #E4E4E7;border-radius:4px;'
+                'color:#A1A1AA;font-size:11px;')
         else:
             self.cand_thumb.setText('')
             self.cand_thumb.setPixmap(cpm)
-            self.cand_thumb.setStyleSheet('background:#FFFFFF;border:1px solid #E5EAF0;')
+            self.cand_thumb.setStyleSheet(
+                'background:#FFFFFF;border:1px solid #E4E4E7;border-radius:4px;')
         n = len(row.cands)
         self.cand_more_btn.setText(f'全部 {n}' if n > 1 else '唯一候选')
         self.cand_more_btn.setEnabled(n > 1)
@@ -3628,7 +3716,31 @@ class MainWindow(QtWidgets.QMainWindow):
         self.cand_more_btn.setToolTip(
             f'打开独立候选抽屉，逐张核对 {n} 个候选' if n > 1
             else '当前只有 1 个候选')
+
+        # 多候选：详情内的独立滚动列表（高度固定，不挤压主图与证据区）
         self.cand_list.clear()
+        if n > 1:
+            cur_key = core.rec_key(rec)
+            cur_row_i = 0
+            for idx_c, (s, r) in enumerate(row.cands):
+                code_c = (r.get('std_code') or r.get('code') or '—').strip()
+                nm_c = rec_color_label(r)
+                sub_c = ((short_sheet(r.get('sheet') or '') if r.get('src') == 'dd' else '共享盘')
+                         or '色库')
+                txt = f'{code_c}' + (f' · {nm_c}' if nm_c and nm_c != code_c else '') \
+                    + f'　{sub_c}　·　{s}'
+                it = QtWidgets.QListWidgetItem(txt)
+                it.setData(Qt.UserRole, core.rec_key(r))
+                it.setToolTip(txt)
+                self.cand_list.addItem(it)
+                if core.rec_key(r) == cur_key:
+                    cur_row_i = idx_c
+            self.cand_list.blockSignals(True)
+            self.cand_list.setCurrentRow(cur_row_i)
+            self.cand_list.blockSignals(False)
+            self.cand_list.show()
+        else:
+            self.cand_list.hide()
         if self._candidate_drawer and self._candidate_drawer.isVisible():
             self._candidate_drawer.refresh(row)
 
@@ -3657,15 +3769,15 @@ class MainWindow(QtWidgets.QMainWindow):
         h.setContentsMargins(6, 4, 8, 4)
         h.setSpacing(7)
         thumb = QtWidgets.QLabel()
-        thumb.setFixedSize(28, 34)
-        pm = self._thumb_pixmap(rec.get('thumb') or rec.get('path'), 28, 34)
+        thumb.setFixedSize(32, 38)
+        pm = self._thumb_pixmap(rec.get('thumb') or rec.get('path'), 32, 38)
         if pm is None:
             thumb.setText('无图')
             thumb.setAlignment(Qt.AlignCenter)
-            thumb.setStyleSheet(f'color:{FAINT};font-size:8px;background:#F4F4F5;')
+            thumb.setStyleSheet(f'color:{FAINT};font-size:11px;background:#F4F4F5;border-radius:4px;')
         else:
             thumb.setPixmap(pm)
-            thumb.setStyleSheet('background:#F4F4F5;')
+            thumb.setStyleSheet('background:#F4F4F5;border-radius:4px;')
         h.addWidget(thumb, 0, Qt.AlignVCenter)
 
         v = QtWidgets.QVBoxLayout()
@@ -3678,27 +3790,42 @@ class MainWindow(QtWidgets.QMainWindow):
         is_std = rec.get('src') == 'dd' and core.is_standard_record(rec)
         if is_std:
             dot = QtWidgets.QLabel('●')
-            dot.setStyleSheet(f'color:{SUCCESS};font-size:7px;')
+            dot.setStyleSheet(f'color:{SUCCESS};font-size:9px;')
             top.addWidget(dot)
         c = QtWidgets.QLabel(code)
-        c.setStyleSheet(f'color:{TEXT};font-family:{FONT_MONO};font-size:10.5px;')
+        c.setStyleSheet(f'color:{TEXT};font-family:{FONT_MONO};font-size:12px;font-weight:600;')
         top.addWidget(c)
         if name and name != code:
             n = QtWidgets.QLabel(name)
-            n.setStyleSheet(f'color:{MUTED};font-size:9.5px;')
+            n.setStyleSheet(f'color:{MUTED};font-size:12px;')
             top.addWidget(n)
         top.addStretch(1)
         v.addLayout(top)
         sub = QtWidgets.QLabel(
             ('标准色 · ' if is_std else ('钉钉 · ' if rec.get('src') == 'dd' else '共享盘 · '))
             + (short_sheet(rec.get('sheet') or '') or '色库'))
-        sub.setStyleSheet(f'color:{FAINT};font-size:8.5px;')
+        sub.setStyleSheet(f'color:{FAINT};font-size:12px;')
         v.addWidget(sub)
         h.addLayout(v, 1)
         sc = QtWidgets.QLabel(str(score))
-        sc.setStyleSheet(f'color:{FAINT};font-family:{FONT_MONO};font-size:9px;')
+        sc.setStyleSheet(f'color:{FAINT};font-family:{FONT_MONO};font-size:12px;')
         h.addWidget(sc, 0, Qt.AlignVCenter)
         return host
+
+    def _sync_inline_cand(self, row):
+        try:
+            if not hasattr(self, 'cand_list') or not row or not row.current:
+                return
+            key = core.rec_key(row.current)
+            self.cand_list.blockSignals(True)
+            for i in range(self.cand_list.count()):
+                it = self.cand_list.item(i)
+                if it.data(Qt.UserRole) == key:
+                    self.cand_list.setCurrentRow(i)
+                    break
+            self.cand_list.blockSignals(False)
+        except Exception:
+            pass
 
     def on_candidate_pick(self, item, keep_open=False):
         row = self.current_row()
@@ -3711,6 +3838,7 @@ class MainWindow(QtWidgets.QMainWindow):
         row.current = hit
         self.fill_row(row)
         self.refresh_detail(keep_candidate=True)
+        self._sync_inline_cand(row)
         self.update_selection()
         if self._candidate_drawer and self._candidate_drawer.isVisible():
             self._candidate_drawer.refresh(row)
@@ -3743,181 +3871,314 @@ class MainWindow(QtWidgets.QMainWindow):
         dlg = base.FixSearchDialog(row, self)
         dlg.exec()
 
-    def toggle_detail(self, on=None):
-        self._detail_pinned = True
-        if on is None:
-            on = not self.detail_panel.isVisible()
-        self._apply_detail(on)
+# ---------------- Responsive engine ----------------
+    def _spec(self):
+        return MODE_SPEC.get(self._mode or 'wide', MODE_SPEC['wide'])
 
-    def _split_targets(self):
-        w = self.width()
-        if w >= 1440:
-            return 320, 380
-        if w >= 1180:
-            return 288, 340
-        if w >= 1024:
-            return 280, 360
-        return 240, 340
+    def _repolish(self, w):
+        try:
+            w.style().unpolish(w)
+            w.style().polish(w)
+            w.update()
+        except Exception:
+            pass
 
-    def _place_overlay_detail(self):
-        if not self._detail_overlay:
+    def _apply_topbar_mode(self, mode):
+        small = mode in ('compact', 'small')
+        self.conn_text.setVisible(not small)
+        self.engine_chip.setVisible(mode != 'small')
+        try:
+            self.conn_dot.setToolTip(self.conn_text.text())
+        except Exception:
+            pass
+
+    def _attach_detail_to_dock(self):
+        if self.detail_panel.parentWidget() is not self.body:
+            self.detail_panel.setGraphicsEffect(None)
+            self._detail_shadow = None
+            self.detail_panel.setParent(self.body)
+            self.body.addWidget(self.detail_panel)
+            self.body.setStretchFactor(0, 0)
+            self.body.setStretchFactor(1, 1)
+            self.body.setStretchFactor(2, 0)
+        self._detail_is_drawer = False
+        self.detail_panel.setObjectName('panelRight')
+        self._repolish(self.detail_panel)
+
+    def _detach_detail_to_drawer(self):
+        if self.detail_panel.parentWidget() is self.body:
+            self.detail_panel.setParent(self.root)
+        self._detail_is_drawer = True
+        eff = QtWidgets.QGraphicsDropShadowEffect(self.detail_panel)
+        eff.setBlurRadius(24)
+        eff.setOffset(-4, 0)
+        eff.setColor(QtGui.QColor(24, 24, 27, 46))
+        self.detail_panel.setGraphicsEffect(eff)
+        self._detail_shadow = eff
+        self.detail_panel.setObjectName('detailOverlay')
+        self._repolish(self.detail_panel)
+        self.detail_panel.hide()
+
+    def _place_detail_drawer(self):
+        if not self._detail_is_drawer:
             return
-        if not self.detail_panel.isVisible():
-            return
-        body = self.body.geometry()
-        width = max(320, min(380, body.width() - 260))
-        top = body.y() + 82
-        self.detail_panel.setGeometry(
-            body.x() + body.width() - width, top,
-            width, max(220, body.height() - 82))
+        sp = self._spec()
+        top = self.body.mapTo(self.root, QtCore.QPoint(0, 0))
+        bh = max(120, self.body.height())
+        w = sp['detail']
+        # 小窗口下抽屉最宽不超过窗口的 46%，保证主区仍可读
+        w = min(w, max(280, int(self.width() * 0.46)))
+        x = max(0, self.root.width() - w)
+        self.detail_panel.setGeometry(x, top.y(), w, bh)
         self.detail_panel.raise_()
 
-    def _set_detail_in_splitter(self, yes):
-        if yes:
-            if self.detail_panel.parent() is not self.body or self.body.indexOf(self.detail_panel) < 0:
-                self.detail_panel.setParent(self.body)
-                self.detail_panel.setObjectName('panel')
-                self.body.insertWidget(2, self.detail_panel)
-                self.body.setStretchFactor(2, 0)
-            self.detail_panel.setAutoFillBackground(False)
-            self._detail_overlay = False
-        else:
-            # 窄窗把详情变成右侧覆盖层，不再挤压结果表；父级必须是 root，
-            # 否则 QSplitter 会把它当成没有索引的孤儿控件，覆盖层不会生效。
-            if self.detail_panel.parent() is not self.root:
-                self.detail_panel.setParent(self.root)
-            self.detail_panel.setObjectName('detailOverlay')
-            self.detail_panel.setAttribute(Qt.WA_StyledBackground, True)
-            pal = self.detail_panel.palette()
-            pal.setColor(QtGui.QPalette.Window, QtGui.QColor(PANEL))
-            pal.setColor(QtGui.QPalette.WindowText, QtGui.QColor(TEXT))
-            pal.setColor(QtGui.QPalette.Text, QtGui.QColor(TEXT))
-            self.detail_panel.setPalette(pal)
-            self.detail_panel.setStyleSheet(V2_QSS)
-            self.detail_panel.setAutoFillBackground(True)
-            self.detail_panel.ensurePolished()
-            for w in [self.detail_panel] + self.detail_panel.findChildren(QtWidgets.QWidget):
-                w.style().unpolish(w)
-                w.style().polish(w)
-                w.update()
-            self._detail_overlay = True
-
-    def _detail_toggle_label(self, on):
-        if self.width() < 1100:
-            return '收起' if on else '详情'
-        return '收起详情' if on else '详情'
-
     def _apply_detail(self, on):
-        if not hasattr(self, 'detail_panel'):
+        self._detail_open = bool(on)
+        if not hasattr(self, 'detail_panel') or self._mode is None:
             return
-        if hasattr(self, 'd_preview_box'):
-            h = 150 if self.height() < 700 else (180 if self.height() < 800 else 220)
-            if self.d_preview_box.height() != h:
-                self.d_preview_box.setFixedHeight(h)
-                pm = self.d_preview.pixmap()
-                if pm is not None and not pm.isNull():
-                    self.d_preview.setPixmap(pm.scaled(
-                        max(200, self.d_preview.width() - 2),
-                        max(120, h - 2),
-                        Qt.KeepAspectRatio, Qt.SmoothTransformation))
-        left, detail = self._split_targets()
-        total = max(1, self.body.width())
-        compact = self.width() < 1180
-        self._set_detail_in_splitter(not compact)
-        self.body.setCollapsible(0, True)
-        self.body.setCollapsible(2, True)
-        if compact:
-            self.left_panel.setMinimumWidth(0 if getattr(self, '_left_collapsed', False) else left)
-            self.detail_panel.setMinimumWidth(320)
-            self.detail_panel.setMaximumWidth(380)
-            self.detail_panel.setVisible(bool(on))
-            center = max(400, total - (left if not getattr(self, '_left_collapsed', False) else 0) - 1)
-            self.body.setSizes([left if not getattr(self, '_left_collapsed', False) else 0,
-                                center, 0])
-            self.detail_toggle.setText(self._detail_toggle_label(on))
-            if on:
-                self._place_overlay_detail()
+        self._apply_breakpoint(force=True)
+        if self._detail_is_drawer:
+            self.detail_panel.setVisible(self._detail_open)
+            if self._detail_open:
+                self._place_detail_drawer()
+                self._fit_detail_preview()
+                self.refresh_detail()
         else:
-            if getattr(self, '_left_collapsed', False):
-                self.left_panel.setMinimumWidth(0)
+            self.detail_panel.setVisible(self._detail_open)
+            if self._detail_open:
+                self._fit_detail_preview()
+        self._update_detail_toggle()
+
+    def toggle_detail(self, on=None):
+        target = (not self._detail_open) if on is None else bool(on)
+        if target and not self.rows:
+            return
+        self._apply_detail(target)
+
+    def _update_detail_toggle(self):
+        btn = getattr(self, 'detail_toggle', None)
+        if btn is None:
+            return
+        has_rows = bool(self.rows)
+        btn.setVisible(has_rows)
+        btn.setText('收起详情' if self._detail_open else '详情')
+
+    def _update_left_toggle(self):
+        b = getattr(self, 'left_toggle', None)
+        if b is None:
+            return
+        b.setText('展开色单' if self._left_collapsed else '收起色单')
+
+    def toggle_left_panel(self, show=None):
+        """show=None 切换；True 展开；False 折叠。只调整布局，不动输入/查询/勾选。"""
+        if show is None:
+            show = self._left_collapsed
+        show = bool(show)
+        if show == (not self._left_collapsed):
+            return
+        self._left_collapsed = not show
+        self._apply_breakpoint(force=True)
+        if show:
+            self.editor.setFocus(Qt.OtherFocusReason)
+
+    def _on_body_moved(self, pos, index):
+        if getattr(self, '_in_layout', False):
+            return
+        # 只记录用户真实拖动（按住鼠标左键拖分隔条）；忽略布局重排 / 显隐切换触发的程序化 splitterMoved
+        if not (QtWidgets.QApplication.mouseButtons() & QtCore.Qt.MouseButton.LeftButton):
+            return
+        try:
+            if self.detail_panel.parentWidget() is self.body:
+                if self.left_panel.isVisible():
+                    self._saved_left_w = self.left_panel.width()
+                if self._detail_open and self.detail_panel.isVisible():
+                    self._saved_detail_w = self.detail_panel.width()
+        except Exception:
+            pass
+
+    def _apply_center_density(self, mode, spec):
+        t = self.table
+        hh = t.horizontalHeader()
+        hh.setFixedHeight(spec['head'])
+        for c, w in ((0, spec['check']), (1, spec['no']), (2, spec['thumb']),
+                     (4, spec['code']), (5, spec['status'])):
+            t.setColumnWidth(c, w)
+        t.verticalHeader().setDefaultSectionSize(spec['row'])
+        for i in range(t.rowCount()):
+            if t.rowHeight(i) != spec['row']:
+                t.setRowHeight(i, spec['row'])
+
+    def _refresh_chips_visibility(self):
+        """按中心区实际可用宽度决定统计芯片/批量操作的显隐：窄到放不下就收进筛选计数，不挤压裁字。"""
+        narrow = getattr(self, '_narrow_chips', False)
+        has_rows = bool(self.rows)
+        cw = self.center_panel.width() if hasattr(self, 'center_panel') else 0
+        roomy = (not narrow) and cw >= 690
+        self.std_chip.setVisible(has_rows and roomy)
+        self.sel_chip.setVisible(has_rows and roomy)
+        for b in getattr(self, 'center_actions', []):
+            if b is getattr(self, 'only_auto_btn', None):
+                b.setVisible(has_rows and roomy)
             else:
-                self.left_panel.setMinimumWidth(left)
-                self.left_panel.setMaximumWidth(440)
-            self.detail_panel.setMinimumWidth(0 if not on else max(300, detail))
-            self.detail_panel.setMaximumWidth(560)
-            self.detail_panel.setVisible(bool(on))
-            if on:
-                center = max(400, total - left - detail - 2)
-                self.body.setSizes([left if not getattr(self, '_left_collapsed', False) else 0,
-                                    center, detail])
-                self.detail_toggle.setText('收起详情')
+                b.setVisible(has_rows)
+
+    def _apply_breakpoint(self, force=False):
+        """按主窗口实际逻辑宽度切换布局模式。只改变布局/尺寸/可见性：
+        不重建控件、不触发查询、不清空输入、不改勾选与当前候选。"""
+        if not hasattr(self, 'body') or getattr(self, '_in_layout', False):
+            return
+        mode = layout_mode_for(self.width())
+        if not force and mode == self._mode:
+            return
+        self._in_layout = True
+        try:
+            prev = self._mode
+            if not getattr(self, '_split_hooked', False):
+                self._split_hooked = True
+                self.body.splitterMoved.connect(self._on_body_moved)
+            # 注意：宽度偏好只在用户拖动分隔条 / 停靠态关闭窗口时记录；
+            # 断点切换由 setSizes 按 spec + 用户偏好重排，不从被压缩后的当前宽度反推。
+            self._mode = mode
+            spec = MODE_SPEC[mode]
+            self._narrow_chips = mode in ('compact', 'small')
+
+            # 1) 面板内外边距与宽度约束
+            self.left_panel.setMinimumWidth(spec['left_min'])
+            self.left_panel.setMaximumWidth(spec['left_max'])
+            self.detail_panel.setMinimumWidth(spec['detail_min'])
+            self.detail_panel.setMaximumWidth(spec['detail_max'])
+            self._left_lay.setContentsMargins(spec['pad'], SP['md'], spec['pad'], spec['pad'])
+            self._footer_lay.setContentsMargins(spec['pad'], 9, spec['pad'], 9)
+            self.center_panel.setMinimumWidth(spec['center_min'])
+
+            # 2) 顶栏紧凑策略
+            self._apply_topbar_mode(mode)
+
+            # 3) 详情：宽屏/标准停靠三栏；紧凑/小窗独立浮层抽屉
+            drawer = mode in ('compact', 'small')
+            if drawer and prev in ('wide', 'standard') and self._detail_open:
+                # 停靠三栏 → 窄布局：详情改为抽屉但不自动弹出，避免缩小窗口瞬间遮住结果表
+                self._detail_open = False
+            if (not drawer) and prev in ('compact', 'small') and not self._detail_open and self.rows:
+                # 窄布局 → 宽屏三栏：有结果时自动恢复停靠详情
+                self._detail_open = True
+            if drawer:
+                if (not self._detail_is_drawer) or self.detail_panel.parentWidget() is self.body:
+                    self._detach_detail_to_drawer()
             else:
-                center = max(400, total - left - 1)
-                self.body.setSizes([left if not getattr(self, '_left_collapsed', False) else 0,
-                                    center, 0])
-                self.detail_toggle.setText('详情')
+                if self._detail_is_drawer or self.detail_panel.parentWidget() is not self.body:
+                    self._attach_detail_to_dock()
 
-    def _left_toggle_label(self):
-        if self.width() < 1300:
-            return '色单'
-        return '色单' if getattr(self, '_left_collapsed', False) else '收起色单'
+            # 4) 左面板折叠 / 详情开关
+            self.left_panel.setVisible(not self._left_collapsed)
+            self._update_left_toggle()
+            if drawer:
+                self.detail_panel.setVisible(self._detail_open)
+                if self._detail_open:
+                    self._place_detail_drawer()
+            else:
+                self.detail_panel.setVisible(self._detail_open)
+            self._update_detail_toggle()
 
-    def toggle_left_options(self, force=None):
-        if not hasattr(self, 'left_opts'):
-            return
-        show = (not self.left_opts.isVisible()) if force is None else bool(force)
-        self.left_opts.setVisible(show)
-        self.left_opts_toggle.setText('设置' if show else '设置 +')
-        self._left_opts_manual = True
-        h = max(1, self.left_split.height())
-        self.left_split.setSizes([max(120, h - (self.left_opts.sizeHint().height()
-                                                if show else 0)), 0 if not show else
-                                  self.left_opts.sizeHint().height()])
+            # 5) 表格密度
+            self._apply_center_density(mode, spec)
+            self._refresh_chips_visibility()
 
-    def _adapt_left_options(self):
-        if not hasattr(self, 'left_opts'):
-            return
-        if getattr(self, '_left_opts_manual', False):
-            return
-        short = self.body.height() < 650
-        if short and self.left_opts.isVisible():
-            self.left_opts.hide()
-            self.left_opts_toggle.setText('设置 +')
-        elif not short and not self.left_opts.isVisible():
-            self.left_opts.show()
-            self.left_opts_toggle.setText('设置')
+            # 6) 分配尺寸（记住用户拖动宽度，并夹在合理范围内）
+            avail = max(0, self.width())
+            left_w = self._saved_left_w or spec['left']
+            left_w = max(spec['left_min'], min(spec['left_max'], int(left_w)))
+            if self._left_collapsed:
+                left_w = 0
+            if drawer:
+                center_w = max(spec['center_min'], avail - left_w - 1)
+                self.body.setSizes([left_w, center_w])
+            else:
+                right_w = self._saved_detail_w or spec['detail']
+                right_w = max(spec['detail_min'], min(spec['detail_max'], int(right_w)))
+                if not self._detail_open:
+                    right_w = 0
+                if right_w == 0:
+                    center_w = max(spec['center_min'], avail - left_w - 1)
+                    self.body.setSizes([left_w, center_w, 0])
+                else:
+                    center_w = max(spec['center_min'], avail - left_w - right_w - 2)
+                    self.body.setSizes([left_w, center_w, right_w])
+            if drawer and self._detail_open:
+                self._place_detail_drawer()
+                self.detail_panel.raise_()
+            self._refresh_chips_visibility()
+            self._fit_detail_preview()
+        finally:
+            self._in_layout = False
 
-    def toggle_left_panel(self):
-        self._left_collapsed = not getattr(self, '_left_collapsed', False)
-        self.left_panel.setVisible(not self._left_collapsed)
-        self.left_toggle.setText(self._left_toggle_label())
-        self.left_toggle.setToolTip(
-            '显示左侧色单输入面板' if self._left_collapsed else '收起左侧色单输入面板')
-        self._apply_detail(self.detail_panel.isVisible())
+    def _on_resize_settled(self):
+        self._fit_detail_preview()
 
-    def _adapt_topbar(self):
-        if not hasattr(self, 'lib_chip'):
-            return
-        w = self.width()
-        # 优先保留品牌、导航、引擎状态、同步；低频入口收进「更多」。
-        self.lib_chip.setVisible(w >= 1160)
-        self.sync_lbl.setVisible(w >= 1010)
-        self.conn_text.setVisible(w >= 960)
-        self.conn_dot.setVisible(w >= 960)
-        self.engine_chip.setVisible(w >= 900)
-        self.sync_btn.setText('同步' if w >= 1010 else '同步')
+    def _reposition_detail_drawer(self):
+        if self._detail_is_drawer and self._detail_open:
+            self._place_detail_drawer()
+        self._fit_detail_preview()
 
-    def _adapt_layout(self):
-        if not hasattr(self, 'detail_panel'):
+    def _detail_preview_height(self):
+        sp = self._spec()
+        if self._detail_is_drawer:
+            w = sp['detail']
+        else:
+            w = self.detail_panel.width() if self.detail_panel.width() > 60 else sp['detail']
+        inner_w = max(160, w - 2 * SP['lg'] - 4)
+        h = max(150, min(240, int(inner_w * 0.68)))
+        h = min(h, max(118, int(self.height() * 0.26)))
+        return int(h)
+
+    def _fit_detail_preview(self):
+        if not hasattr(self, 'd_preview_box'):
             return
-        self._adapt_topbar()
-        self._adapt_left_options()
-        if hasattr(self, 'left_toggle'):
-            self.left_toggle.setText(self._left_toggle_label())
-        if self._detail_pinned:
-            self._apply_detail(self.detail_panel.isVisible())
+        try:
+            self.d_preview_box.setFixedHeight(self._detail_preview_height())
+        except Exception:
+            pass
+        pm = getattr(self, '_d_pixmap', None)
+        if pm is None or pm.isNull():
             return
-        self._apply_detail(self.width() >= 1180 and bool(self.rows))
+        tw = max(80, self.d_preview_box.width() - 2)
+        th = max(80, self.d_preview_box.height() - 2)
+        # 仅等比缩放，不对标准色图片做任何滤镜/蒙版/透明叠加
+        self.d_preview.setPixmap(pm.scaled(tw, th, Qt.KeepAspectRatio,
+                                           Qt.SmoothTransformation))
+
+    def _refresh_stale_state(self):
+        """输入被修改后：表格仍显示上一次查询结果时置为“结果待更新”，并禁用复制。"""
+        has_rows = bool(self.rows)
+        cur = self.editor.toPlainText().strip()
+        last = (self._last_query_text or '').strip()
+        stale = bool(has_rows) and self._last_query_text is not None and cur != last
+        self._results_stale = stale
+        if stale:
+            n = getattr(self, '_parsed_n', 0)
+            txt = (f'色单已修改（当前 {n} 条）· 下方结果仍来自上一次查询'
+                   f'（{self._last_query_count} 条），请重新查找后再复制')
+            self.stale_text.setText(txt)
+            self.stale_text.setToolTip(txt)
+            self.stale_bar.show()
+        else:
+            self.stale_bar.hide()
+        return stale
+
+    def _set_chip(self, lab, text, accent=None):
+        lab.setText(text)
+        if accent is not None:
+            want = 'true' if accent else 'false'
+            if str(lab.property('accent') or '') != want:
+                lab.setProperty('accent', want)
+                self._repolish(lab)
+
+    def keyPressEvent(self, e):
+        if (e.key() == Qt.Key_Escape and getattr(self, '_detail_is_drawer', False)
+                and getattr(self, '_detail_open', False)):
+            self._apply_detail(False)
+            return
+        super().keyPressEvent(e)
 
     # ---------------- Selection / stats ----------------
     def _row_group(self, row):
@@ -3999,18 +4260,39 @@ class MainWindow(QtWidgets.QMainWindow):
         matched = sum(1 for r in self.rows if r.current)
         total = len(self.rows)
         exact_n = sum(1 for r in self.rows if self._row_group(r) == 'exact')
-        if selected_n and copy_n < selected_n:
+        busy = bool(getattr(self, '_search_in_progress', False))
+        stale = bool(getattr(self, '_results_stale', False))
+        if busy:
+            self.copy_btn.setText('查询中…')
+        elif selected_n and copy_n < selected_n:
             self.copy_btn.setText(f'复制可复制 {copy_n} · 已选 {selected_n}')
         else:
             self.copy_btn.setText(f'复制已选 {copy_n}')
-        self.copy_btn.setEnabled(bool(copy_n))
-        self.hit_chip.setText(f'已命中 {matched}/{total}' if total else '0 / 0')
+        can_copy = bool(copy_n) and not stale and not busy
+        self.copy_btn.setEnabled(can_copy)
+        if stale:
+            self.copy_btn.setToolTip('色单已修改：请重新查找后再复制，避免复制上一次查询的结果')
+        elif busy:
+            self.copy_btn.setToolTip('正在查询，请稍候…')
+        elif not copy_n:
+            self.copy_btn.setToolTip('勾选带标准色图的记录后可复制，或先执行查找')
+        else:
+            self.copy_btn.setToolTip('把已勾选的标准色原图复制到保存目录')
+        if total:
+            if stale:
+                self._set_chip(self.hit_chip, '待重新查找', accent=False)
+            else:
+                self._set_chip(self.hit_chip, f'已命中 {matched}/{total}',
+                               accent=bool(matched))
+        else:
+            self._set_chip(self.hit_chip, getattr(self, '_idle_hit_text', '等待输入'),
+                           accent=False)
         v2 = any(getattr(r, 'engine_mode', 'legacy') == 'v2' for r in self.rows)
-        self.std_chip.setText(('精确 ' if v2 else '标准色 ') + str(exact_n))
-        self.std_chip.setProperty('accent', exact_n > 0)
-        self.std_chip.style().unpolish(self.std_chip)
-        self.std_chip.style().polish(self.std_chip)
-        self.sel_chip.setText(f'已选 {selected_n}/{matched}' if matched else '已选 0')
+        self._set_chip(self.std_chip, ('精确 ' if v2 else '标准色 ') + str(exact_n),
+                       accent=exact_n > 0)
+        self._set_chip(self.sel_chip,
+                       f'已选 {selected_n}/{matched}' if matched else '已选 0',
+                       accent=selected_n > 0)
         self._update_filter_labels()
         self.update_unmarked_hint()
 
@@ -4285,18 +4567,21 @@ class MainWindow(QtWidgets.QMainWindow):
             core.heal_test_fields(self.dd_records)
             core.learn_denim_from_records(self.dd_records)
             self._dd_built = data.get('built_at') or 0
-            self.lib_chip.setText(f'{len(self.dd_records):,} 标准色')
+            self.lib_chip.setText(f'{len(self.dd_records):,} 条')
             ts = time.strftime('%H:%M', time.localtime(self._dd_built or time.time()))
             self.sync_lbl.setText(f'{ts} 同步')
             self.conn_text.setText('钉钉 已连接')
-            self.conn_dot.setStyleSheet(f'color:{SUCCESS};font-size:11px;background:transparent;')
+            self.conn_dot.setStyleSheet(
+                f'color:{SUCCESS};font-size:10px;background:transparent;')
         else:
             self.dd_records = []
             self._dd_built = 0
-            self.lib_chip.setText('标准色库 未同步')
+            self.lib_chip.setText('未同步')
             self.sync_lbl.setText('未同步')
             self.conn_text.setText('钉钉 未同步')
-            self.conn_dot.setStyleSheet(f'color:{WARN};font-size:11px;background:transparent;')
+            self.conn_dot.setStyleSheet(
+                f'color:{WARN};font-size:10px;background:transparent;')
+        self._refresh_more_info()
 
     def _paint_shared(self, on):
         self.use_shared = bool(on)
@@ -4322,6 +4607,9 @@ class MainWindow(QtWidgets.QMainWindow):
             self.set_info('共享盘已关闭')
 
     # ---------------- Search ----------------
+    def _default_search_text(self):
+        return '批量查印花' if self.print_mode.isChecked() else '查找标准色'
+
     def update_parsed(self):
         text = self.editor.toPlainText().strip()
         try:
@@ -4334,43 +4622,46 @@ class MainWindow(QtWidgets.QMainWindow):
                        if reqs else '')
         except Exception:
             reqs, n, lines, colors, product, raw_lines = [], 0, 0, 0, '', 0
-        self.parsed_chip.setText(f'{n} 条')
-        self.parsed_chip.setProperty('accent', bool(n))
-        self.parsed_chip.style().unpolish(self.parsed_chip)
-        self.parsed_chip.style().polish(self.parsed_chip)
+        self._parsed_n = n
+        self._set_chip(self.parsed_chip, f'{n} 条', accent=bool(n))
         self.editor_hint.setVisible(not text)
         if n:
             self.parsed_chip.setToolTip(
                 f'原始 {lines} 行，识别 {n} 条；同一行上衣/裤子重复会合并' if n > lines
-                else '已识别，点「查找标准色」开始')
+                else f'已识别 {n} 条 · 按 Ctrl + Enter 查找')
         else:
-            self.parsed_chip.setToolTip('')
-        if not self.rows:
-            if n:
-                self.parsed_num.setText(str(n))
-                self.parsed_sub.setText(
-                    f'{product or "ERP"} · {colors} 个颜色 · 测试表优先')
-                self.parsed_meta.setText(f'{raw_lines} 行 · {colors} 个颜色 · 正式表兜底')
-                self.table_stack.setCurrentWidget(self.parsed_wrap)
-                self.hit_chip.setText(f'{n} 条待查找')
-                self.std_chip.hide()
-                self.sel_chip.hide()
-                for b in self.center_actions:
-                    b.hide()
-                self.detail_toggle.hide()
-                if not self._detail_pinned:
-                    self._apply_detail(False)
-                self.status.setText(f'{n} 条色单已解析 · 待查标准色')
-                self.status.setStyleSheet(f'color:{MUTED};')
-            else:
-                self.table_stack.setCurrentWidget(self.empty_wrap)
-                self.hit_chip.setText('等待输入')
-                self.std_chip.hide()
-                self.sel_chip.hide()
-                for b in self.center_actions:
-                    b.hide()
-                self.detail_toggle.hide()
-                self.status.setText('等待输入色单')
+            self.parsed_chip.setToolTip('尚未识别到色单')
+        # 正在查询：结果区保持“正在匹配”状态，不做任何重绘
+        if getattr(self, '_search_in_progress', False):
+            return
+        if self.rows:
+            # 有上一轮结果：只更新“结果是否过期”，绝不清空表格、勾选或当前候选
+            self._refresh_stale_state()
+            self.update_selection()
+            return
+        # 空表：更新空态引导文案
+        if n:
+            self._idle_hit_text = f'{n} 条待查找'
+            self._set_chip(self.hit_chip, self._idle_hit_text, accent=False)
+            self.table_stack.setCurrentWidget(self.empty_wrap)
+            self.empty_icon.setPixmap(svg_pixmap('search', 26, PRIMARY))
+            self.empty_title.setText(f'已识别 {n} 条色单，等待查找')
+            self.empty_sub.setText(
+                f'共 {n} 条 · {colors} 个颜色 · {raw_lines} 行。'
+                f'按 Ctrl + Enter 或点左侧「查找标准色」开始查询。')
+            self.status.setText(f'{n} 条色单已解析 · 待查标准色')
+            self.status.setStyleSheet(f'color:{MUTED};background:transparent;')
+        else:
+            self._idle_hit_text = '等待输入'
+            self._set_chip(self.hit_chip, '等待输入', accent=False)
+            self.table_stack.setCurrentWidget(self.empty_wrap)
+            self.empty_icon.setPixmap(svg_pixmap('search', 26, PRIMARY))
+            self.empty_title.setText('粘贴色单，开始匹配标准色')
+            self.empty_sub.setText('在左侧粘贴 ERP 或钉钉色单，每行一条。')
+            self.status.setText('等待输入色单')
+            self.status.setStyleSheet(f'color:{MUTED};background:transparent;')
+        self._refresh_chips_visibility()
+        self._update_detail_toggle()
 
     def paste_clipboard(self):
         txt = QtWidgets.QApplication.clipboard().text().strip()
@@ -4391,7 +4682,8 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def on_print_mode_toggle(self, on):
         if on:
-            self.search_btn.setText('批量查印花')
+            if not getattr(self, '_search_in_progress', False):
+                self.search_btn.setText('批量查印花')
             self.cat_combo.setToolTip(
                 '印花大类默认搜全部分表；也可只选某个面料分类。\n\n分类包含：\n'
                 + dd.CATEGORY_HELP)
@@ -4400,7 +4692,8 @@ class MainWindow(QtWidgets.QMainWindow):
         else:
             if (self.cat_combo.currentData() or '') == '__PRINT__':
                 self.cat_combo.setCurrentIndex(0)
-            self.search_btn.setText('查找标准色')
+            if not getattr(self, '_search_in_progress', False):
+                self.search_btn.setText('查找标准色')
             self.cat_combo.setToolTip(
                 '默认「全品」= 先查测试表；测试表没有标准卡，才查正式分表。\n'
                 '共享盘默认关闭，开启后才兜底。\n\n分类包含：\n' + dd.CATEGORY_HELP)
@@ -4422,21 +4715,28 @@ class MainWindow(QtWidgets.QMainWindow):
         cat = self.cat_combo.currentData() or ''
         if self.print_mode.isChecked():
             self.scope_hint.setText('印花批量：选具体印花品类，一次贴整张花号色单。')
-            return
-        if self.test_only_chk.isChecked():
+            brief = '印花批量 · 全部分表'
+        elif self.test_only_chk.isChecked():
             if cat and cat != dd.TEST_SHEET[0]:
                 self.scope_hint.setText(
                     f'只查测试表（严格）；「{self._scope_display()}」仅作取消勾选后的兜底范围。')
+                brief = f'只查测试表（严格）· 兜底范围：{self._scope_display()}'
             else:
                 self.scope_hint.setText('只查测试表（严格）；测试表没有就留空，其他表不参与。')
-            return
-        if cat and cat != dd.TEST_SHEET[0]:
+                brief = '只查测试表（严格）'
+        elif cat and cat != dd.TEST_SHEET[0]:
             self.scope_hint.setText(
                 f'已放开兜底：先查测试表；测不到才回查「{self._scope_display()}」。')
+            brief = f'测试表优先 · 测不到再查「{self._scope_display()}」'
         elif cat:
             self.scope_hint.setText('已放开兜底：先查测试表；测不到再查其他分表。')
+            brief = '测试表优先 · 测不到再查其他分表'
         else:
             self.scope_hint.setText('已放开兜底：先查测试表；测不到再查其他分表（不建议常开）。')
+            brief = '测试表优先 · 测不到再查其他分表'
+        if hasattr(self, 'scope_brief'):
+            self.scope_brief.setText('范围：' + brief)
+            self.scope_brief.setToolTip('当前查询范围：' + brief)
 
     def on_category_changed(self):
         if not hasattr(self, 'cat_combo') or not hasattr(self, 'test_only_chk'):
@@ -4492,13 +4792,9 @@ class MainWindow(QtWidgets.QMainWindow):
         # 默认勾选 = 严格只查测试表；只有手动取消勾选，才允许测试表缺卡时兜底。
         test_only = bool(self.test_only_chk.isChecked() and not print_mode)
         allow_fallback = (not test_only) and not print_mode
-        if not print_mode and not self.dd_records and not (self.use_shared and self.records):
+        if not self.dd_records and not (self.use_shared and self.records):
             base.dlg_info(self, '钉钉色库还未同步',
-                          '请先点右上角「同步钉钉」；共享盘默认关闭，需要旧图兜底时再点开。')
-            return
-        if print_mode and not self.dd_records and not (self.use_shared and self.records):
-            base.dlg_info(self, '印花库还未同步',
-                          '请先点右上角「同步钉钉」；共享盘默认关闭，需要旧图兜底时再点开。')
+                          '请先点右上角「同步」；共享盘默认关闭，需要旧图兜底时再在「查询设置」里开启。')
             return
         text = self.editor.toPlainText().strip()
         if not text and reqs is None:
@@ -4520,11 +4816,25 @@ class MainWindow(QtWidgets.QMainWindow):
         # 从共享盘文件名反查数字色号；只补色号，不参与选图。
         if self.records:
             core.fill_missing_std_from_share(reqs, self.records)
+        # ---- 记录本次查询的输入快照：结果必须和这份快照一一对应 ----
+        self._query_text_snapshot = text
+        self._search_in_progress = True
+        self._search_started_at = time.time()
+        self._search_dots = 0
         self.search_btn.setEnabled(False)
         self.search_btn.setText('正在匹配…')
-        self.hit_chip.setText('正在搜索')
+        self._set_chip(self.hit_chip, '查询中…', accent=True)
+        if hasattr(self, 'stale_bar'):
+            self.stale_bar.hide()
         if hasattr(self, 'unmarked_bar'):
             self.unmarked_bar.hide()
+        if hasattr(self, 'copy_btn'):
+            self.copy_btn.setEnabled(False)
+            self.copy_btn.setToolTip('正在查询，请稍候…')
+        for b in getattr(self, 'center_actions', []):
+            b.hide()
+        if hasattr(self, 'detail_toggle'):
+            self.detail_toggle.hide()
         if print_mode:
             scope = '印花大类 · 全部分表'
         elif category and allow_fallback:
@@ -4536,24 +4846,18 @@ class MainWindow(QtWidgets.QMainWindow):
         if engine_mode == 'v2':
             scope += ' · 新引擎预览'
         self.status.setText(f'正在匹配 {len(reqs)} 条 · 范围 {scope}')
-        self.status.setStyleSheet(f'color:{PRIMARY};')
+        self.status.setStyleSheet(f'color:{PRIMARY};background:transparent;')
         self._review_scope = scope
         self.prog.setMaximum(0)
         self.prog.show()
-        self.table_stack.setCurrentWidget(self.empty_wrap)
-        self.empty_art.hide()
-        self.empty_steps.hide()
-        self.empty_title.setText('正在核对标准色…')
-        self.empty_sub.setText(f'{len(self.dd_records):,} 条钉钉色库'
-                               + (f' + {len(self.records):,} 张共享盘' if self.use_shared else ''))
-        self.std_chip.hide()
-        self.sel_chip.hide()
-        for b in self.center_actions:
-            b.hide()
-        self.detail_toggle.hide()
-        if not self._detail_pinned:
-            self._apply_detail(False)
-        self._search_dots = 0
+        # 查询中状态页：显示真实进度（条数、范围、已用时），避免看起来假死
+        self.table_stack.setCurrentWidget(self.searching_wrap)
+        self.searching_sub.setText(f'正在检索 {len(reqs)} 条色单 · 范围 {scope}')
+        self.searching_sub.setToolTip(
+            f'正在检索 {len(reqs)} 条色单 · 范围 {scope}\n'
+            f'钉钉色库 {len(self.dd_records):,} 条'
+            + (f' + 共享盘 {len(self.records):,} 张' if self.use_shared else ''))
+        self.searching_time.setText('已用时 0.0 秒')
         self._search_timer.start()
         if engine_mode == 'v2':
             self._search_thread = V2SearchThread(
@@ -4572,14 +4876,20 @@ class MainWindow(QtWidgets.QMainWindow):
             self._search_timer.stop()
             return
         self._search_dots = (self._search_dots + 1) % 4
-        self.hit_chip.setText('搜索中' + '·' * self._search_dots)
+        self._set_chip(self.hit_chip, '查询中' + '·' * (self._search_dots + 1), accent=True)
+        try:
+            elapsed = max(0.0, time.time() - self._search_started_at)
+            self.searching_time.setText(f'已用时 {elapsed:.1f} 秒')
+        except Exception:
+            pass
 
     def on_search_done(self, results):
         self._search_timer.stop()
+        self._search_in_progress = False
         self.prog.hide()
         self.prog.setMaximum(100)
         self.search_btn.setEnabled(True)
-        self.search_btn.setText('查找标准色')
+        self.search_btn.setText(self._default_search_text())
         try:
             review.record_results(
                 results, self.dd_records, scope=self._review_scope,
@@ -4598,64 +4908,76 @@ class MainWindow(QtWidgets.QMainWindow):
             except Exception:
                 pass
         self._search_timer.stop()
+        self._search_in_progress = False
         self.prog.hide()
         self.prog.setMaximum(100)
         self.search_btn.setEnabled(True)
-        self.search_btn.setText('查找标准色')
+        self.search_btn.setText(self._default_search_text())
+        if self.rows:
+            self.table_stack.setCurrentWidget(self.table)
+            self._refresh_stale_state()
+            self.update_selection()
+            self._refresh_chips_visibility()
+            self._update_detail_toggle()
+        else:
+            self.update_parsed()
         self.status.setText('搜索失败')
-        self.status.setStyleSheet(f'color:{DANGER};')
+        self.status.setStyleSheet(f'color:{DANGER};background:transparent;')
         base.dlg_error(self, '搜索失败', '匹配时出现异常。', msg[:400])
 
     def render(self, results):
         self._clear_rows()
         matched = sum(1 for it in results if it['cands'])
-        self.hit_chip.setText(f'命中 {matched}/{len(results)}')
-        self.table_stack.setCurrentWidget(self.table)
+        # 本次结果对应的输入快照（do_search 已记录；直接调用 render 时退回当前文本）
+        if self._query_text_snapshot:
+            self._last_query_text = self._query_text_snapshot
+        else:
+            self._last_query_text = self.editor.toPlainText().strip()
+        self._last_query_count = len(results)
+        self._search_in_progress = False
+        self._results_stale = False
+        self.stale_bar.hide()
         for i, it in enumerate(results):
             row = ResultRow(i, it, self)
             self.rows.append(row)
             self._make_row(i, row)
         if self.rows:
-            self.hit_chip.show()
-            self.std_chip.show()
-            self.sel_chip.show()
-            for b in self.center_actions:
-                b.show()
-            self.only_auto_btn.setText(
-                '只选精确'
-                if any(getattr(r, 'engine_mode', 'legacy') == 'v2' for r in self.rows)
-                else '只选高置信')
-            self.detail_toggle.show()
-        self._update_filter_labels()
-        self.set_filter('all')
-        self.update_selection()
-        if self.rows:
-            self.table.setCurrentCell(0, 3)
-            self._paint_row_selection()
-            self.refresh_detail()
-            if not self._detail_pinned:
-                self._apply_detail(self.width() >= 1180)
+            self.table_stack.setCurrentWidget(self.table)
+            v2 = any(getattr(r, 'engine_mode', 'legacy') == 'v2' for r in self.rows)
+            self.only_auto_btn.setText('只选精确' if v2 else '只选高置信')
+            self._idle_hit_text = '已命中'
         else:
             self.table_stack.setCurrentWidget(self.empty_wrap)
-            self.empty_art.show()
-            self.empty_steps.show()
+            self.empty_icon.setPixmap(svg_pixmap('search', 26, PRIMARY))
             self.empty_title.setText('没有匹配结果')
             cat = self.cat_combo.currentData() or ''
             if cat and cat != dd.TEST_SHEET[0] and cat != '__PRINT__':
                 self.empty_sub.setText(
                     f'当前只查「{self._scope_display()}」；如果确定是别的品类，切换查询范围再查。')
             else:
-                self.empty_sub.setText('检查色单格式，或改用「全品 · 先查测试表」再试')
-            self.hit_chip.setText('无匹配')
-            self.std_chip.hide()
-            self.sel_chip.hide()
-            if hasattr(self, 'unmarked_bar'):
-                self.unmarked_bar.hide()
-            for b in self.center_actions:
-                b.hide()
-            self.detail_toggle.hide()
-            if not self._detail_pinned:
-                self._apply_detail(False)
+                self.empty_sub.setText('检查色单格式，或改用「全品 · 只查测试表」再试')
+            self._idle_hit_text = '无匹配'
+            self.unmarked_bar.hide()
+        self._update_filter_labels()
+        self.set_filter('all')
+        self.update_selection()
+        # 结果回来后输入又被改过：立刻标记过期（不静默保留“已命中”的假象）
+        if self.rows and self.editor.toPlainText().strip() != (self._last_query_text or '').strip():
+            self._refresh_stale_state()
+            self.update_selection()
+        self._refresh_chips_visibility()
+        self._update_detail_toggle()
+        if self.rows:
+            self.table.setCurrentCell(0, 3)
+            self._paint_row_selection()
+            if self._mode in ('wide', 'standard'):
+                if not self._detail_open:
+                    self._apply_detail(True)
+                self.refresh_detail()
+            elif self._detail_open:
+                self.refresh_detail()
+        else:
+            self._apply_detail(False)
         if self.rows:
             n_sel = sum(1 for r in self.rows if r.current and r.checked)
             v2 = any(getattr(r, 'engine_mode', 'legacy') == 'v2' for r in self.rows)
@@ -4676,10 +4998,10 @@ class MainWindow(QtWidgets.QMainWindow):
                     line += f' · 同码异色 {m_n}'
                 line += f' · 已选 {n_sel}'
             self.status.setText(line)
-            self.status.setStyleSheet(f'color:{MUTED};')
+            self.status.setStyleSheet(f'color:{MUTED};background:transparent;')
         else:
             self.status.setText(f'{len(results)} 条 · 没有匹配结果' if results else '没有匹配结果')
-            self.status.setStyleSheet(f'color:{MUTED};')
+            self.status.setStyleSheet(f'color:{MUTED};background:transparent;')
         self.editor.setFocus()
 
     # ---------------- Sync / shared ----------------
@@ -4901,7 +5223,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.download_chip.setToolTip(tip)
         self.download_chip.setStyleSheet(
             f'color:{color};background:transparent;border:none;padding:0 2px;'
-            'font-size:10.5px;')
+            'font-size:12px;')
 
         banner = {
             'no_cookie': '钉钉登录失效，图片下载被拦截',
@@ -5141,6 +5463,15 @@ class MainWindow(QtWidgets.QMainWindow):
             self.dest_edit.setText(dest)
 
     def do_copy(self):
+        if getattr(self, '_search_in_progress', False):
+            self.status.setText('正在查询，请等查询完成后再复制')
+            return
+        if getattr(self, '_results_stale', False):
+            base.dlg_info(
+                self, '色单已修改，结果需重新查找',
+                '下方结果仍来自上一次查询，为避免复制错图已暂停复制。\n\n'
+                '请先按 Ctrl + Enter 或点「重新查找」，确认结果与当前色单一致后再复制。')
+            return
         selected_rows = [row for row in self.rows if row.checked]
         items = []
         for i, row in enumerate(self.rows, 1):
@@ -5267,11 +5598,19 @@ class MainWindow(QtWidgets.QMainWindow):
         self.prog.show()
         self._copy_thread = base.CopyThread(
             items, dest, self.manifest_chk.isChecked(), filename_mode='color')
-        self._copy_thread.progress.connect(
-            lambda i, t: (self.prog.setValue(i), self.status.setText(f'正在复制 {i}/{t}…')))
+        self._copy_thread.progress.connect(self._on_copy_progress)
         self._copy_thread.done.connect(lambda n: self.on_copy_done(n, dest))
         self._copy_thread.failed.connect(self.on_copy_fail)
         self._copy_thread.start()
+
+    def _on_copy_progress(self, i, t):
+        try:
+            self.prog.setValue(i)
+            self.status.setText(f'正在复制 {i}/{t}…')
+            self.copy_btn.setText(f'复制中 {i}/{t}')
+            self.copy_btn.setEnabled(False)
+        except Exception:
+            pass
 
     def on_copy_done(self, n, dest):
         self.update_selection()
@@ -5345,12 +5684,12 @@ class MainWindow(QtWidgets.QMainWindow):
             '粘贴色单 → 查找标准色 → 核对绿色标准色卡 → 勾选复制',
             '1. 左侧粘贴 ERP 色单，每行一条；行号与结果表序号对应。\n'
             '2. 黄色高亮 = 系统识别出的标准色号；「先确认色号」可双击修正。\n'
-            '3. 中央结果表每行 76px，同屏约 9～10 条；点行看右侧大图与候选来源。\n'
+            '3. 中央结果表点行查看标准色大图；宽屏停靠右侧详情，窄窗口用「详情」按钮打开抽屉。\n'
             '4. 绿色「标准色卡」才是该面料标准图；灰色「无标准色」是普通下单记录。\n'
             '5. 勾选后点底部「复制已选」；只复制图片，不改源文件。\n'
             '6. 底部「图片下载正常」表示钉钉图片通道可用；变成黄色提示时，先点它，按提示同步钉钉。\n'
-            '7. 提需求、满意度或优化建议，点右上角「反馈建议」；当前先存本机，接入钉钉表后统一同步。\n'
-            '8. 详情面板可收起；↑↓ 键在结果表中连续切换核对。')
+            '7. 「反馈与建议」「使用说明」「视频教程」都在右上角「更多」菜单；反馈先存本机，接入钉钉表后统一同步。\n'
+            '8. 左右面板可折叠、可拖动调宽；缩放窗口会自动切换宽屏/紧凑布局；Esc 关闭详情抽屉。')
 
     # ---------------- Tray / close ----------------
     def _init_tray(self):
@@ -5400,13 +5739,13 @@ class MainWindow(QtWidgets.QMainWindow):
     def closeEvent(self, e):
         if not self._really_quit and self.tray:
             self.settings.setValue('geometry', self.saveGeometry())
-            self.settings.setValue('split', self.body.saveState())
+            self._save_panel_widths()
             self.settings.setValue('dest', self.dest_edit.text().strip())
             e.ignore()
             self.hide_to_tray()
             return
         self.settings.setValue('geometry', self.saveGeometry())
-        self.settings.setValue('split', self.body.saveState())
+        self._save_panel_widths()
         self.settings.setValue('dest', self.dest_edit.text().strip())
         for name in ('_sync_thread', '_copy_thread', '_search_thread',
                      '_health_thread'):
@@ -5423,22 +5762,33 @@ class MainWindow(QtWidgets.QMainWindow):
     def showEvent(self, ev):
         super().showEvent(ev)
         base.dark_title_bar(self, False)
-        self._adapt_layout()
-        self._place_hint()
+        self._apply_breakpoint(force=True)
+        QtCore.QTimer.singleShot(0, self._place_hint)
         for ms in (200, 600, 1400):
             QtCore.QTimer.singleShot(ms, lambda: base.dark_title_bar(self, False))
 
     def resizeEvent(self, ev):
         super().resizeEvent(ev)
-        self._adapt_layout()
+        if getattr(self, '_in_layout', False):
+            return
+        # 只按断点切换布局模式，不重建控件、不触发查询、不改输入/勾选/候选
+        self._apply_breakpoint()
+        self._refresh_chips_visibility()
+        if getattr(self, '_detail_is_drawer', False):
+            self._place_detail_drawer()
+            if hasattr(self, '_drawer_timer'):
+                self._drawer_timer.start()
+        if hasattr(self, '_resize_timer'):
+            self._resize_timer.start()
         self._place_hint()
 
     def _place_hint(self):
         if not hasattr(self, 'editor_hint'):
             return
         vp = self.editor.viewport()
-        self.editor_hint.setGeometry(8, 8, max(0, vp.width() - 16),
-                                     max(0, vp.height() - 16))
+        self.editor_hint.setGeometry(10, 10, max(0, vp.width() - 20),
+                                     max(0, vp.height() - 20))
+
 
 
 def main():
@@ -5450,7 +5800,7 @@ def main():
     app.setStyleSheet(base.QSS + V2_QSS)
     f = app.font()
     f.setFamily('Microsoft YaHei UI')
-    f.setPointSize(9)
+    f.setPixelSize(13)
     app.setFont(f)
     w = MainWindow()
     w.show()
