@@ -1,0 +1,12 @@
+{
+  "label": "坑条",
+  "total": 75,
+  "status_counts": {
+    "same_code_diff_color": 57,
+    "fabric_conflict": 16,
+    "std_code_conflict": 2,
+    "total": 75,
+    "candidate_returned": 75,
+    "auto_selected": 0
+  }
+}

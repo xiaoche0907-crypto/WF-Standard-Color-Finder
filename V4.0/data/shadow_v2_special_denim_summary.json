@@ -1,0 +1,11 @@
+{
+  "label": "牛仔",
+  "total": 150,
+  "status_counts": {
+    "coverage_gap": 143,
+    "fabric_conflict": 7,
+    "total": 150,
+    "candidate_returned": 7,
+    "auto_selected": 0
+  }
+}

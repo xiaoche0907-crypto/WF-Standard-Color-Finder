@@ -1,0 +1,6 @@
+{
+  "version": "V4.0.0-approved-aliases-empty",
+  "note": "P0-03 未获得人工审核通过的颜色/面料别名，因此为空；旧启发式同义词不在此处冒充已审核别名。",
+  "color_aliases": [],
+  "fabric_aliases": []
+}
