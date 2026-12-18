@@ -25,6 +25,8 @@ TEXT = '\n'.join([
 SIZE = tuple(int(x) for x in (sys.argv[1] if len(sys.argv) > 1 else '1400x900').split('x'))
 SCALE = os.environ.get('QT_SCALE_FACTOR', '1')
 SUFFIX = '' if SCALE in ('1', '1.0') else '_' + SCALE.replace('.', '') + 'x'
+LONGCODE = os.environ.get('UI_PROBE_LONGCODE') == '1'
+TAG = '_longcode' if LONGCODE else ''
 
 
 def pump(app, seconds=0.2):
@@ -71,6 +73,11 @@ def main():
     win.do_search()
     ok = wait_search(app, win)
     pump(app, 0.5)
+    if LONGCODE and win.rows:
+        # 仅用于视觉回归：模拟真实的多标准色号长文本，不改查询结果与源数据。
+        win.rows[0].widgets['code'].setText(
+            'C297&AC014&AC242&AC039&AC119&AC029'.replace('&', '&\u200b'))
+        pump(app, 0.2)
 
     out = {'ok': ok, 'screen': app.primaryScreen().size().toTuple(),
            'dpr': app.primaryScreen().devicePixelRatio(),
@@ -158,7 +165,7 @@ def main():
         win.toggle_detail(False)
         pump(app, 0.2)
 
-    shot = ROOT / 'V4.1' / 'audit' / f'live_{SIZE[0]}x{SIZE[1]}{SUFFIX}.png'
+    shot = ROOT / 'V4.1' / 'audit' / f'live_{SIZE[0]}x{SIZE[1]}{SUFFIX}{TAG}.png'
     win.grab().save(str(shot))
     out['shot'] = str(shot)
     print(json.dumps(out, ensure_ascii=False, indent=2))

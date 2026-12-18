@@ -3,9 +3,10 @@
 # onedir 保留 QtWebEngine 组件，避免 onefile 解压被安全软件拦截。
 import os
 
-SRC = r'C:\Users\admin\DoubaoWork\chats\2026-12-06\new-chat\标准色助手\源码'
-PROJECT = r'C:\Users\admin\DoubaoWork\chats\2026-12-06\new-chat\标准色助手'
-V4 = PROJECT + r'\V4.0'
+# 项目整体已迁移到 E 盘；SPECPATH 指向 V4.1，项目根位于其上一级。
+PROJECT = os.path.dirname(os.path.abspath(SPECPATH))
+SRC = os.path.join(PROJECT, '源码')
+V4 = os.path.join(PROJECT, 'V4.0')
 
 a = Analysis(
     [SRC + r'\app_qt_v2.py'],

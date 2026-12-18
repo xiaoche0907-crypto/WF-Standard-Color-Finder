@@ -560,16 +560,17 @@ class StatusCell(QtWidgets.QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         v = QtWidgets.QVBoxLayout(self)
-        v.setContentsMargins(0, 0, 6, 0)
+        v.setContentsMargins(4, 6, 8, 6)
         v.setSpacing(2)
+        v.addStretch(1)
         self.badge = StatusBadge()
         v.addWidget(self.badge, 0, Qt.AlignLeft | Qt.AlignVCenter)
         self.sub = QtWidgets.QLabel('')
         self.sub.setObjectName('candCount')
-        self.sub.setAlignment(Qt.AlignLeft)
+        self.sub.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         self.sub.setStyleSheet(
             f'color:{MUTED};background:transparent;font-size:12px;font-weight:500;')
-        v.addWidget(self.sub, 0, Qt.AlignLeft)
+        v.addWidget(self.sub, 0, Qt.AlignLeft | Qt.AlignVCenter)
         v.addStretch(1)
 
     def set_state(self, text, tone, sub=''):
@@ -3168,12 +3169,14 @@ class MainWindow(QtWidgets.QMainWindow):
         code_host = QtWidgets.QWidget()
         code_host.setStyleSheet('background:transparent;')
         cv = QtWidgets.QHBoxLayout(code_host)
-        cv.setContentsMargins(0, 0, 0, 0)
+        cv.setContentsMargins(4, 4, 4, 4)
         cv.setSpacing(0)
         code = QtWidgets.QLabel()
         code.setAlignment(Qt.AlignCenter)
+        code.setWordWrap(True)
+        code.setTextFormat(Qt.PlainText)
         code.setMinimumWidth(0)
-        code.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Preferred)
+        code.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Expanding)
         cv.addWidget(code, 1, Qt.AlignCenter)
         self.table.setCellWidget(i, 4, code_host)
 
@@ -3197,17 +3200,17 @@ class MainWindow(QtWidgets.QMainWindow):
         return pm.scaled(w, h, Qt.KeepAspectRatio, Qt.SmoothTransformation)
 
     def _code_style(self, tone):
-        base_f = f'font-family:{FONT_MONO};font-size:13px;font-weight:600;'
+        base_f = f'font-family:{FONT_MONO};font-size:12px;font-weight:600;'
         if tone == 'success':
             return (f'color:{SUCCESS};{base_f}'
-                    'background:#ECFDF5;border:1px solid #A7F3D0;border-radius:4px;padding:2px 7px;')
+                    'background:#ECFDF5;border:1px solid #A7F3D0;border-radius:4px;padding:2px 6px;')
         if tone == 'warn':
             return (f'color:{WARN};{base_f}'
-                    'background:#FFFBEB;border:1px solid #FDE68A;border-radius:4px;padding:2px 7px;')
+                    'background:#FFFBEB;border:1px solid #FDE68A;border-radius:4px;padding:2px 6px;')
         if tone == 'danger':
             return (f'color:{DANGER};{base_f}'
-                    'background:#FEF2F2;border:1px solid #FECACA;border-radius:4px;padding:2px 7px;')
-        return (f'color:{MUTED};font-family:{FONT_MONO};font-size:13px;'
+                    'background:#FEF2F2;border:1px solid #FECACA;border-radius:4px;padding:2px 6px;')
+        return (f'color:{MUTED};font-family:{FONT_MONO};font-size:12px;'
                 'background:transparent;')
 
     def fill_row(self, row):
@@ -3265,7 +3268,10 @@ class MainWindow(QtWidgets.QMainWindow):
                    else '已按兜底规则查过其他表，仍没有可用标准色。'))
 
         std = std_label_for(row.req) or '—'
-        w['code'].setText(std or '—')
+        # 长标准色号（如 C297&AC014&AC242）不在窄列里硬裁；
+        # 在 & 后插入零宽空格，让 QLabel 按色号边界换行，完整内容仍保留。
+        display_std = std.replace('&', '&\u200b') if len(std) > 14 else std
+        w['code'].setText(display_std or '—')
         w['code'].setToolTip(
             f'{std or "—"}\n{row.req.raw}\n'
             + (f'记录：{rec.get("fname") or ""}' if rec else '无匹配图'))
@@ -3995,13 +4001,53 @@ class MainWindow(QtWidgets.QMainWindow):
                     self._saved_detail_w = self.detail_panel.width()
         except Exception:
             pass
+        # 拖动分隔条不触发窗口 resizeEvent；这里重算结果表列宽，避免色号/状态被裁。
+        if hasattr(self, '_resize_timer'):
+            self._resize_timer.start()
+
+    def _result_column_widths(self, spec):
+        """按结果表真实视口分配列宽。
+
+        旧版把标准色号固定成 92px，`C297&AC014&AC242` 这类多色号会被裁掉；
+        Legacy 的「标准色」状态又挤在最右。这里优先保证色号与状态可读，
+        名称列吃剩余空间，任何窗口宽度下都不横向溢出。
+        """
+        vp = self.table.viewport().width()
+        if vp <= 0:
+            vp = max(320, self.table.width() - 2)
+        check = max(30, spec.get('check', 40) - 8)
+        no = max(30, spec.get('no', 36) - 6)
+        thumb = max(52, spec.get('thumb', 64) - 6)
+        status = max(100, min(118, int(vp * 0.15)))
+        code = max(140, min(208, int(vp * 0.25)))
+        name = vp - check - no - thumb - status - code
+        # 窄窗口优先从名称列让位；名称低于 160 时再收色号/状态。
+        if name < 160:
+            deficit = 160 - name
+            cut = min(deficit, max(0, code - 132))
+            code -= cut
+            deficit -= cut
+            cut = min(deficit, max(0, status - 96))
+            status -= cut
+            deficit -= cut
+            if deficit > 0:
+                cut = min(deficit, max(0, thumb - 48))
+                thumb -= cut
+                deficit -= cut
+            if deficit > 0:
+                cut = min(deficit, max(0, check - 28))
+                check -= cut
+                deficit -= cut
+            if deficit > 0:
+                no = max(28, no - deficit)
+        return check, no, thumb, code, status
 
     def _apply_center_density(self, mode, spec):
         t = self.table
         hh = t.horizontalHeader()
         hh.setFixedHeight(spec['head'])
-        for c, w in ((0, spec['check']), (1, spec['no']), (2, spec['thumb']),
-                     (4, spec['code']), (5, spec['status'])):
+        check, no, thumb, code, status = self._result_column_widths(spec)
+        for c, w in ((0, check), (1, no), (2, thumb), (4, code), (5, status)):
             t.setColumnWidth(c, w)
         t.verticalHeader().setDefaultSectionSize(spec['row'])
         for i in range(t.rowCount()):
@@ -4080,8 +4126,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.detail_panel.setVisible(self._detail_open)
             self._update_detail_toggle()
 
-            # 5) 表格密度
-            self._apply_center_density(mode, spec)
+            # 5) 表格密度在 6) 分配尺寸之后计算：必须拿真实视口宽度分配列宽
             self._refresh_chips_visibility()
 
             # 6) 分配尺寸（记住用户拖动宽度，并夹在合理范围内）
@@ -4107,12 +4152,18 @@ class MainWindow(QtWidgets.QMainWindow):
             if drawer and self._detail_open:
                 self._place_detail_drawer()
                 self.detail_panel.raise_()
+            # 7) 按真实结果视口做最后一轮列宽同步
+            self._apply_center_density(mode, spec)
             self._refresh_chips_visibility()
             self._fit_detail_preview()
+            if hasattr(self, '_resize_timer'):
+                self._resize_timer.start()
         finally:
             self._in_layout = False
 
     def _on_resize_settled(self):
+        if hasattr(self, 'table') and self._mode:
+            self._apply_center_density(self._mode, self._spec())
         self._fit_detail_preview()
 
     def _reposition_detail_drawer(self):
