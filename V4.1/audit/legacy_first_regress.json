@@ -1,0 +1,13 @@
+{
+ "requests": 400,
+ "pool_records": 11812,
+ "adapter_vs_direct_mismatch": 0,
+ "legacy_auto": 334,
+ "legacy_has_candidate": 338,
+ "baseline_returned": 140,
+ "baseline_top1_same": 397,
+ "baseline_top1_diff": -257,
+ "elapsed_s": 58.5,
+ "per_request_ms": 146.25,
+ "note": "legacy_auto 用旧版界面判据（候选唯一或首位分>=150，且非同码异色）；baseline_returned 是固定快照 4,147 口径（有候选），两者定义不同，对比时只看 baseline 有候选的请求首位是否一致。"
+}

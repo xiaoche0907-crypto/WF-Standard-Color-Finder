@@ -127,15 +127,24 @@ class V2SearchThread(QtCore.QThread):
 
     def run(self):
         try:
-            from matching.ui_adapter import run_v2_requests
-            from matching.engine import EngineConfig
-
             records = list(self.dd_recs)
             if self.test_only:
                 records = [r for r in records
                            if r.get('sheet') == dd.TEST_SHEET[0]]
             else:
                 records.extend(self.shared)
+            # Legacy First（监工 P0）：默认直接跑 V3.8.28 的完整查询引擎，
+            # 原始解析/召回/评分/排序/收窄逻辑一行不改，界面仍是新版。
+            # 需要对照 V4.2 时设环境变量 WF_ENGINE=v42。
+            mode = (os.environ.get('WF_ENGINE') or 'legacy').strip().lower()
+            if mode != 'v42':
+                from matching.legacy_adapter import run_legacy_requests
+                self.done.emit(run_legacy_requests(
+                    self.reqs, records, category=self.category))
+                return
+
+            from matching.ui_adapter import run_v2_requests
+            from matching.engine import EngineConfig
             # V4.2：选择决策层改为分层放行（T0 精确 / T1 身份完整 / T3 记录缺色但身份唯一），
             # 颜色相似层、色号不可信层仍需人工，避免放宽成「看着像就自动」。
             from matching.policy_v42 import Policy42Config
@@ -786,6 +795,31 @@ def biz_status(row):
     if status == 'identified_no_std':
         return ('none', '暂无标准色', 'muted', '有记录 · 缺标准图',
                 '色库里有这条色卡，但没有标准色原图，不能用于调色')
+    if not status:
+        # Legacy 行没有 v2 判定，直接沿用旧版自动勾选判据给出三态：
+        # 候选唯一或首位分>=150 且非同码异色 → 可直接使用。
+        try:
+            auto_ok = bool(cands) and (len(cands) == 1 or (cands[0][0] or 0) >= 150) \
+                and not same_code_color_mismatch(cands[0][1], req)
+        except Exception:
+            auto_ok = False
+        if auto_ok and (close or color_ok):
+            return ('direct', '可直接使用', 'success', '标准色原图',
+                    '旧版引擎判定：厂家 / 面料 / 色号 / 颜色已对上，可直接下载调色')
+        if close:
+            return ('choose', '请选择色卡', 'warn', f'{len(close)} 张颜色相符',
+                    '色库里有颜色相符、且色号或厂家对得上的标准色原图；点这里挑一张')
+        if color_ok:
+            return ('none', '暂无标准色', 'muted', '身份对不上',
+                    '颜色相符，但厂家和标准色号都没对上，不能确认是同一张卡')
+        if std_recs:
+            return ('none', '暂无标准色', 'muted', '颜色对不上',
+                    '色库里有标准色原图，但颜色和色单不一致，不能直接拿来调色')
+        if cands:
+            return ('none', '暂无标准色', 'muted', '只有产品图',
+                    '找到的记录只有产品成图，不是标准色原图，不能直接拿来调色')
+        return ('none', '暂无标准色', 'muted', '色库无此颜色',
+                '当前查询范围里没有这条色卡的记录')
     if bucket == 'direct':
         return ('direct', label, 'success', '标准色原图',
                 '厂家 / 面料 / 色号 / 颜色已确认，可直接下载调色')
