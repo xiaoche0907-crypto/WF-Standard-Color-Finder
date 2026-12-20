@@ -12,6 +12,7 @@ from .compat import core
 from .auto_select import decide_auto
 from .evidence import analyze_candidate
 from .model import CandidateDecision, RequestDecision
+from .policy_v42 import Policy42Config, decide_v42
 from .recall import recall_candidates
 from .record_view import build_views
 
@@ -25,6 +26,9 @@ class EngineConfig:
     allow_ambiguous_exact_auto: bool = False
     # 字段缺失补偿默认关闭：只有开发集人工确认后，才允许“唯一身份且颜色缺失”自动。
     allow_color_missing_identity_auto: bool = False
+    # 选择决策层版本：'v4' 为 Preview 4 行为，'v42' 走 policy_v42 的分层放行。
+    policy: str = 'v4'
+    policy42: Policy42Config = Policy42Config()
 
 
 _CONFLICT_PRIORITY = (
@@ -187,7 +191,8 @@ def evaluate_request(req, records: Sequence[dict],
             status = 'no_card'
             decision_reason = 'no_candidate_with_any_evidence'
     else:
-        auto = decide_auto(candidates, cfg)
+        auto = decide_v42(candidates, cfg, req=req) if getattr(cfg, 'policy', 'v4') == 'v42' \
+            else decide_auto(candidates, cfg)
         status = auto.status
         selected_rid = auto.selected_rid
         auto_selected = auto.auto_selected
