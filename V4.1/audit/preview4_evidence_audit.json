@@ -1,0 +1,245 @@
+{
+  "cases": 10831,
+  "auto": 394,
+  "auto_rate_pct": 3.64,
+  "buckets": {
+    "color_mismatch": 4460,
+    "code_color_without_vendor": 1968,
+    "library_gap": 946,
+    "color_only_no_identity": 2185,
+    "evidence_complete_blocked": 602,
+    "same_identity_fabric_variant": 276
+  },
+  "by_reason": {
+    "evidence_complete_blocked|display_only_no_auto_evidence": 306,
+    "evidence_complete_blocked|std_code_conflict": 119,
+    "same_identity_fabric_variant|display_only_no_auto_evidence": 88,
+    "evidence_complete_blocked|pattern_conflict": 53,
+    "same_identity_fabric_variant|std_code_conflict": 50,
+    "evidence_complete_blocked|code_conflict": 49,
+    "same_identity_fabric_variant|multiple_color_missing_identity_candidates": 34,
+    "evidence_complete_blocked|identity_complete_but_color_missing_requires_human": 32,
+    "evidence_complete_blocked|multiple_candidates_share_identity_without_color": 29,
+    "same_identity_fabric_variant|identity_complete_but_color_missing_requires_human": 29,
+    "same_identity_fabric_variant|multiple_candidates_share_identity_without_color": 26,
+    "same_identity_fabric_variant|fabric_conflict": 25,
+    "evidence_complete_blocked|multiple_exact_candidates_require_human_review": 14,
+    "same_identity_fabric_variant|manufacturer_conflict": 14,
+    "same_identity_fabric_variant|code_conflict": 10
+  },
+  "identity_shape": {
+    "evidence_complete_blocked|same_identity_single_record": 552,
+    "same_identity_fabric_variant|same_identity_single_record": 266,
+    "evidence_complete_blocked|multi_identity_2": 31,
+    "evidence_complete_blocked|same_identity_multiple_images": 19,
+    "same_identity_fabric_variant|same_identity_multiple_images": 10
+  },
+  "same_identity_multi_image_upper_bound": 29,
+  "samples": {
+    "evidence_complete_blocked": [
+      {
+        "raw": "咖色-[\"大身:杰盛纺织-V3118不抓毛-32(WF005)/(棕色1)\"]",
+        "status": "similar_candidate",
+        "reason": "display_only_no_auto_evidence",
+        "codes": [
+          "color_similar_only"
+        ],
+        "std_identity_groups": 1,
+        "std_records": 1
+      },
+      {
+        "raw": "灰色-[\"大身:杰盛纺织-V3118不抓毛-63(WF003)/(灰色)\"]",
+        "status": "similar_candidate",
+        "reason": "display_only_no_auto_evidence",
+        "codes": [
+          "color_similar_only"
+        ],
+        "std_identity_groups": 1,
+        "std_records": 1
+      },
+      {
+        "raw": "咖色-[\"大身,口袋:中正纺织-99308-N831549H-B(WF004)/(深咖色)\"]",
+        "status": "similar_candidate",
+        "reason": "display_only_no_auto_evidence",
+        "codes": [
+          "color_similar_only"
+        ],
+        "std_identity_groups": 2,
+        "std_records": 2
+      },
+      {
+        "raw": "摩卡棕-[\"短袖T恤:大身:盛氏布行-SD2503-40/(摩卡棕2)\", \"休闲裤:大身:盛氏布行-SD2503-40/(摩卡棕2)\"]",
+        "status": "similar_candidate",
+        "reason": "display_only_no_auto_evidence",
+        "codes": [
+          "color_similar_only"
+        ],
+        "std_identity_groups": 1,
+        "std_records": 1
+      },
+      {
+        "raw": "杏色-[\"大身:天壹毛纱-2/28S高弹包芯纱-9203(WF095)/(白杏)\"]",
+        "status": "similar_candidate",
+        "reason": "display_only_no_auto_evidence",
+        "codes": [
+          "color_similar_only"
+        ],
+        "std_identity_groups": 1,
+        "std_records": 1
+      },
+      {
+        "raw": "巧克力色-[\"上衣:大身:盛氏布行-SD2503-112(WF006)/(咖色1)\", \"休闲裤:大身:盛氏布行-SD2503-112(WF006)/(咖色1)\"]",
+        "status": "similar_candidate",
+        "reason": "display_only_no_auto_evidence",
+        "codes": [
+          "color_similar_only"
+        ],
+        "std_identity_groups": 1,
+        "std_records": 1
+      },
+      {
+        "raw": "尘蓝色-[\"上衣:大身:盛氏布行-SD2503-84(WF022)/(灰蓝色)\", \"休闲裤:大身:盛氏布行-SD2503-84(WF022)/(灰蓝色)\"]",
+        "status": "similar_candidate",
+        "reason": "display_only_no_auto_evidence",
+        "codes": [
+          "color_similar_only"
+        ],
+        "std_identity_groups": 1,
+        "std_records": 1
+      },
+      {
+        "raw": "浅蓝色-[\"上衣:大身:盛氏布行-SD2503-34A(WF128)/(浅蓝色)\", \"休闲裤:大身:盛氏布行-SD2503-34A(WF128)/(浅蓝色)\"]",
+        "status": "std_code_conflict",
+        "reason": "std_code_conflict",
+        "codes": [
+          "std_code_conflict"
+        ],
+        "std_identity_groups": 1,
+        "std_records": 1
+      },
+      {
+        "raw": "红色-[\"上衣:大身:盛氏布行-SD2503-171(WF039)/(红色1)\", \"休闲裤:大身:盛氏布行-SD2503-171(WF039)/(红色1)\"]",
+        "status": "similar_candidate",
+        "reason": "display_only_no_auto_evidence",
+        "codes": [
+          "color_similar_only"
+        ],
+        "std_identity_groups": 1,
+        "std_records": 1
+      },
+      {
+        "raw": "摩卡棕-[\"上衣:大身:盛氏布行-SD2503-40(WF005)/(摩卡棕2)\", \"休闲裤:大身:盛氏布行-SD2503-40(WF005)/(摩卡棕2)\"]",
+        "status": "similar_candidate",
+        "reason": "display_only_no_auto_evidence",
+        "codes": [
+          "color_similar_only"
+        ],
+        "std_identity_groups": 1,
+        "std_records": 1
+      }
+    ],
+    "same_identity_fabric_variant": [
+      {
+        "raw": "浅粉色-[\"大身:宏兴布行-宏兴布行-锦仿棉4级牢度-102/(浅粉色)\"]",
+        "status": "similar_candidate",
+        "reason": "display_only_no_auto_evidence",
+        "codes": [
+          "color_similar_only"
+        ],
+        "std_identity_groups": 1,
+        "std_records": 1
+      },
+      {
+        "raw": "白色-[\"大身:泰森纺织-0996#滑滑棉-27(WF003)/(象牙白)\"]",
+        "status": "similar_candidate",
+        "reason": "display_only_no_auto_evidence",
+        "codes": [
+          "source_unverified"
+        ],
+        "std_identity_groups": 1,
+        "std_records": 1
+      },
+      {
+        "raw": "浅灰色-[\"大身:泰森纺织-0996#滑滑棉-73(WF001)/(浅花灰)\"]",
+        "status": "similar_candidate",
+        "reason": "display_only_no_auto_evidence",
+        "codes": [
+          "source_unverified"
+        ],
+        "std_identity_groups": 1,
+        "std_records": 1
+      },
+      {
+        "raw": "粉色-[\"大身:泰森纺织-0996#滑滑棉-11(WF007)/(粉色)\"]",
+        "status": "ambiguous_color_missing_identity",
+        "reason": "multiple_candidates_share_identity_without_color",
+        "codes": [
+          "ambiguous_color_missing_identity"
+        ],
+        "std_identity_groups": 1,
+        "std_records": 1
+      },
+      {
+        "raw": "卡其色-[\"上衣:大身:瑞利纺织-RL757#磨毛-23(WF018)/(卡其色)\", \"休闲裤:大身:瑞利纺织-RL757#磨毛-23(WF018)/(卡其色)\"]",
+        "status": "similar_candidate",
+        "reason": "display_only_no_auto_evidence",
+        "codes": [
+          "color_similar_only"
+        ],
+        "std_identity_groups": 1,
+        "std_records": 1
+      },
+      {
+        "raw": "黑色-[\"大身:凤竹纺织-YK04064-51045(WF003)/(黑色)\"]",
+        "status": "similar_candidate",
+        "reason": "display_only_no_auto_evidence",
+        "codes": [
+          "source_unverified"
+        ],
+        "std_identity_groups": 1,
+        "std_records": 1
+      },
+      {
+        "raw": "绿色-[\"上衣:大身:瑞利纺织-RL1293（抓毛）-84(WF003)/(绿色3)\", \"休闲裤:大身:瑞利纺织-RL1293（抓毛）-84(WF003)/(绿色3)\"]",
+        "status": "color_missing_identity_candidate",
+        "reason": "identity_complete_but_color_missing_requires_human",
+        "codes": [
+          "color_missing_identity_candidate"
+        ],
+        "std_identity_groups": 1,
+        "std_records": 1
+      },
+      {
+        "raw": "灰色-[\"大身:瑞利纺织-瑞利RL0903-20/(灰色)\", \"按样衣部位:瑞利纺织-RL1995-79/(灰色)\"]",
+        "status": "fabric_conflict",
+        "reason": "fabric_conflict",
+        "codes": [
+          "fabric_conflict"
+        ],
+        "std_identity_groups": 1,
+        "std_records": 1
+      },
+      {
+        "raw": "黑色-[\"大身:瑞利纺织-瑞利RL0903-2/(黑色)\", \"按样衣部位:瑞利纺织-RL1995-346/(黑色)\"]",
+        "status": "manufacturer_conflict",
+        "reason": "manufacturer_conflict",
+        "codes": [
+          "manufacturer_conflict"
+        ],
+        "std_identity_groups": 1,
+        "std_records": 1
+      },
+      {
+        "raw": "卡其-[\"大身:瑞利纺织-RL757#磨毛-23/(卡其色)\", \"袖子:瑞利纺织-RL1293（抓毛）-6/(卡其色)\"]",
+        "status": "similar_candidate",
+        "reason": "display_only_no_auto_evidence",
+        "codes": [
+          "color_similar_only"
+        ],
+        "std_identity_groups": 1,
+        "std_records": 1
+      }
+    ]
+  },
+  "note": "buckets 为用户视角分档；same_identity_multiple_images 表示同一厂家+同一标准色号形态下有多条标准色记录（同卡多图），这不是「放宽阈值」，而是可验证的去重优化空间；multi_identity_N 表示确实有 N 个不同身份，属真实歧义。"
+}

@@ -1,0 +1,75 @@
+{
+  "exact_csv": 394,
+  "exact_snap": 376,
+  "diff_cases": 436,
+  "transitions": {
+    "code_conflict->single_candidate_insufficient": 129,
+    "code_conflict->similar_candidate": 110,
+    "code_conflict->std_code_conflict": 54,
+    "fabric_conflict->single_candidate_insufficient": 46,
+    "fabric_conflict->std_code_conflict": 27,
+    "fabric_conflict->no_card": 20,
+    "exact_match->similar_candidate": 18,
+    "manufacturer_conflict->no_card": 7,
+    "color_missing_identity_candidate->pattern_conflict": 6,
+    "same_code_diff_color->std_code_conflict": 6,
+    "std_code_conflict->same_code_diff_color": 3,
+    "std_code_conflict->manufacturer_conflict": 3
+  },
+  "exact_only_by_csv": 18,
+  "exact_only_by_snap": 0,
+  "samples_exact_by_csv": [
+    {
+      "i": 276,
+      "raw": "棕色-[\"大身:盛氏布行-SD2548-10支精棉高品质卫衣-120-A(WF023)/(深咖啡色)\", \"口袋:荣兴纺织-R148-118#（sbr120/sbr120花）(WF044)/(棕色)\"]",
+      "csv": {
+        "color": "棕色",
+        "fabric": "盛氏布行-SD2548-10支精棉高品质卫衣-120-A(WF023)",
+        "brand": "盛氏布行",
+        "code": "",
+        "std_code": "120-A"
+      },
+      "status_csv": "exact_match",
+      "status_snap": "similar_candidate",
+      "rid_csv": "9dr44923iG",
+      "rid_snap": "",
+      "exact_gain_by_csv": true,
+      "exact_gain_by_snap": false
+    },
+    {
+      "i": 873,
+      "raw": "黑色-[\"大身:华楹满江红纺织-10027-190g牛奶丝双面磨毛-1(WF002)/(黑色)\"]",
+      "csv": {
+        "color": "黑色",
+        "fabric": "华楹满江红纺织-10027-190g牛奶丝双面磨毛-1(WF002)",
+        "brand": "华楹满江红纺织",
+        "code": "",
+        "std_code": "1"
+      },
+      "status_csv": "exact_match",
+      "status_snap": "similar_candidate",
+      "rid_csv": "9QBYLKpgb5",
+      "rid_snap": "",
+      "exact_gain_by_csv": true,
+      "exact_gain_by_snap": false
+    },
+    {
+      "i": 874,
+      "raw": "白色-[\"大身:华楹满江红纺织-10027-190g牛奶丝双面磨毛-2(WF003)/(白色)\"]",
+      "csv": {
+        "color": "白色",
+        "fabric": "华楹满江红纺织-10027-190g牛奶丝双面磨毛-2(WF003)",
+        "brand": "华楹满江红纺织",
+        "code": "",
+        "std_code": "2"
+      },
+      "status_csv": "exact_match",
+      "status_snap": "similar_candidate",
+      "rid_csv": "fu4sybGHIL",
+      "rid_snap": "",
+      "exact_gain_by_csv": true,
+      "exact_gain_by_snap": false
+    }
+  ],
+  "samples_exact_by_snap": []
+}

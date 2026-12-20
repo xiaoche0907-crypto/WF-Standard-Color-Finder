@@ -1,0 +1,112 @@
+{
+  "snapshot_scope": "all",
+  "requests": 10831,
+  "candidate_returned": 10434,
+  "auto_selected": 364,
+  "auto_selection_coverage_pct": 3.4886,
+  "auto_selection_rate_pct": 3.3607,
+  "status_counts": {
+    "code_conflict": 379,
+    "same_code_diff_color": 1072,
+    "manufacturer_conflict": 2050,
+    "fabric_conflict": 644,
+    "pattern_conflict": 91,
+    "std_code_conflict": 2853,
+    "exact_match": 364,
+    "similar_candidate": 580,
+    "color_missing_identity_candidate": 1704,
+    "ambiguous_color_missing_identity": 466,
+    "single_candidate_insufficient": 217,
+    "no_card": 254,
+    "coverage_gap": 143,
+    "ambiguous_exact": 14
+  },
+  "latency_ms": {
+    "p50": 11.86,
+    "p95": 21.71,
+    "p99": 28.08
+  },
+  "old_proxy": {
+    "old_auto_wrong": 260,
+    "old_auto_correct": 3887,
+    "v2_auto_old_correct": 328,
+    "v2_auto_old_false": 36,
+    "v2_auto_top1_same": 345,
+    "blocked_old_wrong_auto": 243,
+    "old_wrong_still_auto": 17,
+    "old_correct_not_auto": 3559,
+    "old_empty": 6684,
+    "old_empty_with_v2_candidates": 6287,
+    "note": "old_* 来自 V3.8.28 match_expected 审计口径，不是人工真值。"
+  },
+  "special_recall": {
+    "yungan": {
+      "label": "云感绒/包芯纱",
+      "total": 162,
+      "old_top1_count": 162,
+      "old_top1_contained": 162,
+      "old_top1_same_as_selected": 1,
+      "std_code_exact_same_maker": 151,
+      "candidate_returned": 162,
+      "auto_selected": 1,
+      "status_counts": {
+        "similar_candidate": 1,
+        "std_code_conflict": 147,
+        "manufacturer_conflict": 11,
+        "exact_match": 1,
+        "color_missing_identity_candidate": 2
+      }
+    },
+    "kongtiao": {
+      "label": "坑条",
+      "total": 75,
+      "old_top1_count": 0,
+      "old_top1_contained": 0,
+      "old_top1_same_as_selected": 0,
+      "std_code_exact_same_maker": 75,
+      "candidate_returned": 75,
+      "auto_selected": 0,
+      "status_counts": {
+        "same_code_diff_color": 57,
+        "fabric_conflict": 16,
+        "std_code_conflict": 2
+      }
+    },
+    "rib": {
+      "label": "日本棉",
+      "total": 210,
+      "old_top1_count": 0,
+      "old_top1_contained": 0,
+      "old_top1_same_as_selected": 0,
+      "std_code_exact_same_maker": 3,
+      "candidate_returned": 210,
+      "auto_selected": 0,
+      "status_counts": {
+        "manufacturer_conflict": 199,
+        "similar_candidate": 1,
+        "std_code_conflict": 7,
+        "same_code_diff_color": 3
+      }
+    },
+    "denim": {
+      "label": "牛仔",
+      "total": 150,
+      "old_top1_count": 0,
+      "old_top1_contained": 0,
+      "old_top1_same_as_selected": 0,
+      "std_code_exact_same_maker": 0,
+      "candidate_returned": 7,
+      "auto_selected": 0,
+      "status_counts": {
+        "coverage_gap": 143,
+        "fabric_conflict": 7
+      }
+    }
+  },
+  "denominators": {
+    "auto_selection_coverage": "自动选中数 / 返回候选请求数",
+    "auto_selection_rate": "自动选中数 / 全部请求数",
+    "status_auto_rate": "自动选中数 / 全部请求数",
+    "not_used": "不能用 100% 覆盖所有返回候选来宣称准确率"
+  }
+}

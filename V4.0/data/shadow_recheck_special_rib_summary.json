@@ -1,0 +1,13 @@
+{
+  "label": "日本棉",
+  "total": 210,
+  "status_counts": {
+    "manufacturer_conflict": 199,
+    "similar_candidate": 1,
+    "std_code_conflict": 7,
+    "same_code_diff_color": 3,
+    "total": 210,
+    "candidate_returned": 210,
+    "auto_selected": 0
+  }
+}

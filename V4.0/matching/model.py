@@ -41,6 +41,10 @@ class CandidateDecision:
     auto_eligible: bool
     reject_reasons: List[str] = field(default_factory=list)
     recall_paths: List[str] = field(default_factory=list)
+    # 双池模式下的身份查重复核：完整标准色池里与本候选共享身份的记录数
+    identity_peer_count: int = 0
+    # 辅助证据池给出的冲突证据（如 aux_same_identity_diff_color）
+    aux_conflict_codes: Tuple[str, ...] = ()
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -56,6 +60,8 @@ class CandidateDecision:
             'auto_eligible': self.auto_eligible,
             'reject_reasons': list(self.reject_reasons),
             'recall_paths': list(self.recall_paths),
+            'identity_peer_count': int(self.identity_peer_count),
+            'aux_conflict_codes': list(self.aux_conflict_codes),
             'evidence': self.evidence.to_dict(),
         }
 

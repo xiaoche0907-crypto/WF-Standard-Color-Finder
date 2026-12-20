@@ -27,6 +27,8 @@ class Policy42Config:
     allow_t2: bool = True
     # T3：记录颜色字段缺失（测试表常见 image.png），但厂家/面料/标准色号已对上且身份唯一。
     allow_t3: bool = True
+    # T3 是否要求「完整标准色池内身份唯一」（双池模式下由 engine 计算 identity_peer_count）
+    t3_require_full_pool_unique: bool = True
     # T4：颜色只是相似（≥ min_similar 且 <100），但身份与标准色号唯一；默认关闭待验收。
     allow_t4: bool = False
     # T5：色单没有标准色号，但厂家+面料款号+颜色精确且身份唯一；默认关闭待验收。
@@ -93,8 +95,11 @@ def _t2_ok(c, cfg: Policy42Config) -> bool:
 def _t3_ok(c, cfg: Policy42Config) -> bool:
     """记录没有颜色文本（image.png），但身份与标准色号都唯一命中。
 
-    颜色缺失不等于颜色冲突：只要同一身份下没有第二张不同色的标准卡，
-    色号本身就唯一确定了这张卡。仍然要求来源可靠、无任何硬冲突。
+    安全前提（监工 P0 复核项）：
+    - 厂家、面料、标准色号三项都必须 exact（面料不许 unknown）；
+    - 唯一性按完整标准色池复核（identity_peer_count==0），不是按截断后的候选列表；
+    - 辅助证据池里同厂家同色号若存在明显不同颜色，视为冲突，不放行；
+    - 来源必须可靠、无任何硬冲突。
     """
     ev = c.evidence
     hard = [x for x in ev.conflict_codes if x != 'color_missing']
@@ -106,10 +111,17 @@ def _t3_ok(c, cfg: Policy42Config) -> bool:
         return False
     if ev.std_code_status != 'exact':
         return False
-    if ev.manufacturer_status not in ('exact', 'alias'):
-        if not (cfg.allow_missing_manufacturer and ev.manufacturer_status in ('missing', 'unknown')):
-            return False
-    if ev.fabric_status not in ('exact', 'alias', 'unknown'):
+    if ev.manufacturer_status != 'exact':
+        return False
+    if ev.fabric_status != 'exact':
+        return False
+    if getattr(c, 'aux_conflict_codes', ()):
+        return False
+    # 即使厂家+面料+色号完全相同，也不能凭「同身份多图」放行：
+    # 实测存在同厂家同面料同色号但颜色完全不同的记录（举证：宏兴布行 HX6002-3
+    # iyXrbJ0Jia 白色模特图 vs 2qs0I3RFoe 粉色模特图，两条颜色字段都为空）。
+    # 颜色文本缺失时无法证明两张卡同色，只能要求全池身份唯一。
+    if cfg.t3_require_full_pool_unique and getattr(c, 'identity_peer_count', 0):
         return False
     return True
 

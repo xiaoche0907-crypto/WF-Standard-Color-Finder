@@ -1,0 +1,694 @@
+{
+  "sizes": [
+    {
+      "tag": "1920x1040",
+      "window": [
+        1920,
+        1040
+      ],
+      "dpr": 1.0,
+      "panel_titles": [
+        {
+          "text": "标准色详情",
+          "rect": [
+            1593,
+            70,
+            70,
+            19
+          ],
+          "baseline_y": 89
+        },
+        {
+          "text": "查询结果",
+          "rect": [
+            509,
+            70,
+            56,
+            19
+          ],
+          "baseline_y": 89
+        },
+        {
+          "text": "色单输入",
+          "rect": [
+            16,
+            70,
+            56,
+            19
+          ],
+          "baseline_y": 89
+        }
+      ],
+      "title_top_spread": 0,
+      "title_bottom_spread": 0,
+      "top_buttons": {},
+      "filter_strip_h": null,
+      "filter_btn_h": [
+        28
+      ],
+      "row_h": 56,
+      "head_h": 36,
+      "table_viewport_w": 1174,
+      "row_cols_total_w": 1174,
+      "hscroll_visible": false,
+      "key_widgets": {
+        "search_btn": {
+          "rect": [
+            16,
+            904,
+            261,
+            36
+          ],
+          "inside": true,
+          "visible": true
+        },
+        "copy_btn": {
+          "rect": [
+            1739,
+            966,
+            165,
+            36
+          ],
+          "inside": true,
+          "visible": true
+        },
+        "editor": {
+          "rect": [
+            16,
+            112,
+            367,
+            734
+          ],
+          "inside": true,
+          "visible": true
+        },
+        "table": {
+          "rect": [
+            401,
+            145,
+            1174,
+            811
+          ],
+          "inside": true,
+          "visible": true
+        },
+        "settings_toggle": {
+          "rect": [
+            285,
+            904,
+            98,
+            36
+          ],
+          "inside": true,
+          "visible": true
+        }
+      },
+      "dev_only_hidden": {
+        "engine_chip": true,
+        "review_btn": true,
+        "sample_btn": true,
+        "hit_chip": true,
+        "input_aux_row": true,
+        "empty_keyrow": true
+      },
+      "download_chip_visible": false,
+      "status_bar": "5 条结果 · 已选 2"
+    },
+    {
+      "tag": "1600x900",
+      "window": [
+        1600,
+        900
+      ],
+      "dpr": 1.0,
+      "panel_titles": [
+        {
+          "text": "标准色详情",
+          "rect": [
+            1273,
+            70,
+            70,
+            19
+          ],
+          "baseline_y": 89
+        },
+        {
+          "text": "查询结果",
+          "rect": [
+            509,
+            70,
+            56,
+            19
+          ],
+          "baseline_y": 89
+        },
+        {
+          "text": "色单输入",
+          "rect": [
+            16,
+            70,
+            56,
+            19
+          ],
+          "baseline_y": 89
+        }
+      ],
+      "title_top_spread": 0,
+      "title_bottom_spread": 0,
+      "top_buttons": {},
+      "filter_strip_h": null,
+      "filter_btn_h": [
+        28
+      ],
+      "row_h": 56,
+      "head_h": 36,
+      "table_viewport_w": 854,
+      "row_cols_total_w": 854,
+      "hscroll_visible": false,
+      "key_widgets": {
+        "search_btn": {
+          "rect": [
+            16,
+            764,
+            261,
+            36
+          ],
+          "inside": true,
+          "visible": true
+        },
+        "copy_btn": {
+          "rect": [
+            1419,
+            826,
+            165,
+            36
+          ],
+          "inside": true,
+          "visible": true
+        },
+        "editor": {
+          "rect": [
+            16,
+            112,
+            367,
+            594
+          ],
+          "inside": true,
+          "visible": true
+        },
+        "table": {
+          "rect": [
+            401,
+            145,
+            854,
+            671
+          ],
+          "inside": true,
+          "visible": true
+        },
+        "settings_toggle": {
+          "rect": [
+            285,
+            764,
+            98,
+            36
+          ],
+          "inside": true,
+          "visible": true
+        }
+      },
+      "dev_only_hidden": {
+        "engine_chip": true,
+        "review_btn": true,
+        "sample_btn": true,
+        "hit_chip": true,
+        "input_aux_row": true,
+        "empty_keyrow": true
+      },
+      "download_chip_visible": false,
+      "status_bar": "5 条结果 · 已选 2"
+    },
+    {
+      "tag": "1366x768",
+      "window": [
+        1366,
+        768
+      ],
+      "dpr": 1.0,
+      "panel_titles": [
+        {
+          "text": "标准色详情",
+          "rect": [
+            1039,
+            70,
+            70,
+            19
+          ],
+          "baseline_y": 89
+        },
+        {
+          "text": "查询结果",
+          "rect": [
+            509,
+            70,
+            56,
+            19
+          ],
+          "baseline_y": 89
+        },
+        {
+          "text": "色单输入",
+          "rect": [
+            16,
+            70,
+            56,
+            19
+          ],
+          "baseline_y": 89
+        }
+      ],
+      "title_top_spread": 0,
+      "title_bottom_spread": 0,
+      "top_buttons": {},
+      "filter_strip_h": null,
+      "filter_btn_h": [
+        28
+      ],
+      "row_h": 56,
+      "head_h": 36,
+      "table_viewport_w": 620,
+      "row_cols_total_w": 620,
+      "hscroll_visible": false,
+      "key_widgets": {
+        "search_btn": {
+          "rect": [
+            16,
+            632,
+            261,
+            36
+          ],
+          "inside": true,
+          "visible": true
+        },
+        "copy_btn": {
+          "rect": [
+            1185,
+            694,
+            165,
+            36
+          ],
+          "inside": true,
+          "visible": true
+        },
+        "editor": {
+          "rect": [
+            16,
+            112,
+            367,
+            462
+          ],
+          "inside": true,
+          "visible": true
+        },
+        "table": {
+          "rect": [
+            401,
+            145,
+            620,
+            539
+          ],
+          "inside": true,
+          "visible": true
+        },
+        "settings_toggle": {
+          "rect": [
+            285,
+            632,
+            98,
+            36
+          ],
+          "inside": true,
+          "visible": true
+        }
+      },
+      "dev_only_hidden": {
+        "engine_chip": true,
+        "review_btn": true,
+        "sample_btn": true,
+        "hit_chip": true,
+        "input_aux_row": true,
+        "empty_keyrow": true
+      },
+      "download_chip_visible": false,
+      "status_bar": "5 条结果 · 已选 2"
+    },
+    {
+      "tag": "1280x720",
+      "window": [
+        1280,
+        720
+      ],
+      "dpr": 1.0,
+      "panel_titles": [
+        {
+          "text": "标准色详情",
+          "rect": [
+            956,
+            70,
+            70,
+            19
+          ],
+          "baseline_y": 89
+        },
+        {
+          "text": "查询结果",
+          "rect": [
+            506,
+            70,
+            56,
+            19
+          ],
+          "baseline_y": 89
+        },
+        {
+          "text": "色单输入",
+          "rect": [
+            16,
+            70,
+            56,
+            19
+          ],
+          "baseline_y": 89
+        }
+      ],
+      "title_top_spread": 0,
+      "title_bottom_spread": 0,
+      "top_buttons": {},
+      "filter_strip_h": null,
+      "filter_btn_h": [
+        28
+      ],
+      "row_h": 56,
+      "head_h": 36,
+      "table_viewport_w": 540,
+      "row_cols_total_w": 540,
+      "hscroll_visible": false,
+      "key_widgets": {
+        "search_btn": {
+          "rect": [
+            16,
+            584,
+            258,
+            36
+          ],
+          "inside": true,
+          "visible": true
+        },
+        "copy_btn": {
+          "rect": [
+            1099,
+            646,
+            165,
+            36
+          ],
+          "inside": true,
+          "visible": true
+        },
+        "editor": {
+          "rect": [
+            16,
+            112,
+            364,
+            414
+          ],
+          "inside": true,
+          "visible": true
+        },
+        "table": {
+          "rect": [
+            398,
+            145,
+            540,
+            491
+          ],
+          "inside": true,
+          "visible": true
+        },
+        "settings_toggle": {
+          "rect": [
+            282,
+            584,
+            98,
+            36
+          ],
+          "inside": true,
+          "visible": true
+        }
+      },
+      "dev_only_hidden": {
+        "engine_chip": true,
+        "review_btn": true,
+        "sample_btn": true,
+        "hit_chip": true,
+        "input_aux_row": true,
+        "empty_keyrow": true
+      },
+      "download_chip_visible": false,
+      "status_bar": "5 条结果 · 已选 2"
+    }
+  ],
+  "resize_loop": {
+    "maximized": {
+      "tag": "max",
+      "window": [
+        1920,
+        1009
+      ],
+      "dpr": 1.0,
+      "panel_titles": [
+        {
+          "text": "标准色详情",
+          "rect": [
+            1593,
+            70,
+            70,
+            19
+          ],
+          "baseline_y": 89
+        },
+        {
+          "text": "查询结果",
+          "rect": [
+            509,
+            70,
+            56,
+            19
+          ],
+          "baseline_y": 89
+        },
+        {
+          "text": "色单输入",
+          "rect": [
+            16,
+            70,
+            56,
+            19
+          ],
+          "baseline_y": 89
+        }
+      ],
+      "title_top_spread": 0,
+      "title_bottom_spread": 0,
+      "top_buttons": {},
+      "filter_strip_h": null,
+      "filter_btn_h": [
+        28
+      ],
+      "row_h": 56,
+      "head_h": 36,
+      "table_viewport_w": 1174,
+      "row_cols_total_w": 1174,
+      "hscroll_visible": false,
+      "key_widgets": {
+        "search_btn": {
+          "rect": [
+            16,
+            873,
+            261,
+            36
+          ],
+          "inside": true,
+          "visible": true
+        },
+        "copy_btn": {
+          "rect": [
+            1739,
+            935,
+            165,
+            36
+          ],
+          "inside": true,
+          "visible": true
+        },
+        "editor": {
+          "rect": [
+            16,
+            112,
+            367,
+            703
+          ],
+          "inside": true,
+          "visible": true
+        },
+        "table": {
+          "rect": [
+            401,
+            145,
+            1174,
+            780
+          ],
+          "inside": true,
+          "visible": true
+        },
+        "settings_toggle": {
+          "rect": [
+            285,
+            873,
+            98,
+            36
+          ],
+          "inside": true,
+          "visible": true
+        }
+      },
+      "dev_only_hidden": {
+        "engine_chip": true,
+        "review_btn": true,
+        "sample_btn": true,
+        "hit_chip": true,
+        "input_aux_row": true,
+        "empty_keyrow": true
+      },
+      "download_chip_visible": false,
+      "status_bar": "5 条结果 · 已选 2"
+    },
+    "steps": [
+      {
+        "size": [
+          1600,
+          900
+        ],
+        "title_top_spread": 0,
+        "row_h": 56,
+        "hscroll": false,
+        "outside": []
+      },
+      {
+        "size": [
+          1280,
+          720
+        ],
+        "title_top_spread": 0,
+        "row_h": 56,
+        "hscroll": false,
+        "outside": []
+      },
+      {
+        "size": [
+          1440,
+          860
+        ],
+        "title_top_spread": 0,
+        "row_h": 56,
+        "hscroll": false,
+        "outside": []
+      },
+      {
+        "size": [
+          1024,
+          700
+        ],
+        "title_top_spread": 0,
+        "row_h": 56,
+        "hscroll": false,
+        "outside": []
+      },
+      {
+        "size": [
+          1920,
+          1040
+        ],
+        "title_top_spread": 1,
+        "row_h": 56,
+        "hscroll": false,
+        "outside": []
+      },
+      {
+        "size": [
+          1280,
+          720
+        ],
+        "title_top_spread": 1,
+        "row_h": 56,
+        "hscroll": false,
+        "outside": []
+      }
+    ],
+    "errors": []
+  },
+  "popover": {
+    "size": [
+      348,
+      506
+    ],
+    "max_allowed": 936,
+    "has_scroll": true,
+    "main_rect_unchanged": true,
+    "diff": {}
+  },
+  "drawer": {
+    "size": [
+      380,
+      560
+    ],
+    "fits_screen": true,
+    "main_rect_after": {
+      "search_btn": [
+        16,
+        724,
+        261,
+        36
+      ],
+      "copy_btn": [
+        1259,
+        786,
+        165,
+        36
+      ],
+      "editor": [
+        16,
+        112,
+        367,
+        554
+      ],
+      "table": [
+        401,
+        145,
+        694,
+        631
+      ],
+      "settings_toggle": [
+        285,
+        724,
+        98,
+        36
+      ]
+    }
+  },
+  "search_ok": true,
+  "empty_title": "已识别 5 条色单",
+  "empty_sub": "共 5 条 · 4 个颜色 · 5 行。点左侧「查找标准色」开始查询。",
+  "empty_keyrow_hidden": true,
+  "choose_row": 0,
+  "issues": []
+}

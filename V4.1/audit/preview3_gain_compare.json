@@ -1,0 +1,153 @@
+{
+  "snapshot": "V4.0 miss_reason_list.csv",
+  "records": 6944,
+  "index_records": 11779,
+  "filled": {
+    "manufacturer": 8368,
+    "fabric_name": 9562,
+    "code": 688
+  },
+  "A_before": {
+    "status": {
+      "similar_candidate": 1762,
+      "same_code_diff_color": 700,
+      "manufacturer_conflict": 1225,
+      "std_code_conflict": 1790,
+      "ambiguous_color_missing_identity": 151,
+      "fabric_conflict": 614,
+      "code_conflict": 149,
+      "exact_match": 143,
+      "ambiguous_exact": 13,
+      "pattern_conflict": 71,
+      "single_candidate_insufficient": 34,
+      "color_missing_identity_candidate": 227,
+      "no_card": 65
+    },
+    "auto_selected": 143,
+    "selected_rid": 143
+  },
+  "B_raw": {
+    "status": {
+      "similar_candidate": 1694,
+      "same_code_diff_color": 704,
+      "manufacturer_conflict": 1525,
+      "std_code_conflict": 1592,
+      "ambiguous_color_missing_identity": 231,
+      "fabric_conflict": 402,
+      "code_conflict": 246,
+      "exact_match": 145,
+      "ambiguous_exact": 17,
+      "pattern_conflict": 103,
+      "single_candidate_insufficient": 34,
+      "color_missing_identity_candidate": 215,
+      "no_card": 36
+    },
+    "auto_selected": 145,
+    "selected_rid": 145
+  },
+  "B_after_augment": {
+    "status": {
+      "similar_candidate": 1694,
+      "same_code_diff_color": 704,
+      "manufacturer_conflict": 1525,
+      "std_code_conflict": 1592,
+      "ambiguous_color_missing_identity": 195,
+      "fabric_conflict": 402,
+      "code_conflict": 246,
+      "identified_no_std": 43,
+      "exact_match": 145,
+      "ambiguous_exact": 17,
+      "pattern_conflict": 103,
+      "single_candidate_insufficient": 28,
+      "color_missing_identity_candidate": 215,
+      "no_card": 35
+    },
+    "auto_selected": 145,
+    "selected_rid": 145
+  },
+  "migrations": {
+    "similar_candidate -> manufacturer_conflict": 204,
+    "fabric_conflict -> manufacturer_conflict": 145,
+    "std_code_conflict -> manufacturer_conflict": 145,
+    "manufacturer_conflict -> similar_candidate": 95,
+    "fabric_conflict -> code_conflict": 58,
+    "std_code_conflict -> similar_candidate": 57,
+    "manufacturer_conflict -> same_code_diff_color": 53,
+    "similar_candidate -> ambiguous_color_missing_identity": 48,
+    "same_code_diff_color -> manufacturer_conflict": 41,
+    "std_code_conflict -> same_code_diff_color": 40,
+    "manufacturer_conflict -> code_conflict": 36,
+    "ambiguous_color_missing_identity -> identified_no_std": 36,
+    "fabric_conflict -> similar_candidate": 35,
+    "no_card -> fabric_conflict": 30,
+    "manufacturer_conflict -> std_code_conflict": 28,
+    "same_code_diff_color -> fabric_conflict": 26,
+    "fabric_conflict -> same_code_diff_color": 24,
+    "manufacturer_conflict -> fabric_conflict": 24,
+    "same_code_diff_color -> std_code_conflict": 21,
+    "code_conflict -> manufacturer_conflict": 18
+  },
+  "by_category": {
+    "7": {
+      "total": 1201,
+      "gain": 0,
+      "no_std": 36
+    },
+    "10": {
+      "total": 150,
+      "gain": 0,
+      "no_std": 4
+    },
+    "4": {
+      "total": 599,
+      "gain": 0,
+      "no_std": 1
+    },
+    "6": {
+      "total": 885,
+      "gain": 0,
+      "no_std": 1
+    },
+    "1": {
+      "total": 1350,
+      "gain": 0,
+      "no_std": 1
+    },
+    "未分类": {
+      "total": 812,
+      "gain": 0,
+      "no_std": 0
+    },
+    "2": {
+      "total": 469,
+      "gain": 0,
+      "no_std": 0
+    },
+    "9": {
+      "total": 383,
+      "gain": 0,
+      "no_std": 0
+    },
+    "11": {
+      "total": 327,
+      "gain": 0,
+      "no_std": 0
+    },
+    "3": {
+      "total": 392,
+      "gain": 0,
+      "no_std": 0
+    },
+    "5": {
+      "total": 222,
+      "gain": 0,
+      "no_std": 0
+    },
+    "8": {
+      "total": 154,
+      "gain": 2,
+      "no_std": 0
+    }
+  },
+  "elapsed_s": 494.2
+}

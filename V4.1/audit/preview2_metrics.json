@@ -1,0 +1,67 @@
+{
+  "cases": 10831,
+  "records": 11812,
+  "std_pool": 1496,
+  "aux_pool": 10316,
+  "stats": {
+    "old": {
+      "auto": 4147
+    },
+    "v4": {
+      "auto": 394,
+      "labeled_correct": 338,
+      "same_as_old": 357,
+      "unlabeled": 31,
+      "labeled_wrong": 25
+    },
+    "p4": {
+      "auto": 2421,
+      "labeled_wrong": 196,
+      "labeled_correct": 2021,
+      "same_as_old": 2037,
+      "unlabeled": 204
+    },
+    "p2": {
+      "status_manufacturer_conflict": 3072,
+      "has_std_candidate": 10477,
+      "top1_manufacturer_conflict": 3072,
+      "status_same_code_diff_color": 953,
+      "top1_same_code_diff_color": 953,
+      "status_ambiguous_color_missing_identity": 1090,
+      "t3_blocked_by_full_pool_peers": 1167,
+      "top1_color_missing_identity_candidate": 2426,
+      "status_similar_candidate": 322,
+      "top1_similar_candidate": 474,
+      "t3_blocked_by_aux_color_conflict": 495,
+      "status_std_code_conflict": 715,
+      "top1_std_code_conflict": 715,
+      "status_fabric_conflict": 1210,
+      "top1_fabric_conflict": 1210,
+      "status_pattern_conflict": 102,
+      "top1_matches_old_label": 3754,
+      "top1_labeled_correct": 3754,
+      "top1_pattern_conflict": 102,
+      "auto": 1653,
+      "labeled_correct": 1327,
+      "same_as_old": 1337,
+      "auto_std_only": 1653,
+      "status_color_missing_identity_match": 1184,
+      "status_exact_match": 469,
+      "top1_exact_match": 469,
+      "status_single_candidate_insufficient": 411,
+      "status_color_missing_identity_candidate": 152,
+      "labeled_wrong": 108,
+      "top1_single_candidate_insufficient": 259,
+      "status_code_conflict": 797,
+      "top1_code_conflict": 797,
+      "status_no_card": 354,
+      "no_std_candidate": 354,
+      "unlabeled": 218,
+      "old_but_blocked": 2799,
+      "agree_with_old": 1337,
+      "diff_from_old": 11
+    }
+  },
+  "elapsed_s": 635.3,
+  "note": "old=快照 returned 口径；v4=Preview4；p4=Preview1（混池+T3）；p2=双池+T3全池查重。标签为派生值，非人工真值。"
+}

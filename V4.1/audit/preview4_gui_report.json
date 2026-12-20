@@ -1,0 +1,101 @@
+{
+  "user": {
+    "tag": "user",
+    "ui_mode": "user",
+    "engine_chip_visible": false,
+    "engine_chip_hidden": true,
+    "review_btn_hidden": true,
+    "sample_btn_hidden": true,
+    "plugin_detail_hidden": true,
+    "copy_text": "下载已选色卡（2）",
+    "filters": {
+      "all": "全部 5",
+      "exact": "可直接使用 2",
+      "pending": "请选择色卡 1",
+      "missing": "暂无标准色 2"
+    },
+    "status_labels": [
+      "请选择色卡",
+      "暂无标准色",
+      "可直接使用",
+      "暂无标准色",
+      "可直接使用"
+    ],
+    "status_bar": "5 条结果 · 已选 2",
+    "chips": {
+      "hit": "已命中 4/5",
+      "std": "可直接使用 2",
+      "sel": "已选 2 张"
+    },
+    "detail_score": "",
+    "detail_engine": "",
+    "settings_text": "色库更新于 12-19 05:51 · 11,932 条标准色",
+    "settings_detail_visible": false,
+    "choose_detail_alert": "<b>请选择色卡</b>　9 张颜色相符。<br><span style=\"color:#B45309\">点右侧候选区的按钮挑一张，勾选后即可下载；也可以点下面的候选先对照颜色。</span>"
+  },
+  "dev": {
+    "tag": "dev",
+    "ui_mode": "dev",
+    "engine_chip_visible": true,
+    "engine_chip_hidden": false,
+    "review_btn_hidden": false,
+    "sample_btn_hidden": false,
+    "plugin_detail_hidden": false,
+    "copy_text": "复制已选 2",
+    "filters": {
+      "all": "全部 5",
+      "exact": "精确 2",
+      "pending": "待核对 3",
+      "missing": "缺失 0"
+    },
+    "status_labels": [
+      "待核对",
+      "已识别·缺标准图",
+      "精确",
+      "待核对",
+      "精确"
+    ],
+    "status_bar": "已切换到开发者模式",
+    "chips": {
+      "hit": "已命中 4/5",
+      "std": "精确 2",
+      "sel": "已选 2/4"
+    },
+    "detail_score": "标准色卡 · 1/12 · 匹配度 135",
+    "detail_engine": "V4 本地测试"
+  },
+  "search_ok": true,
+  "choose_row": 0,
+  "drawer_candidates": 12,
+  "back_to_user": {
+    "tag": "user_back",
+    "ui_mode": "user",
+    "engine_chip_visible": false,
+    "engine_chip_hidden": true,
+    "review_btn_hidden": true,
+    "sample_btn_hidden": true,
+    "plugin_detail_hidden": true,
+    "copy_text": "下载已选色卡（2）",
+    "filters": {
+      "all": "全部 5",
+      "exact": "可直接使用 2",
+      "pending": "请选择色卡 1",
+      "missing": "暂无标准色 2"
+    },
+    "status_labels": [
+      "请选择色卡",
+      "暂无标准色",
+      "可直接使用",
+      "暂无标准色",
+      "可直接使用"
+    ],
+    "status_bar": "已切换到普通用户模式",
+    "chips": {
+      "hit": "已命中 4/5",
+      "std": "可直接使用 2",
+      "sel": "已选 2 张"
+    },
+    "detail_score": "",
+    "detail_engine": ""
+  }
+}

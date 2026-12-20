@@ -1,0 +1,189 @@
+{
+  "cases": 10831,
+  "filled": {
+    "manufacturer": 8368,
+    "fabric_name": 9562,
+    "code": 688
+  },
+  "A": {
+    "auto": 394,
+    "status": {
+      "similar_candidate": 2325,
+      "manufacturer_conflict": 1131,
+      "same_code_diff_color": 877,
+      "std_code_conflict": 2201,
+      "ambiguous_color_missing_identity": 1550,
+      "fabric_conflict": 724,
+      "code_conflict": 573,
+      "pattern_conflict": 193,
+      "color_missing_identity_candidate": 740,
+      "exact_match": 394,
+      "single_candidate_insufficient": 39,
+      "ambiguous_exact": 20,
+      "no_card": 64
+    }
+  },
+  "B": {
+    "auto": 398,
+    "status": {
+      "similar_candidate": 2401,
+      "same_code_diff_color": 893,
+      "manufacturer_conflict": 1329,
+      "std_code_conflict": 1999,
+      "ambiguous_color_missing_identity": 1589,
+      "fabric_conflict": 512,
+      "code_conflict": 684,
+      "pattern_conflict": 218,
+      "color_missing_identity_candidate": 686,
+      "exact_match": 398,
+      "identified_no_std": 42,
+      "single_candidate_insufficient": 24,
+      "ambiguous_exact": 24,
+      "no_card": 32
+    }
+  },
+  "regressions": [],
+  "new_auto": [
+    {
+      "i": 4687,
+      "req": "黑色-[\"大身,口袋:左右时尚-18287-1(WF003)/(黑色)\"]",
+      "rid": "WVL5k4lWpd",
+      "status_b": "exact_match",
+      "evidence": {
+        "vendor": "左右时尚",
+        "fabric": "18287",
+        "code": "1"
+      },
+      "match": {
+        "vendor": true,
+        "fabric": false,
+        "code": true
+      },
+      "safe": false
+    },
+    {
+      "i": 4689,
+      "req": "杏色-[\"大身,口袋:左右时尚-18287-15(WF001)/(杏色)\"]",
+      "rid": "hEhytDfPsM",
+      "status_b": "exact_match",
+      "evidence": {
+        "vendor": "左右时尚",
+        "fabric": "18287",
+        "code": "15"
+      },
+      "match": {
+        "vendor": true,
+        "fabric": false,
+        "code": true
+      },
+      "safe": false
+    },
+    {
+      "i": 8725,
+      "req": "黑色-[\"大身:左右时尚-18287-1(WF003)/(黑色)\", \"口袋:双慧宏雅-1229#超细涤拉架-7(WF002)/(黑色)\"]",
+      "rid": "WVL5k4lWpd",
+      "status_b": "exact_match",
+      "evidence": {
+        "vendor": "左右时尚",
+        "fabric": "18287",
+        "code": "1"
+      },
+      "match": {
+        "vendor": true,
+        "fabric": false,
+        "code": true
+      },
+      "safe": false
+    },
+    {
+      "i": 8726,
+      "req": "海军蓝-[\"大身:左右时尚-18287-订做海军蓝-8#(WF006)/(海军蓝)\", \"口袋:双慧宏雅-1229#超细涤拉架-1(WF001)/(米白色)\"]",
+      "rid": "M6uEEsxRSe",
+      "status_b": "exact_match",
+      "evidence": {
+        "vendor": "左右时尚",
+        "fabric": "18287",
+        "code": "8"
+      },
+      "match": {
+        "vendor": true,
+        "fabric": false,
+        "code": true
+      },
+      "safe": false
+    }
+  ],
+  "new_auto_safe": 0,
+  "new_auto_unsafe": [
+    {
+      "i": 4687,
+      "req": "黑色-[\"大身,口袋:左右时尚-18287-1(WF003)/(黑色)\"]",
+      "rid": "WVL5k4lWpd",
+      "status_b": "exact_match",
+      "evidence": {
+        "vendor": "左右时尚",
+        "fabric": "18287",
+        "code": "1"
+      },
+      "match": {
+        "vendor": true,
+        "fabric": false,
+        "code": true
+      },
+      "safe": false
+    },
+    {
+      "i": 4689,
+      "req": "杏色-[\"大身,口袋:左右时尚-18287-15(WF001)/(杏色)\"]",
+      "rid": "hEhytDfPsM",
+      "status_b": "exact_match",
+      "evidence": {
+        "vendor": "左右时尚",
+        "fabric": "18287",
+        "code": "15"
+      },
+      "match": {
+        "vendor": true,
+        "fabric": false,
+        "code": true
+      },
+      "safe": false
+    },
+    {
+      "i": 8725,
+      "req": "黑色-[\"大身:左右时尚-18287-1(WF003)/(黑色)\", \"口袋:双慧宏雅-1229#超细涤拉架-7(WF002)/(黑色)\"]",
+      "rid": "WVL5k4lWpd",
+      "status_b": "exact_match",
+      "evidence": {
+        "vendor": "左右时尚",
+        "fabric": "18287",
+        "code": "1"
+      },
+      "match": {
+        "vendor": true,
+        "fabric": false,
+        "code": true
+      },
+      "safe": false
+    },
+    {
+      "i": 8726,
+      "req": "海军蓝-[\"大身:左右时尚-18287-订做海军蓝-8#(WF006)/(海军蓝)\", \"口袋:双慧宏雅-1229#超细涤拉架-1(WF001)/(米白色)\"]",
+      "rid": "M6uEEsxRSe",
+      "status_b": "exact_match",
+      "evidence": {
+        "vendor": "左右时尚",
+        "fabric": "18287",
+        "code": "8"
+      },
+      "match": {
+        "vendor": true,
+        "fabric": false,
+        "code": true
+      },
+      "safe": false
+    }
+  ],
+  "new_identified_no_std": 42,
+  "elapsed_s": 768.6
+}

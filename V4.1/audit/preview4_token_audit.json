@@ -1,0 +1,506 @@
+{
+  "app_qt_v2.py": {
+    "inline_font_size": {
+      "count": 74,
+      "samples": [
+        {
+          "line": 391,
+          "text": "self.dot.setStyleSheet(f'color:{color};font-size:8px;background:transparent;')",
+          "value": "font-size:8px"
+        },
+        {
+          "line": 399,
+          "text": "self.dot.setStyleSheet(f'color:{color};font-size:8px;background:transparent;')",
+          "value": "font-size:8px"
+        },
+        {
+          "line": 583,
+          "text": "'border-radius:12px;padding:0 9px;font-size:12px;font-weight:600;'",
+          "value": "font-size:12px"
+        },
+        {
+          "line": 602,
+          "text": "f'color:{MUTED};background:transparent;font-size:12px;font-weight:500;')",
+          "value": "font-size:12px"
+        },
+        {
+          "line": 1218,
+          "text": "'QLabel#caKicker{color:#315DE7;font-size:10px;font-weight:700;}'",
+          "value": "font-size:10px"
+        },
+        {
+          "line": 1219,
+          "text": "'QLabel#caTitle{color:#111827;font-size:23px;font-weight:700;}'",
+          "value": "font-size:23px"
+        },
+        {
+          "line": 1220,
+          "text": "'QLabel#caSub{color:#6B7280;font-size:11px;}'",
+          "value": "font-size:11px"
+        },
+        {
+          "line": 1222,
+          "text": "'QLabel#caName{color:#111827;font-size:16px;font-weight:700;}'",
+          "value": "font-size:16px"
+        }
+      ]
+    },
+    "inline_hex_color": {
+      "count": 147,
+      "samples": [
+        {
+          "line": 80,
+          "text": "PANEL = '#FFFFFF'",
+          "value": "#FFFFFF"
+        },
+        {
+          "line": 330,
+          "text": "def svg_pixmap(name, size=16, color='#71717A'):",
+          "value": "#71717A"
+        },
+        {
+          "line": 346,
+          "text": "def svg_icon(name, color='#71717A'):",
+          "value": "#71717A"
+        },
+        {
+          "line": 375,
+          "text": "p.setBrush(color if i < filled else QtGui.QColor('#E4E4E7'))",
+          "value": "#E4E4E7"
+        },
+        {
+          "line": 405,
+          "text": "'background:#EAF7F1;border:1px solid #C9EBDD;'",
+          "value": "#EAF7F1"
+        },
+        {
+          "line": 405,
+          "text": "'background:#EAF7F1;border:1px solid #C9EBDD;'",
+          "value": "#C9EBDD"
+        },
+        {
+          "line": 410,
+          "text": "f'color:{TEXT if strong else \"#52525B\"};font-size:10.5px;'",
+          "value": "#52525B"
+        },
+        {
+          "line": 424,
+          "text": "p.fillRect(self.rect(), QtGui.QColor('#FAFBFC'))",
+          "value": "#FAFBFC"
+        }
+      ]
+    },
+    "fixed_height_int": {
+      "count": 37,
+      "samples": [
+        {
+          "line": 573,
+          "text": "self.setFixedHeight(24)",
+          "value": "setFixedHeight(24)"
+        },
+        {
+          "line": 841,
+          "text": "close.setFixedHeight(28)",
+          "value": "setFixedHeight(28)"
+        },
+        {
+          "line": 1104,
+          "text": "self.type_combo.setFixedHeight(34)",
+          "value": "setFixedHeight(34)"
+        },
+        {
+          "line": 1110,
+          "text": "self.sat_combo.setFixedHeight(34)",
+          "value": "setFixedHeight(34)"
+        },
+        {
+          "line": 1121,
+          "text": "self.contact.setFixedHeight(34)",
+          "value": "setFixedHeight(34)"
+        },
+        {
+          "line": 1248,
+          "text": "head.setFixedHeight(86)",
+          "value": "setFixedHeight(86)"
+        },
+        {
+          "line": 1354,
+          "text": "foot.setFixedHeight(58)",
+          "value": "setFixedHeight(58)"
+        },
+        {
+          "line": 1525,
+          "text": "head.setFixedHeight(78)",
+          "value": "setFixedHeight(78)"
+        }
+      ]
+    },
+    "fixed_width_int": {
+      "count": 14,
+      "samples": [
+        {
+          "line": 390,
+          "text": "self.dot.setFixedWidth(8)",
+          "value": "setFixedWidth(8)"
+        },
+        {
+          "line": 1271,
+          "text": "left.setFixedWidth(370)",
+          "value": "setFixedWidth(370)"
+        },
+        {
+          "line": 1333,
+          "text": "dot.setFixedWidth(10)",
+          "value": "setFixedWidth(10)"
+        },
+        {
+          "line": 1580,
+          "text": "self._play_btn.setFixedWidth(72)",
+          "value": "setFixedWidth(72)"
+        },
+        {
+          "line": 1586,
+          "text": "self._replay_btn.setFixedWidth(56)",
+          "value": "setFixedWidth(56)"
+        },
+        {
+          "line": 1594,
+          "text": "self._time_label.setFixedWidth(88)",
+          "value": "setFixedWidth(88)"
+        },
+        {
+          "line": 1600,
+          "text": "self._fs_btn.setFixedWidth(58)",
+          "value": "setFixedWidth(58)"
+        },
+        {
+          "line": 1606,
+          "text": "side.setFixedWidth(300)",
+          "value": "setFixedWidth(300)"
+        }
+      ]
+    },
+    "margins_int": {
+      "count": 73,
+      "samples": [
+        {
+          "line": 386,
+          "text": "h.setContentsMargins(0, 0, 0, 0)",
+          "value": "setContentsMargins(0, 0, 0, 0)"
+        },
+        {
+          "line": 593,
+          "text": "v.setContentsMargins(4, 6, 8, 6)",
+          "value": "setContentsMargins(4, 6, 8, 6)"
+        },
+        {
+          "line": 822,
+          "text": "v.setContentsMargins(0, 0, 0, 0)",
+          "value": "setContentsMargins(0, 0, 0, 0)"
+        },
+        {
+          "line": 828,
+          "text": "h.setContentsMargins(16, 12, 12, 12)",
+          "value": "setContentsMargins(16, 12, 12, 12)"
+        },
+        {
+          "line": 854,
+          "text": "self.note.setContentsMargins(16, 8, 16, 12)",
+          "value": "setContentsMargins(16, 8, 16, 12)"
+        },
+        {
+          "line": 1084,
+          "text": "v.setContentsMargins(20, 18, 20, 16)",
+          "value": "setContentsMargins(20, 18, 20, 16)"
+        },
+        {
+          "line": 1097,
+          "text": "form.setContentsMargins(0, 4, 0, 0)",
+          "value": "setContentsMargins(0, 4, 0, 0)"
+        },
+        {
+          "line": 1243,
+          "text": "root.setContentsMargins(0, 0, 0, 0)",
+          "value": "setContentsMargins(0, 0, 0, 0)"
+        }
+      ]
+    },
+    "qsize_int": {
+      "count": 4,
+      "samples": [
+        {
+          "line": 874,
+          "text": "item.setSizeHint(QtCore.QSize(0, 56))",
+          "value": "QSize(0, 56)"
+        },
+        {
+          "line": 2408,
+          "text": "self.review_btn.setIconSize(QtCore.QSize(16, 16))",
+          "value": "QSize(16, 16)"
+        },
+        {
+          "line": 2459,
+          "text": "self.update_btn.setIconSize(QtCore.QSize(16, 16))",
+          "value": "QSize(16, 16)"
+        },
+        {
+          "line": 2474,
+          "text": "self.sync_btn.setIconSize(QtCore.QSize(16, 16))",
+          "value": "QSize(16, 16)"
+        }
+      ]
+    },
+    "fixed_size_int": {
+      "count": 14,
+      "samples": [
+        {
+          "line": 356,
+          "text": "self.setFixedSize(26, 15)",
+          "value": "setFixedSize(26, 15)"
+        },
+        {
+          "line": 1278,
+          "text": "avatar.setFixedSize(32, 32)",
+          "value": "setFixedSize(32, 32)"
+        },
+        {
+          "line": 1302,
+          "text": "self.qr_label.setFixedSize(316, 316)",
+          "value": "setFixedSize(316, 316)"
+        },
+        {
+          "line": 2037,
+          "text": "self.thumb.setFixedSize(96, 96)",
+          "value": "setFixedSize(96, 96)"
+        },
+        {
+          "line": 2380,
+          "text": "mark.setFixedSize(30, 30)",
+          "value": "setFixedSize(30, 30)"
+        },
+        {
+          "line": 3271,
+          "text": "self.empty_icon.setFixedSize(56, 56)",
+          "value": "setFixedSize(56, 56)"
+        },
+        {
+          "line": 3320,
+          "text": "s_icon.setFixedSize(56, 56)",
+          "value": "setFixedSize(56, 56)"
+        },
+        {
+          "line": 3336,
+          "text": "self.searching_bar.setFixedSize(240, 4)",
+          "value": "setFixedSize(240, 4)"
+        }
+      ]
+    },
+    "set_spacing_int": {
+      "count": 53,
+      "samples": [
+        {
+          "line": 387,
+          "text": "h.setSpacing(6)",
+          "value": "setSpacing(6)"
+        },
+        {
+          "line": 594,
+          "text": "v.setSpacing(2)",
+          "value": "setSpacing(2)"
+        },
+        {
+          "line": 823,
+          "text": "v.setSpacing(0)",
+          "value": "setSpacing(0)"
+        },
+        {
+          "line": 829,
+          "text": "h.setSpacing(8)",
+          "value": "setSpacing(8)"
+        },
+        {
+          "line": 831,
+          "text": "titles.setSpacing(2)",
+          "value": "setSpacing(2)"
+        },
+        {
+          "line": 1085,
+          "text": "v.setSpacing(12)",
+          "value": "setSpacing(12)"
+        },
+        {
+          "line": 1244,
+          "text": "root.setSpacing(0)",
+          "value": "setSpacing(0)"
+        },
+        {
+          "line": 1251,
+          "text": "hh.setSpacing(2)",
+          "value": "setSpacing(2)"
+        }
+      ]
+    }
+  },
+  "ui_tokens.py": {
+    "inline_font_size": {
+      "count": 49,
+      "samples": [
+        {
+          "line": 125,
+          "text": "QLabel#brandMark { background: #2563EB; color: #FFFFFF; font-family: $FONT_UI; font-size: 12px; font-weight: 700; border-radius: 7px; }",
+          "value": "font-size: 12px"
+        },
+        {
+          "line": 134,
+          "text": "QLabel#connDot { font-size: 10px; background: transparent; }",
+          "value": "font-size: 10px"
+        },
+        {
+          "line": 136,
+          "text": "QPushButton#topSync { background: #FFFFFF; color: $PRIMARY; border: 1px solid $PRIMARY_BORDER; border-radius: 6px; padding: 0 12px; min-height: ${BTN_H}px; max-",
+          "value": "font-size: 13px"
+        },
+        {
+          "line": 140,
+          "text": "QToolButton#topMore { background: #FFFFFF; color: $TEXT_SECONDARY; border: 1px solid $BORDER; border-radius: 6px; padding: 0 10px; min-height: ${BTN_H}px; max-h",
+          "value": "font-size: 13px"
+        },
+        {
+          "line": 143,
+          "text": "QPushButton#topAction { background: #FFFFFF; color: $TEXT_SECONDARY; border: 1px solid $BORDER; border-radius: 6px; padding: 0 10px; min-height: ${BTN_H}px; max",
+          "value": "font-size: 13px"
+        },
+        {
+          "line": 145,
+          "text": "QPushButton#topUpdate { background: $PRIMARY; color: #FFFFFF; border: 1px solid $PRIMARY; border-radius: 6px; padding: 0 12px; min-height: ${BTN_H}px; max-heigh",
+          "value": "font-size: 13px"
+        },
+        {
+          "line": 158,
+          "text": "QLabel#syncBannerText { color: #92400E; font-size: 12px; font-weight: 600; background: transparent; }",
+          "value": "font-size: 12px"
+        },
+        {
+          "line": 159,
+          "text": "QPushButton#syncBannerBtn { background: $PENDING; color: #FFFFFF; border: none; border-radius: 5px; padding: 0 12px; min-height: 28px; max-height: 28px; font-si",
+          "value": "font-size: 12px"
+        }
+      ]
+    },
+    "inline_hex_color": {
+      "count": 85,
+      "samples": [
+        {
+          "line": 13,
+          "text": "'primary': '#2563EB',",
+          "value": "#2563EB"
+        },
+        {
+          "line": 14,
+          "text": "'primaryHover': '#1D4ED8',",
+          "value": "#1D4ED8"
+        },
+        {
+          "line": 15,
+          "text": "'primaryPressed': '#1E40AF',",
+          "value": "#1E40AF"
+        },
+        {
+          "line": 16,
+          "text": "'primarySoft': '#EFF6FF',",
+          "value": "#EFF6FF"
+        },
+        {
+          "line": 17,
+          "text": "'primaryBorder': '#BFDBFE',",
+          "value": "#BFDBFE"
+        },
+        {
+          "line": 18,
+          "text": "'workspace': '#FFFFFF',      # 容器",
+          "value": "#FFFFFF"
+        },
+        {
+          "line": 19,
+          "text": "'sidebar': '#F8FAFC',        # 页面背景",
+          "value": "#F8FAFC"
+        },
+        {
+          "line": 20,
+          "text": "'secondary': '#F1F5F9',",
+          "value": "#F1F5F9"
+        }
+      ]
+    }
+  },
+  "core.py": {
+    "inline_hex_color": {
+      "count": 3,
+      "samples": [
+        {
+          "line": 4808,
+          "text": "return '高', '#1F7A3D'",
+          "value": "#1F7A3D"
+        },
+        {
+          "line": 4810,
+          "text": "return '中', '#B36B00'",
+          "value": "#B36B00"
+        },
+        {
+          "line": 4811,
+          "text": "return '低', '#B03A2E'",
+          "value": "#B03A2E"
+        }
+      ]
+    }
+  },
+  "dd.py": {
+    "inline_hex_color": {
+      "count": 2,
+      "samples": [
+        {
+          "line": 1495,
+          "text": "self.tip.setStyleSheet('padding:6px 10px;color:#334155;background:#F1F5F9;')",
+          "value": "#334155"
+        },
+        {
+          "line": 1495,
+          "text": "self.tip.setStyleSheet('padding:6px 10px;color:#334155;background:#F1F5F9;')",
+          "value": "#F1F5F9"
+        }
+      ]
+    },
+    "fixed_height_int": {
+      "count": 1,
+      "samples": [
+        {
+          "line": 1494,
+          "text": "self.tip.setFixedHeight(30)",
+          "value": "setFixedHeight(30)"
+        }
+      ]
+    },
+    "margins_int": {
+      "count": 1,
+      "samples": [
+        {
+          "line": 1490,
+          "text": "lay.setContentsMargins(0, 0, 0, 0)",
+          "value": "setContentsMargins(0, 0, 0, 0)"
+        }
+      ]
+    },
+    "set_spacing_int": {
+      "count": 1,
+      "samples": [
+        {
+          "line": 1491,
+          "text": "lay.setSpacing(0)",
+          "value": "setSpacing(0)"
+        }
+      ]
+    }
+  },
+  "plugin_index.py": {}
+}

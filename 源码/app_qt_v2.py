@@ -142,6 +142,7 @@ class V2SearchThread(QtCore.QThread):
             cfg = EngineConfig(
                 allow_color_missing_identity_auto=False,
                 policy='v42',
+                dual_pool=True,
                 policy42=Policy42Config(allow_t1=True, allow_t2=False, allow_t3=True,
                                         allow_t4=False, allow_t5=False,
                                         allow_t6=False, allow_t7=False),

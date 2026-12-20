@@ -1,0 +1,337 @@
+{
+  "cases": 10831,
+  "auto": 394,
+  "auto_rate_pct": 3.64,
+  "blocked_but_evidence_complete": 2846,
+  "potential_user_selectable": 5031,
+  "bucket_counts": {
+    "std_code_color_ok": 1968,
+    "std_color_only": 2185,
+    "std_all_four_ok": 602,
+    "std_vendor_code_color_ok": 276
+  },
+  "by_status": {
+    "ambiguous_color_missing_identity": {
+      "std_code_color_ok": 438,
+      "_total": 1550,
+      "std_no_color_match": 842,
+      "std_color_only": 181,
+      "std_vendor_code_color_ok": 60,
+      "std_all_four_ok": 29
+    },
+    "ambiguous_exact": {
+      "std_all_four_ok": 14,
+      "_total": 20,
+      "std_code_color_ok": 6
+    },
+    "code_conflict": {
+      "std_code_color_ok": 55,
+      "_total": 573,
+      "std_all_four_ok": 49,
+      "std_no_color_match": 289,
+      "std_color_only": 170,
+      "std_vendor_code_color_ok": 10
+    },
+    "color_missing_identity_candidate": {
+      "std_no_color_match": 378,
+      "_total": 740,
+      "std_color_only": 236,
+      "std_code_color_ok": 65,
+      "std_vendor_code_color_ok": 29,
+      "std_all_four_ok": 32
+    },
+    "fabric_conflict": {
+      "no_std_candidate": 25,
+      "_total": 724,
+      "std_no_color_match": 324,
+      "std_color_only": 210,
+      "std_code_color_ok": 140,
+      "std_vendor_code_color_ok": 25
+    },
+    "manufacturer_conflict": {
+      "std_no_color_match": 590,
+      "_total": 1132,
+      "std_code_color_ok": 242,
+      "std_color_only": 170,
+      "no_std_candidate": 116,
+      "std_vendor_code_color_ok": 14
+    },
+    "no_card": {
+      "no_std_candidate": 41,
+      "_total": 41
+    },
+    "pattern_conflict": {
+      "std_no_color_match": 86,
+      "_total": 193,
+      "std_color_only": 41,
+      "std_all_four_ok": 53,
+      "no_std_candidate": 3,
+      "std_code_color_ok": 10
+    },
+    "same_code_diff_color": {
+      "std_no_color_match": 676,
+      "_total": 877,
+      "std_code_color_ok": 34,
+      "std_color_only": 82,
+      "no_std_candidate": 85
+    },
+    "similar_candidate": {
+      "std_no_color_match": 390,
+      "_total": 2344,
+      "std_code_color_ok": 752,
+      "no_std_candidate": 527,
+      "std_color_only": 281,
+      "std_all_four_ok": 306,
+      "std_vendor_code_color_ok": 88
+    },
+    "single_candidate_insufficient": {
+      "no_std_candidate": 19,
+      "_total": 42,
+      "std_no_color_match": 19,
+      "std_color_only": 4
+    },
+    "std_code_conflict": {
+      "std_no_color_match": 866,
+      "_total": 2201,
+      "std_code_color_ok": 226,
+      "std_color_only": 810,
+      "std_all_four_ok": 119,
+      "no_std_candidate": 130,
+      "std_vendor_code_color_ok": 50
+    }
+  },
+  "samples": {
+    "std_code_color_ok": [
+      {
+        "status": "similar_candidate",
+        "raw": "棕色-[\"大身:佳润泰纺织-25-W109-95(WF009)/(深棕色)\"]",
+        "std_cands": 3,
+        "best": {
+          "score": 35,
+          "rid": "ePFjipHPzK",
+          "flags": {
+            "vendor": false,
+            "code": true,
+            "color": true,
+            "fabric": false
+          }
+        }
+      },
+      {
+        "status": "similar_candidate",
+        "raw": "灰蓝-[\"大身:佳润泰纺织-25-W109-82(WF008)/(灰蓝色)\"]",
+        "std_cands": 2,
+        "best": {
+          "score": 78,
+          "rid": "80ks1zRbDq",
+          "flags": {
+            "vendor": false,
+            "code": true,
+            "color": true,
+            "fabric": false
+          }
+        }
+      },
+      {
+        "status": "similar_candidate",
+        "raw": "白色-[\"大身:佳润泰纺织-25-W109-3(WF002)/(白色)\"]",
+        "std_cands": 3,
+        "best": {
+          "score": 68,
+          "rid": "2Vi6LVJ0bQ",
+          "flags": {
+            "vendor": false,
+            "code": true,
+            "color": true,
+            "fabric": false
+          }
+        }
+      },
+      {
+        "status": "similar_candidate",
+        "raw": "蓝色-[\"大身:佳润泰纺织-25-W109-73(WF012)/(蓝色)\"]",
+        "std_cands": 3,
+        "best": {
+          "score": 35,
+          "rid": "AACQX9F7Ks",
+          "flags": {
+            "vendor": false,
+            "code": true,
+            "color": true,
+            "fabric": false
+          }
+        }
+      },
+      {
+        "status": "same_code_diff_color",
+        "raw": "杏色-[\"大身:佳润泰纺织-25-W109-4(WF015)/(杏色)\"]",
+        "std_cands": 5,
+        "best": {
+          "score": 68,
+          "rid": "AEpLs6vNw8",
+          "flags": {
+            "vendor": false,
+            "code": true,
+            "color": true,
+            "fabric": false
+          }
+        }
+      }
+    ],
+    "std_all_four_ok": [
+      {
+        "status": "similar_candidate",
+        "raw": "咖色-[\"大身:杰盛纺织-V3118不抓毛-32(WF005)/(棕色1)\"]",
+        "std_cands": 3,
+        "best": {
+          "score": 193,
+          "rid": "p5ZCZZ8jHQ",
+          "flags": {
+            "vendor": true,
+            "code": true,
+            "color": true,
+            "fabric": true
+          }
+        }
+      },
+      {
+        "status": "similar_candidate",
+        "raw": "灰色-[\"大身:杰盛纺织-V3118不抓毛-63(WF003)/(灰色)\"]",
+        "std_cands": 3,
+        "best": {
+          "score": 190,
+          "rid": "RDg19zAr4a",
+          "flags": {
+            "vendor": true,
+            "code": true,
+            "color": true,
+            "fabric": true
+          }
+        }
+      },
+      {
+        "status": "similar_candidate",
+        "raw": "咖色-[\"大身,口袋:中正纺织-99308-N831549H-B(WF004)/(深咖色)\"]",
+        "std_cands": 4,
+        "best": {
+          "score": 190,
+          "rid": "HCNrZ3iagJ",
+          "flags": {
+            "vendor": true,
+            "code": true,
+            "color": true,
+            "fabric": true
+          }
+        }
+      },
+      {
+        "status": "similar_candidate",
+        "raw": "摩卡棕-[\"短袖T恤:大身:盛氏布行-SD2503-40/(摩卡棕2)\", \"休闲裤:大身:盛氏布行-SD2503-40/(摩卡棕2)\"]",
+        "std_cands": 7,
+        "best": {
+          "score": 190,
+          "rid": "PhSGrHNbHU",
+          "flags": {
+            "vendor": true,
+            "code": true,
+            "color": true,
+            "fabric": true
+          }
+        }
+      },
+      {
+        "status": "similar_candidate",
+        "raw": "杏色-[\"大身:天壹毛纱-2/28S高弹包芯纱-9203(WF095)/(白杏)\"]",
+        "std_cands": 2,
+        "best": {
+          "score": 190,
+          "rid": "bwg5Bdyc71",
+          "flags": {
+            "vendor": true,
+            "code": true,
+            "color": true,
+            "fabric": true
+          }
+        }
+      }
+    ],
+    "std_vendor_code_color_ok": [
+      {
+        "status": "similar_candidate",
+        "raw": "浅粉色-[\"大身:宏兴布行-宏兴布行-锦仿棉4级牢度-102/(浅粉色)\"]",
+        "std_cands": 5,
+        "best": {
+          "score": 190,
+          "rid": "vxlFWrbjve",
+          "flags": {
+            "vendor": true,
+            "code": true,
+            "color": true,
+            "fabric": false
+          }
+        }
+      },
+      {
+        "status": "similar_candidate",
+        "raw": "白色-[\"大身:泰森纺织-0996#滑滑棉-27(WF003)/(象牙白)\"]",
+        "std_cands": 1,
+        "best": {
+          "score": 293,
+          "rid": "kPw3GdZpFA",
+          "flags": {
+            "vendor": true,
+            "code": true,
+            "color": true,
+            "fabric": false
+          }
+        }
+      },
+      {
+        "status": "similar_candidate",
+        "raw": "浅灰色-[\"大身:泰森纺织-0996#滑滑棉-73(WF001)/(浅花灰)\"]",
+        "std_cands": 1,
+        "best": {
+          "score": 183,
+          "rid": "Xbk98CbWYR",
+          "flags": {
+            "vendor": true,
+            "code": true,
+            "color": true,
+            "fabric": false
+          }
+        }
+      },
+      {
+        "status": "ambiguous_color_missing_identity",
+        "raw": "粉色-[\"大身:泰森纺织-0996#滑滑棉-11(WF007)/(粉色)\"]",
+        "std_cands": 2,
+        "best": {
+          "score": 293,
+          "rid": "vobswq8m9t",
+          "flags": {
+            "vendor": true,
+            "code": true,
+            "color": true,
+            "fabric": false
+          }
+        }
+      },
+      {
+        "status": "similar_candidate",
+        "raw": "卡其色-[\"上衣:大身:瑞利纺织-RL757#磨毛-23(WF018)/(卡其色)\", \"休闲裤:大身:瑞利纺织-RL757#磨毛-23(WF018)/(卡其色)\"]",
+        "std_cands": 12,
+        "best": {
+          "score": 193,
+          "rid": "5JAmQZPihi",
+          "flags": {
+            "vendor": true,
+            "code": true,
+            "color": true,
+            "fabric": false
+          }
+        }
+      }
+    ]
+  },
+  "note": "std_vendor_code_color_ok = 厂家/色号/颜色全对上、只有面料名称没对上；这类在人工确认后可作为「请选择色卡」候选，但不得自动勾选。"
+}

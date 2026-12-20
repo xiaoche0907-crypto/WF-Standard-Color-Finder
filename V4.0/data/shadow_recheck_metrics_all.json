@@ -1,0 +1,46 @@
+{
+  "scope": "all",
+  "snapshot": {
+    "test_version": 70832,
+    "order_version": 667111,
+    "test_records": 1423,
+    "requests": 10831,
+    "batch_id": "snapshot:70832:667111:all"
+  },
+  "seconds": 98.83,
+  "avg_ms_per_request": 9.12,
+  "status_counts": {
+    "code_conflict": 379,
+    "same_code_diff_color": 1072,
+    "manufacturer_conflict": 2050,
+    "fabric_conflict": 644,
+    "pattern_conflict": 91,
+    "std_code_conflict": 2853,
+    "exact_match": 364,
+    "similar_candidate": 580,
+    "color_missing_identity_candidate": 1704,
+    "ambiguous_color_missing_identity": 466,
+    "single_candidate_insufficient": 217,
+    "no_card": 254,
+    "coverage_gap": 143,
+    "ambiguous_exact": 14
+  },
+  "auto_counts": {
+    "exact_match": 364
+  },
+  "auto_total": 364,
+  "auto_rate": 3.36,
+  "old_auto_wrong": 260,
+  "old_auto_correct": 3887,
+  "v2_auto_correct_proxy": 328,
+  "v2_auto_wrong_proxy": 19,
+  "blocked_old_wrong_auto": 243,
+  "regression_vs_old_top1": 716,
+  "new_candidates_where_old_empty": 6287,
+  "notes": [
+    "old_* 字段来自 V3.8.28 旧 match_expected 审计口径，只是对照，不是人工真值。",
+    "v2 自动选中仅允许 exact_match / approved_alias_match；本批 approved_alias 为空。",
+    "颜色缺失补偿仅在显式 --allow-color-missing-identity-auto 下进入模拟，默认关闭。",
+    "相似、单候选证据不足、同码异色、厂家/面料/花型冲突、来源不可靠均不自动。"
+  ]
+}

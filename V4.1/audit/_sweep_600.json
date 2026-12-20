@@ -1,0 +1,46 @@
+{
+  "cases": 600,
+  "legacy_rows": 0,
+  "policies": {
+    "V4": {
+      "total": 600,
+      "unlabeled_if_auto": 2,
+      "labeled_wrong_if_auto": 0,
+      "labeled_correct_if_auto": 17,
+      "auto": 19
+    },
+    "T1": {
+      "total": 600,
+      "unlabeled_if_auto": 2,
+      "labeled_wrong_if_auto": 1,
+      "labeled_correct_if_auto": 17,
+      "auto": 20
+    },
+    "T1T2": {
+      "total": 600,
+      "unlabeled_if_auto": 2,
+      "labeled_wrong_if_auto": 1,
+      "labeled_correct_if_auto": 17,
+      "auto": 20
+    }
+  },
+  "v42_reasons": {
+    "single_exact_evidence_chain": 38,
+    "identity_complete_color_exact": 2
+  },
+  "t1t2_wrong_samples": [
+    {
+      "i": 409,
+      "color": "粉咖条纹",
+      "fabric": "潮艺纺织-潮艺HX6002印花-WF090(WF009)",
+      "brand": "潮艺纺织",
+      "code": "HX6002",
+      "std_code": "WF090",
+      "raw": "粉咖条纹-[\"大身:潮艺纺织-潮艺HX6002印花-WF090(WF009)/(粉咖条纹)\"]",
+      "correct": "False",
+      "top1_rid": ""
+    }
+  ],
+  "t1t2_labeled_correct_samples": [],
+  "note": "标签为固定快照的旧规则派生值（expected_n>0 才判定），只用于回归对照；未标注记录无法给出对错，必须靠 Golden 人工抽样。"
+}

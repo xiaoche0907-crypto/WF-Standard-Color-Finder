@@ -1,0 +1,442 @@
+{
+ "pool": "test",
+ "records": 1496,
+ "cases": 800,
+ "stats": {
+  "V4": {
+   "total": 800,
+   "unlabeled_if_auto": 2,
+   "labeled_wrong_if_auto": 0,
+   "labeled_correct_if_auto": 22,
+   "auto": 24
+  },
+  "T1": {
+   "total": 800,
+   "unlabeled_if_auto": 2,
+   "labeled_wrong_if_auto": 1,
+   "labeled_correct_if_auto": 22,
+   "auto": 25
+  },
+  "T1T2": {
+   "total": 800,
+   "unlabeled_if_auto": 2,
+   "labeled_wrong_if_auto": 1,
+   "labeled_correct_if_auto": 22,
+   "auto": 25
+  },
+  "T1T2T3": {
+   "total": 800,
+   "unlabeled_if_auto": 11,
+   "labeled_wrong_if_auto": 8,
+   "auto": 152,
+   "labeled_correct_if_auto": 133
+  }
+ },
+ "t3_reasons": {
+  "identity_unique_record_color_missing": 127,
+  "single_exact_evidence_chain": 24,
+  "identity_complete_color_exact": 1
+ },
+ "samples": [
+  {
+   "i": 25,
+   "reason": "identity_unique_record_color_missing",
+   "color": "酒红色",
+   "fabric": "杰盛纺织-V3118不抓毛-10(WF018)",
+   "std_code": "10",
+   "labeled": true,
+   "correct": false,
+   "top": {
+    "std_code": "10",
+    "color": "",
+    "fabric_name": "V3118不抓毛",
+    "manufacturer": "杰盛纺织",
+    "fname": "10 · 10_NSWT.png"
+   }
+  },
+  {
+   "i": 26,
+   "reason": "identity_unique_record_color_missing",
+   "color": "杏色",
+   "fabric": "杰盛纺织-V3118不抓毛-86(WF027)",
+   "std_code": "86",
+   "labeled": true,
+   "correct": false,
+   "top": {
+    "std_code": "86",
+    "color": "",
+    "fabric_name": "V3118不抓毛",
+    "manufacturer": "杰盛纺织",
+    "fname": "86 · 86_qUyb.png"
+   }
+  },
+  {
+   "i": 27,
+   "reason": "identity_unique_record_color_missing",
+   "color": "藏蓝色",
+   "fabric": "杰盛纺织-V3118不抓毛-89(WF044)",
+   "std_code": "89",
+   "labeled": true,
+   "correct": false,
+   "top": {
+    "std_code": "89",
+    "color": "",
+    "fabric_name": "V3118不抓毛",
+    "manufacturer": "杰盛纺织",
+    "fname": "89 · 89_Sf4u.png"
+   }
+  },
+  {
+   "i": 29,
+   "reason": "identity_unique_record_color_missing",
+   "color": "奶油杏",
+   "fabric": "杰盛纺织-V3118不抓毛-84(WF008)",
+   "std_code": "84",
+   "labeled": true,
+   "correct": false,
+   "top": {
+    "std_code": "84",
+    "color": "",
+    "fabric_name": "V3118不抓毛",
+    "manufacturer": "杰盛纺织",
+    "fname": "84 · 84_jDAN.png"
+   }
+  },
+  {
+   "i": 32,
+   "reason": "identity_unique_record_color_missing",
+   "color": "橙色",
+   "fabric": "杰盛纺织-V3118不抓毛-15(WF016)",
+   "std_code": "15",
+   "labeled": true,
+   "correct": false,
+   "top": {
+    "std_code": "15",
+    "color": "",
+    "fabric_name": "V3118不抓毛",
+    "manufacturer": "杰盛纺织",
+    "fname": "15 · 15_mJ8E.png"
+   }
+  },
+  {
+   "i": 64,
+   "reason": "identity_unique_record_color_missing",
+   "color": "枫叶绿",
+   "fabric": "瑞利纺织-RL-20-43",
+   "std_code": "43",
+   "labeled": true,
+   "correct": true,
+   "top": {
+    "std_code": "43号花",
+    "color": "",
+    "fabric_name": "RL-20",
+    "manufacturer": "瑞利纺织",
+    "fname": "43号花 · 43号花_9Oor.png"
+   }
+  },
+  {
+   "i": 91,
+   "reason": "identity_unique_record_color_missing",
+   "color": "肉蔻色",
+   "fabric": "天壹毛纱-2/28S高弹包芯纱-9140(WF096)",
+   "std_code": "9140",
+   "labeled": true,
+   "correct": false,
+   "top": {
+    "std_code": "E9140",
+    "color": "",
+    "fabric_name": "2/28S高弹包芯纱",
+    "manufacturer": "天壹毛纱",
+    "fname": "E9140 · E9140_iqBY.png"
+   }
+  },
+  {
+   "i": 113,
+   "reason": "identity_unique_record_color_missing",
+   "color": "黑色",
+   "fabric": "短袖T恤:大身:盛氏布行-SD2503-430",
+   "std_code": "430",
+   "labeled": true,
+   "correct": true,
+   "top": {
+    "std_code": "430",
+    "color": "",
+    "fabric_name": "SD2503",
+    "manufacturer": "盛氏",
+    "fname": "430 · 430_2JLF.png"
+   }
+  },
+  {
+   "i": 142,
+   "reason": "identity_unique_record_color_missing",
+   "color": "黑色",
+   "fabric": "盛氏布行-SD2503-430(WF083)",
+   "std_code": "430",
+   "labeled": true,
+   "correct": true,
+   "top": {
+    "std_code": "430",
+    "color": "",
+    "fabric_name": "SD2503",
+    "manufacturer": "盛氏",
+    "fname": "430 · 430_2JLF.png"
+   }
+  },
+  {
+   "i": 149,
+   "reason": "identity_unique_record_color_missing",
+   "color": "肉蔻色",
+   "fabric": "天壹毛纱-2/28S高弹包芯纱-9140(WF096)",
+   "std_code": "9140",
+   "labeled": true,
+   "correct": false,
+   "top": {
+    "std_code": "E9140",
+    "color": "",
+    "fabric_name": "2/28S高弹包芯纱",
+    "manufacturer": "天壹毛纱",
+    "fname": "E9140 · E9140_iqBY.png"
+   }
+  },
+  {
+   "i": 162,
+   "reason": "identity_unique_record_color_missing",
+   "color": "黑色",
+   "fabric": "盛氏布行-SD2503-430(WF083)",
+   "std_code": "430",
+   "labeled": true,
+   "correct": true,
+   "top": {
+    "std_code": "430",
+    "color": "",
+    "fabric_name": "SD2503",
+    "manufacturer": "盛氏",
+    "fname": "430 · 430_2JLF.png"
+   }
+  },
+  {
+   "i": 165,
+   "reason": "identity_unique_record_color_missing",
+   "color": "勃艮第红色",
+   "fabric": "盛氏布行-SD2503-145(WF038)",
+   "std_code": "145",
+   "labeled": true,
+   "correct": true,
+   "top": {
+    "std_code": "145",
+    "color": "",
+    "fabric_name": "SD2503",
+    "manufacturer": "盛氏",
+    "fname": "145 · 145_3YgV.png"
+   }
+  },
+  {
+   "i": 171,
+   "reason": "identity_unique_record_color_missing",
+   "color": "粉色",
+   "fabric": "盛氏布行-SD2503-402(WF103)",
+   "std_code": "402",
+   "labeled": true,
+   "correct": true,
+   "top": {
+    "std_code": "402",
+    "color": "",
+    "fabric_name": "SD2503",
+    "manufacturer": "盛氏",
+    "fname": "402 · 402_e6AL.png"
+   }
+  },
+  {
+   "i": 172,
+   "reason": "identity_unique_record_color_missing",
+   "color": "军绿色",
+   "fabric": "盛氏布行-SD2503-192(WF049)",
+   "std_code": "192",
+   "labeled": true,
+   "correct": true,
+   "top": {
+    "std_code": "192",
+    "color": "",
+    "fabric_name": "SD2503",
+    "manufacturer": "盛氏",
+    "fname": "192 · 192_oS8W.png"
+   }
+  },
+  {
+   "i": 183,
+   "reason": "identity_unique_record_color_missing",
+   "color": "藏蓝色",
+   "fabric": "盛氏布行-SD2503-147(WF009)",
+   "std_code": "147",
+   "labeled": true,
+   "correct": true,
+   "top": {
+    "std_code": "147",
+    "color": "",
+    "fabric_name": "SD2503",
+    "manufacturer": "盛氏",
+    "fname": "147 · 147_oUrJ.png"
+   }
+  },
+  {
+   "i": 184,
+   "reason": "identity_unique_record_color_missing",
+   "color": "军绿色",
+   "fabric": "盛氏布行-SD2503-292",
+   "std_code": "292",
+   "labeled": true,
+   "correct": true,
+   "top": {
+    "std_code": "292",
+    "color": "",
+    "fabric_name": "SD2503",
+    "manufacturer": "盛氏",
+    "fname": "292 · 292_QH1e.png"
+   }
+  },
+  {
+   "i": 187,
+   "reason": "identity_unique_record_color_missing",
+   "color": "酒红色",
+   "fabric": "盛氏布行-SD2503-145",
+   "std_code": "145",
+   "labeled": true,
+   "correct": true,
+   "top": {
+    "std_code": "145",
+    "color": "",
+    "fabric_name": "SD2503",
+    "manufacturer": "盛氏",
+    "fname": "145 · 145_3YgV.png"
+   }
+  },
+  {
+   "i": 188,
+   "reason": "identity_unique_record_color_missing",
+   "color": "黑色",
+   "fabric": "盛氏布行-SD2503-430",
+   "std_code": "430",
+   "labeled": true,
+   "correct": true,
+   "top": {
+    "std_code": "430",
+    "color": "",
+    "fabric_name": "SD2503",
+    "manufacturer": "盛氏",
+    "fname": "430 · 430_2JLF.png"
+   }
+  },
+  {
+   "i": 189,
+   "reason": "identity_unique_record_color_missing",
+   "color": "白色",
+   "fabric": "宏兴布行-宏兴布行-HX6002-3(WF002)",
+   "std_code": "3",
+   "labeled": true,
+   "correct": true,
+   "top": {
+    "std_code": "3",
+    "color": "",
+    "fabric_name": "HX6002",
+    "manufacturer": "宏兴布行",
+    "fname": "3 · 3_0Jia.png"
+   }
+  },
+  {
+   "i": 190,
+   "reason": "identity_unique_record_color_missing",
+   "color": "黑色",
+   "fabric": "宏兴布行-宏兴布行-HX6002-39(WF036)",
+   "std_code": "39",
+   "labeled": true,
+   "correct": true,
+   "top": {
+    "std_code": "39",
+    "color": "",
+    "fabric_name": "HX6002",
+    "manufacturer": "宏兴布行",
+    "fname": "39 · 39_3iPT.png"
+   }
+  },
+  {
+   "i": 192,
+   "reason": "identity_unique_record_color_missing",
+   "color": "杏色",
+   "fabric": "宏兴布行-宏兴布行-HX6002-45(WF041)",
+   "std_code": "45",
+   "labeled": true,
+   "correct": true,
+   "top": {
+    "std_code": "45",
+    "color": "",
+    "fabric_name": "HX6002",
+    "manufacturer": "宏兴布行",
+    "fname": "45 · 45_Q3qS.png"
+   }
+  },
+  {
+   "i": 193,
+   "reason": "identity_unique_record_color_missing",
+   "color": "棕色",
+   "fabric": "宏兴布行-宏兴布行-HX6002-52(WF094)",
+   "std_code": "52",
+   "labeled": true,
+   "correct": true,
+   "top": {
+    "std_code": "52",
+    "color": "",
+    "fabric_name": "HX6002",
+    "manufacturer": "宏兴布行",
+    "fname": "52 · 52_eBHw.png"
+   }
+  },
+  {
+   "i": 197,
+   "reason": "identity_unique_record_color_missing",
+   "color": "黑色",
+   "fabric": "宏兴布行-宏兴布行-HX6002-39(WF036)",
+   "std_code": "39",
+   "labeled": true,
+   "correct": true,
+   "top": {
+    "std_code": "39",
+    "color": "",
+    "fabric_name": "HX6002",
+    "manufacturer": "宏兴布行",
+    "fname": "39 · 39_3iPT.png"
+   }
+  },
+  {
+   "i": 198,
+   "reason": "identity_unique_record_color_missing",
+   "color": "棕色",
+   "fabric": "宏兴布行-宏兴布行-HX6002-41(WF038)",
+   "std_code": "41",
+   "labeled": true,
+   "correct": true,
+   "top": {
+    "std_code": "41",
+    "color": "",
+    "fabric_name": "HX6002",
+    "manufacturer": "宏兴布行",
+    "fname": "41 · 41_5vuc.png"
+   }
+  },
+  {
+   "i": 199,
+   "reason": "identity_unique_record_color_missing",
+   "color": "白色",
+   "fabric": "宏兴布行-宏兴布行-HX6002-3(WF002)",
+   "std_code": "3",
+   "labeled": true,
+   "correct": true,
+   "top": {
+    "std_code": "3",
+    "color": "",
+    "fabric_name": "HX6002",
+    "manufacturer": "宏兴布行",
+    "fname": "3 · 3_0Jia.png"
+   }
+  }
+ ]
+}

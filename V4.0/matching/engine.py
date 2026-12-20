@@ -13,6 +13,7 @@ from .auto_select import decide_auto
 from .evidence import analyze_candidate
 from .model import CandidateDecision, RequestDecision
 from .policy_v42 import Policy42Config, decide_v42
+from .pools import MatchPools, aux_conflict_codes, recall_std
 from .recall import recall_candidates
 from .record_view import build_views
 
@@ -29,6 +30,10 @@ class EngineConfig:
     # 选择决策层版本：'v4' 为 Preview 4 行为，'v42' 走 policy_v42 的分层放行。
     policy: str = 'v4'
     policy42: Policy42Config = Policy42Config()
+    # 双池独立召回：标准色池单独占候选名额，辅助池只提供证据，不参与自动勾选。
+    dual_pool: bool = False
+    # 标准色池内部候选上限（与 max_candidates 分开，避免被混池截断）
+    std_pool_limit: int = 12
 
 
 _CONFLICT_PRIORITY = (
@@ -149,22 +154,47 @@ def evaluate_request(req, records: Sequence[dict],
                      category: str = '', snapshot_version: str = '',
                      entities: Optional[EntityIndex] = None,
                      config: Optional[EngineConfig] = None,
-                     record_views=None) -> RequestDecision:
+                     record_views=None, pools=None, ) -> RequestDecision:
     cfg = config or EngineConfig()
     ent = entities or EntityIndex()
     t0 = time.perf_counter()
     pool = list(records or [])
     views = record_views if record_views is not None else build_views(pool)
-    recalled = recall_candidates(req, views, ent, limit=max(20, cfg.max_candidates * 2))
+    if getattr(cfg, 'dual_pool', False):
+        if pools is None:
+            pools = MatchPools(pool, views=views)
+        recalled = recall_std(req, pools, ent, limit=max(4, cfg.std_pool_limit))
+    else:
+        recalled = recall_candidates(req, views, ent, limit=max(20, cfg.max_candidates * 2))
     req_terms = set()
     try:
         req_terms = {str(t).strip() for t in core._fabric_terms(getattr(req, 'fabric', '') or '') if t}
     except Exception:
         req_terms = set()
     candidates: List[CandidateDecision] = []
+    view_by_rid = {v.rid: v for v in views} if getattr(cfg, 'dual_pool', False) else {}
+    target = _target(req)
     for view, paths in recalled:
         ev = analyze_candidate(req, view.rec, ent, view=view, req_fabric_terms=req_terms)
         status = _candidate_status(ev)
+        peers = 0
+        aux_codes: List[str] = []
+        if getattr(cfg, 'dual_pool', False) and pools is not None and ev.standard_source:
+            peer_views = pools.identity_peers(view, ent)
+            peers = len(peer_views)
+            # 同厂家同面料同色号的多张卡：若颜色文本互斥，才是真实冲突；
+            # 颜色都缺失或完全一致，说明只是同一张卡的多张图片。
+            if view.colors_norm:
+                if any(p.colors_norm and not (p.colors_norm & view.colors_norm)
+                       for p in peer_views):
+                    peers_conflict = True
+                else:
+                    peers_conflict = False
+            else:
+                peers_conflict = any(p.colors_norm for p in peer_views)
+            aux_codes = aux_conflict_codes(view, target, ent, pools)
+            if peers_conflict:
+                aux_codes.append('identity_peer_color_conflict')
         candidates.append(CandidateDecision(
             rid=view.rid,
             record=view.rec,
@@ -174,6 +204,8 @@ def evaluate_request(req, records: Sequence[dict],
             auto_eligible=status in ('exact_match', 'approved_alias_match'),
             reject_reasons=_candidate_reasons(status, ev),
             recall_paths=list(paths),
+            identity_peer_count=peers,
+            aux_conflict_codes=tuple(aux_codes),
         ))
     # 稳定排序：证据分降序，rid 升序；绝不使用随机或字典顺序。
     candidates.sort(key=lambda c: (-c.score, c.rid))

@@ -21,12 +21,16 @@ def run_v2_requests(reqs: Iterable, records: Sequence[dict],
     cfg = config or EngineConfig()
     views = build_views(pool)
     entities = EntityIndex()
+    pools = None
+    if getattr(cfg, 'dual_pool', False):
+        from .pools import MatchPools
+        pools = MatchPools(pool, views=views)
     out: List[dict] = []
     for req in req_list:
         decision = evaluate_request(
             req, pool, category=str(getattr(req, 'cat', '') or ''),
             snapshot_version=snapshot_version,
-            entities=entities, config=cfg, record_views=views,
+            entities=entities, config=cfg, record_views=views, pools=pools,
         )
         by_rid = {c.rid: c for c in decision.candidates}
         ordered = list(decision.candidates)
