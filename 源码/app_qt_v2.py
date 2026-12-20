@@ -612,19 +612,20 @@ class StatusCell(QtWidgets.QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        v = QtWidgets.QVBoxLayout(self)
-        v.setContentsMargins(4, 6, 8, 6)
-        v.setSpacing(2)
-        v.addStretch(1)
+        # 单行横排：徽标 + 说明同一基线，避免两行内容把徽标顶高、导致整列错位。
+        h = QtWidgets.QHBoxLayout(self)
+        h.setContentsMargins(4, 0, 8, 0)
+        h.setSpacing(6)
+        h.addStretch(0)
         self.badge = StatusBadge()
-        v.addWidget(self.badge, 0, Qt.AlignLeft | Qt.AlignVCenter)
+        h.addWidget(self.badge, 0, Qt.AlignLeft | Qt.AlignVCenter)
         self.sub = QtWidgets.QLabel('')
         self.sub.setObjectName('candCount')
         self.sub.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         self.sub.setStyleSheet(
             f'color:{MUTED};background:transparent;font-size:12px;font-weight:500;')
-        v.addWidget(self.sub, 0, Qt.AlignLeft | Qt.AlignVCenter)
-        v.addStretch(1)
+        h.addWidget(self.sub, 0, Qt.AlignLeft | Qt.AlignVCenter)
+        h.addStretch(1)
         self._click = None
 
     def set_click(self, fn):
@@ -644,7 +645,8 @@ class StatusCell(QtWidgets.QWidget):
     def set_state(self, text, tone, sub=''):
         self.badge.set_state(text, tone)
         self.sub.setText(sub or '')
-        self.sub.setVisible(bool(sub))
+        # 始终占位，保证同一列所有行高度一致、徽标同一条基线
+        self.sub.setVisible(True)
         self.setToolTip(f'{text} · {sub}' if sub else text)
 
 
