@@ -139,6 +139,11 @@ class V2SearchThread(QtCore.QThread):
             mode = (os.environ.get('WF_ENGINE') or 'legacy').strip().lower()
             if mode != 'v42':
                 from matching.legacy_adapter import run_legacy_requests
+                try:
+                    from matching import legacy_accel
+                    legacy_accel.install_deep()
+                except Exception:
+                    pass
                 self.done.emit(run_legacy_requests(
                     self.reqs, records, category=self.category))
                 return
@@ -744,6 +749,13 @@ BIZ_STATUS = {
 }
 
 
+def rec_is_audited_std(rec):
+    """图片来源是否属于公司已对色审核的标准色表（当前只有测试表）。"""
+    if not rec:
+        return False
+    return str(rec.get('sheet') or '') == dd.TEST_SHEET[0]
+
+
 def has_std_image(rec):
     """是否是可用于调色的标准色原图；产品成图一律不算。"""
     if not rec or rec.get('src') != 'dd':
@@ -804,8 +816,12 @@ def biz_status(row):
         except Exception:
             auto_ok = False
         if auto_ok and (close or color_ok):
-            return ('direct', '可直接使用', 'success', '标准色原图',
-                    '旧版引擎判定：厂家 / 面料 / 色号 / 颜色已对上，可直接下载调色')
+            audited = rec_is_audited_std(cands[0][1]) if cands else False
+            if audited:
+                return ('direct', '可直接使用', 'success', '标准色 · 已审核',
+                        '旧版引擎判定：厂家 / 面料 / 色号 / 颜色已对上，可直接下载调色')
+            return ('direct', '可直接使用', 'warn', '分表来源 · 待确认',
+                    '这张图来自分表，审核状态尚未确认；旧版规则匹配通过，颜色请自行核对后使用')
         if close:
             return ('choose', '请选择色卡', 'warn', f'{len(close)} 张颜色相符',
                     '色库里有颜色相符、且色号或厂家对得上的标准色原图；点这里挑一张')
