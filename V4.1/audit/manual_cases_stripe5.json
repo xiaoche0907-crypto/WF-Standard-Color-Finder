@@ -1,0 +1,133 @@
+{
+  "name": "条纹/白条色单 · 人工确认测试集",
+  "created": "2026-12-21",
+  "purpose": "监工指定：5 条佳润泰 Z30097 白条色单纳入人工确认准确性测试集，分别记录 V3.8.28 原版与恢复版的真实表现。原版存在的问题单独登记，暂不修改。",
+  "rules": [
+    "只用图片并排人工判断，不要求用户理解评分或填表",
+    "原版判定 = 事实记录，不作为错误处理对象",
+    "恢复版必须与 V3.8.28 原版逐条一致，任何不一致都算回归缺陷"
+  ],
+  "cases": [
+    {
+      "id": "stripe-01",
+      "label": "1-海军蓝白条",
+      "raw": "海军蓝白条-[\"大身:佳润泰纺织-Z30097彩棉小卫衣面料-55#\"]",
+      "color": "海军蓝白条",
+      "brand": "佳润泰纺织",
+      "fabric": "Z30097彩棉小卫衣面料",
+      "std_code": "55",
+      "expected_business": "白底模特成衣图，海军蓝白条花型",
+      "index_facts": {
+        "jiaruntai_has_code": false,
+        "candidate_in_prod_index": "分表 3-彩棉拉架 / 55 / 海军蓝（3 条同款）",
+        "note": "测试表 55 登记在瑞利纺织名下；佳润泰名下无 55"
+      },
+      "v3828_observed": {
+        "n_cands": 5,
+        "top_rid": "jJnexAEst5",
+        "top_sheet": "3-彩棉拉架",
+        "auto": true,
+        "strict_mode_n_cands": 0,
+        "strict_mode_note": "V3.8.28 默认「只查测试表（严格）」。测试表里 55 登记在瑞利纺织名下，佳润泰名下无 55 → EXE 实跑该行 0 候选，界面显示「该行未匹配到图片」。上面的 5 候选是取消严格后的兜底结果。",
+        "problem": "花型不符（素色藏青成衣图，非白条）；来源为分表且厂家字段为空"
+      },
+      "manual_verdict": "",
+      "verdict_options": ["正确", "色对花型错", "完全错", "无法判断"]
+    },
+    {
+      "id": "stripe-02",
+      "label": "2-黑白条",
+      "raw": "黑白条-[\"大身:佳润泰纺织-Z30097彩棉小卫衣面料-2#\"]",
+      "color": "黑白条",
+      "brand": "佳润泰纺织",
+      "fabric": "Z30097彩棉小卫衣面料",
+      "std_code": "2",
+      "expected_business": "白底模特成衣图，黑白条纹花型",
+      "index_facts": {
+        "jiaruntai_has_code": true,
+        "candidate_in_prod_index": "测试表 · 全品类 / 佳润泰纺织 / 2 / Z30097彩棉小卫衣"
+      },
+      "v3828_observed": {
+        "n_cands": 1,
+        "top_rid": "2diEeVUrBv",
+        "top_sheet": "测试表 · 全品类",
+        "auto": true,
+        "problem": "花型不符（素黑成衣图，非黑白条）"
+      },
+      "manual_verdict": "",
+      "verdict_options": ["正确", "色对花型错", "完全错", "无法判断"]
+    },
+    {
+      "id": "stripe-03",
+      "label": "3-杏白条",
+      "raw": "杏白条-[\"大身:佳润泰纺织-Z30097彩棉小卫衣面料-TC22905-A\"]",
+      "color": "杏白条",
+      "brand": "佳润泰纺织",
+      "fabric": "Z30097彩棉小卫衣面料",
+      "std_code": "TC22905-A",
+      "expected_business": "白底模特成衣图，杏白条纹花型",
+      "index_facts": {
+        "jiaruntai_has_code": true,
+        "candidate_in_prod_index": "测试表 · 全品类 / 佳润泰纺织 / TC22905-A / Z30097彩棉小卫衣"
+      },
+      "v3828_observed": {
+        "n_cands": 1,
+        "top_rid": "4Pkr02GFU0",
+        "top_sheet": "测试表 · 全品类",
+        "auto": true,
+        "problem": "花型不符（素杏白背心图，非杏白条）"
+      },
+      "manual_verdict": "",
+      "verdict_options": ["正确", "色对花型错", "完全错", "无法判断"]
+    },
+    {
+      "id": "stripe-04",
+      "label": "4-咖白条",
+      "raw": "咖白条-[\"大身:佳润泰纺织-Z30097彩棉小卫衣面料-TR037043-D\"]",
+      "color": "咖白条",
+      "brand": "佳润泰纺织",
+      "fabric": "Z30097彩棉小卫衣面料",
+      "std_code": "TR037043-D",
+      "expected_business": "白底模特成衣图，咖白条纹花型",
+      "index_facts": {
+        "jiaruntai_has_code": false,
+        "candidate_in_prod_index": "测试表 · 全品类 / 瑞利纺织 / TR037043-D / Z30097彩棉小卫衣",
+        "note": "卡在库，但厂家登记为瑞利纺织，按厂家收窄后不给候选"
+      },
+      "v3828_observed": {
+        "n_cands": 0,
+        "top_rid": "",
+        "top_sheet": "",
+        "auto": false,
+        "problem": "0 候选；业务上该色确实存在，属厂家归属不一致"
+      },
+      "manual_verdict": "",
+      "verdict_options": ["正确", "应该能查到", "完全错", "无法判断"]
+    },
+    {
+      "id": "stripe-05",
+      "label": "5-灰蓝白条",
+      "raw": "灰蓝白条-[\"大身:佳润泰纺织-Z30097彩棉小卫衣面料-Z30097-43\"]",
+      "color": "灰蓝白条",
+      "brand": "佳润泰纺织",
+      "fabric": "Z30097彩棉小卫衣面料",
+      "std_code": "Z30097-43",
+      "expected_business": "白底模特成衣图，灰蓝白条花型",
+      "index_facts": {
+        "jiaruntai_has_code": false,
+        "candidate_in_prod_index": "测试表 · 全品类 / 瑞利纺织 / 43 / Z30097彩棉小卫衣",
+        "note": "库里写法是 43，没有 Z30097-43"
+      },
+      "v3828_observed": {
+        "n_cands": 0,
+        "top_rid": "",
+        "top_sheet": "",
+        "auto": false,
+        "problem": "0 候选；色号写法不一致（Z30097-43 vs 43）+ 厂家归属不一致"
+      },
+      "manual_verdict": "",
+      "verdict_options": ["正确", "应该能查到", "完全错", "无法判断"]
+    }
+  ],
+  "systemic_finding": "条纹/花型参考图集中在 0-印花库（生产索引 787 条、全有图、含「条」颜色 220+ 条），而 V3.8.28 的查询池明确排除印花库（其他分表 = sheet 不是测试表且不是印花库）。因此条纹单在原版就查不到正确图，属原版既有缺陷，按监工要求单独登记、不擅自修改。"
+}

@@ -1,0 +1,11 @@
+{
+  "baseline_commit": "d044e14",
+  "baseline_src": "E:\\标准色查找器\\baseline_v3.8.28_src\\源码",
+  "app_dir": "C:\\Users\\admin\\AppData\\Local\\标准色查询助手",
+  "index_records": 11714,
+  "requests": 10831,
+  "has_candidates": 9239,
+  "auto_checked": 8947,
+  "auto_rate": 0.8261,
+  "note": "V3.8.28 原版基准（基线源码 + 生产索引 + 基线自带 auto 判据），分段并行跑后合并"
+}
