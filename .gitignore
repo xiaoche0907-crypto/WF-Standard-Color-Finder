@@ -45,3 +45,15 @@ docs/preview*.png
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# 各版本子目录的构建产物与便携版目录（安装包/ZIP 走 Release 附件）
+*/build/
+*/dist/
+V3.8.28_UIFix1/交付/*便携版/
+
+# UI Fix 3 回归中间产物、临时调试脚本与日志
+V3.8.28_UIFix1/源码/_rshard_*/
+V3.8.28_UIFix1/工具/_*
+V3.8.28_UIFix1/工具/rlog_*
+V3.8.28_UIFix1/工具/t3_*
+

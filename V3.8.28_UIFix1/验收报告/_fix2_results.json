@@ -1,0 +1,767 @@
+{
+ "rows": [
+  {
+   "raw": "东方红，撞-[\"短袖T恤:大身:南翔纺织-2_28支腈棉-条纹CA066&CA079&CA105&CA184&CA097/(东方红，撞)\"]",
+   "std_display": "条纹CA066&CA079&CA105&CA184&CA097",
+   "display": "东方红，撞",
+   "current_key": [
+    "dd",
+    "KLmNOg1jEp",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "条纹CA066&CA079&CA105&CA184&CA097 · 条纹CA066&CA079&CA105&CA184&CA097_1jEp.png"
+   ],
+   "current_fname": "条纹CA066&CA079&CA105&CA184&CA097 · 条纹CA066&CA079&CA105&CA184&CA097_1jEp.png",
+   "score": 718,
+   "cands": [
+    [
+     718,
+     [
+      "dd",
+      "KLmNOg1jEp",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "条纹CA066&CA079&CA105&CA184&CA097 · 条纹CA066&CA079&CA105&CA184&CA097_1jEp.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "条纹CA066&CA079&CA105&CA184&CA097"
+  },
+  {
+   "raw": "浅蓝色3-[\"短袖T恤:大身:南翔纺织-2-32支棉纱-条纹C026&C052&C294&C145&C377/(浅蓝色3)\"]",
+   "std_display": "条纹C026&C052&C294&C145&C377",
+   "display": "浅蓝色3",
+   "current_key": [
+    "dd",
+    "3r2Y7DVHk9",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "条纹C026&C052&C294&C145&C377 · 条纹C026&C052&C294&C145&C377_VHk9.png"
+   ],
+   "current_fname": "条纹C026&C052&C294&C145&C377 · 条纹C026&C052&C294&C145&C377_VHk9.png",
+   "score": 0,
+   "cands": [
+    [
+     0,
+     [
+      "dd",
+      "3r2Y7DVHk9",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "条纹C026&C052&C294&C145&C377 · 条纹C026&C052&C294&C145&C377_VHk9.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "条纹C026&C052&C294&C145&C377"
+  },
+  {
+   "raw": "杏色3-[\"短袖T恤:大身:南翔纺织-2_16支腈棉-条纹AC039&AC266/(杏色3)\"]",
+   "std_display": "条纹AC039&AC266",
+   "display": "杏色3",
+   "current_key": [
+    "dd",
+    "4LectOHEEV",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "条纹AC039&AC266 · 条纹AC039&AC266_HEEV.png"
+   ],
+   "current_fname": "条纹AC039&AC266 · 条纹AC039&AC266_HEEV.png",
+   "score": 718,
+   "cands": [
+    [
+     718,
+     [
+      "dd",
+      "4LectOHEEV",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "条纹AC039&AC266 · 条纹AC039&AC266_HEEV.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "条纹AC039&AC266"
+  },
+  {
+   "raw": "莲花粉-[\"短袖T恤:大身:杰盛毛纱-2/28S高弹包芯纱-条纹E936&E895/(莲花粉)\"]",
+   "std_display": "E936",
+   "display": "莲花粉",
+   "current_key": "",
+   "current_fname": "",
+   "score": 0,
+   "cands": [],
+   "checked": false,
+   "code_cell": "E936"
+  },
+  {
+   "raw": "粉酒红条纹-[\"短袖T恤:大身:潮艺纺织-潮艺6002-条纹WF124&WF137/(粉酒红条纹)\"]",
+   "std_display": "条纹WF124&WF137",
+   "display": "粉酒红条纹",
+   "current_key": [
+    "dd",
+    "ohFOvlvrz5",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "条纹WF124&WF137 · 条纹WF124&WF137_vrz5.png"
+   ],
+   "current_fname": "条纹WF124&WF137 · 条纹WF124&WF137_vrz5.png",
+   "score": 675,
+   "cands": [
+    [
+     675,
+     [
+      "dd",
+      "ohFOvlvrz5",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "条纹WF124&WF137 · 条纹WF124&WF137_vrz5.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "条纹WF124&WF137"
+  },
+  {
+   "raw": "黑色-[\"短袖T恤:大身:瑞利纺织-RL-20-条纹268&269/(黑色)\"]",
+   "std_display": "条纹268&269",
+   "display": "黑色",
+   "current_key": [
+    "dd",
+    "5dhXyZuJ9D",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "条纹268&269 · 条纹268&269_uJ9D.png"
+   ],
+   "current_fname": "条纹268&269 · 条纹268&269_uJ9D.png",
+   "score": 160,
+   "cands": [
+    [
+     160,
+     [
+      "dd",
+      "5dhXyZuJ9D",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "条纹268&269 · 条纹268&269_uJ9D.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "条纹268&269"
+  },
+  {
+   "raw": "白色-[\"短袖T恤:大身:瑞利纺织-RL702（磨毛）-拼色31&1/(白色)\"]",
+   "std_display": "拼色31&1",
+   "display": "白色",
+   "current_key": [
+    "dd",
+    "KH4hEC2qTl",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "拼色31&1 · 拼色31&1_2qTl.png"
+   ],
+   "current_fname": "拼色31&1 · 拼色31&1_2qTl.png",
+   "score": 730,
+   "cands": [
+    [
+     730,
+     [
+      "dd",
+      "KH4hEC2qTl",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "拼色31&1 · 拼色31&1_2qTl.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "拼色31&1"
+  },
+  {
+   "raw": "黑色-[\"短袖T恤:大身:瑞利纺织-RL-20-条纹271&264/(黑色)\"]",
+   "std_display": "条纹271&264",
+   "display": "黑色",
+   "current_key": [
+    "dd",
+    "BVLcsu620B",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "条纹271&264 · 条纹271&264_620B.png"
+   ],
+   "current_fname": "条纹271&264 · 条纹271&264_620B.png",
+   "score": 160,
+   "cands": [
+    [
+     160,
+     [
+      "dd",
+      "BVLcsu620B",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "条纹271&264 · 条纹271&264_620B.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "条纹271&264"
+  },
+  {
+   "raw": "黑色-[\"短袖T恤:大身:宏华智科-耐磨拉架200G-条纹261&266/(黑色)\"]",
+   "std_display": "条纹261&266",
+   "display": "黑色",
+   "current_key": [
+    "dd",
+    "zFfS4WPy5V",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "条纹261&266 · 条纹261&266_Py5V.png"
+   ],
+   "current_fname": "条纹261&266 · 条纹261&266_Py5V.png",
+   "score": 465,
+   "cands": [
+    [
+     465,
+     [
+      "dd",
+      "zFfS4WPy5V",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "条纹261&266 · 条纹261&266_Py5V.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "条纹261&266"
+  },
+  {
+   "raw": "墙白-[\"短袖T恤:大身:南翔纺织-2_16支腈棉-条纹AC242&AC358/(墙白)\"]",
+   "std_display": "条纹AC242&AC358",
+   "display": "墙白",
+   "current_key": [
+    "dd",
+    "FMOR3uP28R",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "条纹AC242&AC358 · 条纹AC242&AC358_P28R.png"
+   ],
+   "current_fname": "条纹AC242&AC358 · 条纹AC242&AC358_P28R.png",
+   "score": 718,
+   "cands": [
+    [
+     718,
+     [
+      "dd",
+      "FMOR3uP28R",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "条纹AC242&AC358 · 条纹AC242&AC358_P28R.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "条纹AC242&AC358"
+  },
+  {
+   "raw": "土耳其绿-[\"短袖T恤:大身:南翔纺织-2-32支棉纱-条纹C447&C153&C447/(土耳其绿)\"]",
+   "std_display": "条纹C447&C153&C447",
+   "display": "土耳其绿",
+   "current_key": [
+    "dd",
+    "N4udFNNZjl",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "条纹C447&C153&C447 · 条纹C447&C153&C447_NZjl.png"
+   ],
+   "current_fname": "条纹C447&C153&C447 · 条纹C447&C153&C447_NZjl.png",
+   "score": 0,
+   "cands": [
+    [
+     0,
+     [
+      "dd",
+      "N4udFNNZjl",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "条纹C447&C153&C447 · 条纹C447&C153&C447_NZjl.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "条纹C447&C153&C447"
+  },
+  {
+   "raw": "黑色-[\"短袖T恤:大身:瑞利纺织-密根日本棉-2/(黑色)\"]",
+   "std_display": "2",
+   "display": "黑色",
+   "current_key": [
+    "dd",
+    "ptHhClwdbB",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "2 · 2_wdbB.png"
+   ],
+   "current_fname": "2 · 2_wdbB.png",
+   "score": 465,
+   "cands": [
+    [
+     465,
+     [
+      "dd",
+      "ptHhClwdbB",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "2 · 2_wdbB.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "2"
+  },
+  {
+   "raw": "黑色-[\"短袖T恤:大身:瑞利纺织-世博绒-125/(黑色)\"]",
+   "std_display": "125",
+   "display": "黑色",
+   "current_key": [
+    "dd",
+    "sHJJIbM0Vo",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "125 · 125_M0Vo.png"
+   ],
+   "current_fname": "125 · 125_M0Vo.png",
+   "score": 465,
+   "cands": [
+    [
+     465,
+     [
+      "dd",
+      "sHJJIbM0Vo",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "125 · 125_M0Vo.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "125"
+  },
+  {
+   "raw": "黑色-[\"短袖T恤:大身:瑞利纺织-世博绒-40/(黑色)\"]",
+   "std_display": "40",
+   "display": "黑色",
+   "current_key": [
+    "dd",
+    "NMQFjJSPN3",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "40 · 40_SPN3.png"
+   ],
+   "current_fname": "40 · 40_SPN3.png",
+   "score": 465,
+   "cands": [
+    [
+     465,
+     [
+      "dd",
+      "NMQFjJSPN3",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "40 · 40_SPN3.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "40"
+  },
+  {
+   "raw": "黑色-[\"短袖T恤:大身:瑞利纺织-密根日本棉-136/(黑色)\"]",
+   "std_display": "136",
+   "display": "黑色",
+   "current_key": [
+    "dd",
+    "B3uxrHkQ7C",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "136 · 136_kQ7C.png"
+   ],
+   "current_fname": "136 · 136_kQ7C.png",
+   "score": 465,
+   "cands": [
+    [
+     465,
+     [
+      "dd",
+      "B3uxrHkQ7C",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "136 · 136_kQ7C.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "136"
+  },
+  {
+   "raw": "鼠尾草绿130-[\"短袖T恤:大身:瑞利纺织-世博绒-130/(鼠尾草绿130)\"]",
+   "std_display": "130",
+   "display": "鼠尾草绿130",
+   "current_key": [
+    "dd",
+    "FRIBCzio1I",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "130 · 130_io1I.png"
+   ],
+   "current_fname": "130 · 130_io1I.png",
+   "score": 705,
+   "cands": [
+    [
+     705,
+     [
+      "dd",
+      "FRIBCzio1I",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "130 · 130_io1I.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "130"
+  },
+  {
+   "raw": "黑色-[\"短袖T恤:大身:瑞利纺织-密根日本棉-140/(黑色)\"]",
+   "std_display": "140",
+   "display": "黑色",
+   "current_key": [
+    "dd",
+    "qt47krZ0mO",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "140 · 140_Z0mO.png"
+   ],
+   "current_fname": "140 · 140_Z0mO.png",
+   "score": 465,
+   "cands": [
+    [
+     465,
+     [
+      "dd",
+      "qt47krZ0mO",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "140 · 140_Z0mO.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "140"
+  },
+  {
+   "raw": "棕底白色波点-[\"短袖T恤:大身:瑞利纺织-RL-60-49号花/(棕底白色波点)\"]",
+   "std_display": "49",
+   "display": "棕底白色波点",
+   "current_key": [
+    "dd",
+    "jRKFwR1t5C",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "49号花 · 49号花_1t5C.png"
+   ],
+   "current_fname": "49号花 · 49号花_1t5C.png",
+   "score": 590,
+   "cands": [
+    [
+     590,
+     [
+      "dd",
+      "jRKFwR1t5C",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "49号花 · 49号花_1t5C.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "49"
+  },
+  {
+   "raw": "灰杏色-[\"短袖T恤:大身:盛氏-SD2503-W51/(灰杏色)\"]",
+   "std_display": "W51",
+   "display": "灰杏色",
+   "current_key": [
+    "dd",
+    "2JKSMXnNeV",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "W51 · W51_nNeV.png"
+   ],
+   "current_fname": "W51 · W51_nNeV.png",
+   "score": 738,
+   "cands": [
+    [
+     738,
+     [
+      "dd",
+      "2JKSMXnNeV",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "W51 · W51_nNeV.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "W51"
+  },
+  {
+   "raw": "酒红色-[\"短袖T恤:大身:瑞利纺织-彩棉拉架-20/(酒红色)\"]",
+   "std_display": "20",
+   "display": "酒红色",
+   "current_key": [
+    "dd",
+    "fVgVfWd1Mx",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "20 · 20_d1Mx.png"
+   ],
+   "current_fname": "20 · 20_d1Mx.png",
+   "score": 695,
+   "cands": [
+    [
+     695,
+     [
+      "dd",
+      "fVgVfWd1Mx",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "20 · 20_d1Mx.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "20"
+  },
+  {
+   "raw": "黑色-[\"短袖T恤:大身:瑞利纺织-N86776-AS260407010-73/(黑色)\"]",
+   "std_display": "AS26040701",
+   "display": "黑色",
+   "current_key": "",
+   "current_fname": "",
+   "score": 0,
+   "cands": [],
+   "checked": false,
+   "code_cell": "AS26040701"
+  },
+  {
+   "raw": "黑色-[\"短袖T恤:大身:南翔纺织-2_16支腈棉-CA193/(黑色)\"]",
+   "std_display": "CA193",
+   "display": "黑色",
+   "current_key": [
+    "dd",
+    "TGfIGYIywk",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "CA193 · CA193_Iywk.png"
+   ],
+   "current_fname": "CA193 · CA193_Iywk.png",
+   "score": 525,
+   "cands": [
+    [
+     525,
+     [
+      "dd",
+      "TGfIGYIywk",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "CA193 · CA193_Iywk.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "CA193"
+  },
+  {
+   "raw": "黑色-[\"短袖T恤:大身:瑞利纺织-RL1293（抓毛）-84/(黑色)\"]",
+   "std_display": "84",
+   "display": "黑色",
+   "current_key": [
+    "dd",
+    "K15nXZ9FYo",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "84 · 84_9FYo.png"
+   ],
+   "current_fname": "84 · 84_9FYo.png",
+   "score": 500,
+   "cands": [
+    [
+     500,
+     [
+      "dd",
+      "K15nXZ9FYo",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "84 · 84_9FYo.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "84"
+  },
+  {
+   "raw": "黑色-[\"短袖T恤:大身:瑞利纺织-密根日本棉-ZTL250430068-B/(黑色)\"]",
+   "std_display": "B",
+   "display": "黑色",
+   "current_key": "",
+   "current_fname": "",
+   "score": 0,
+   "cands": [],
+   "checked": false,
+   "code_cell": "B"
+  },
+  {
+   "raw": "黑色-[\"短袖T恤:大身:南翔纺织-2_16支腈棉-CA170/(黑色)\"]",
+   "std_display": "CA170",
+   "display": "黑色",
+   "current_key": [
+    "dd",
+    "InDQwrksfK",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "CA170 · CA170_ksfK.png"
+   ],
+   "current_fname": "CA170 · CA170_ksfK.png",
+   "score": 525,
+   "cands": [
+    [
+     525,
+     [
+      "dd",
+      "InDQwrksfK",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "CA170 · CA170_ksfK.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "CA170"
+  },
+  {
+   "raw": "黑色-[\"短袖T恤:大身:德凯毛纱-1/8.5支花式弹力圈圈-8/(黑色)\"]",
+   "std_display": "8",
+   "display": "黑色",
+   "current_key": [
+    "dd",
+    "jDKMFSI5S8",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "8 · 8_I5S8.png"
+   ],
+   "current_fname": "8 · 8_I5S8.png",
+   "score": 465,
+   "cands": [
+    [
+     465,
+     [
+      "dd",
+      "jDKMFSI5S8",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "8 · 8_I5S8.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "8"
+  },
+  {
+   "raw": "黑色-[\"短袖T恤:大身:瑞利纺织-彩棉拉架-65/(黑色)\"]",
+   "std_display": "65",
+   "display": "黑色",
+   "current_key": [
+    "dd",
+    "Jw1tjxFYXq",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "65 · 65_FYXq.png"
+   ],
+   "current_fname": "65 · 65_FYXq.png",
+   "score": 465,
+   "cands": [
+    [
+     465,
+     [
+      "dd",
+      "Jw1tjxFYXq",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "65 · 65_FYXq.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "65"
+  },
+  {
+   "raw": "紫色-[\"短袖T恤:大身:瑞利纺织-RL757（磨毛）-4/(紫色)\"]",
+   "std_display": "4",
+   "display": "紫色",
+   "current_key": [
+    "dd",
+    "ywLubJ6Nsw",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "4 · 4_6Nsw.png"
+   ],
+   "current_fname": "4 · 4_6Nsw.png",
+   "score": 730,
+   "cands": [
+    [
+     730,
+     [
+      "dd",
+      "ywLubJ6Nsw",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "4 · 4_6Nsw.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "4"
+  },
+  {
+   "raw": "黑色-[\"短袖T恤:大身:瑞利纺织-彩棉拉架-22/(黑色)\"]",
+   "std_display": "22",
+   "display": "黑色",
+   "current_key": [
+    "dd",
+    "gx3VCY2v18",
+    "",
+    "钉钉 · 测试表 · 全品类",
+    "22 · 22_2v18.png"
+   ],
+   "current_fname": "22 · 22_2v18.png",
+   "score": 465,
+   "cands": [
+    [
+     465,
+     [
+      "dd",
+      "gx3VCY2v18",
+      "",
+      "钉钉 · 测试表 · 全品类",
+      "22 · 22_2v18.png"
+     ]
+    ]
+   ],
+   "checked": true,
+   "code_cell": "22"
+  }
+ ],
+ "count": 29,
+ "sync_text": "<span style=\"color:#18845B;\">●</span> <span style=\"color:#71717A;\">上次同步 2026-12-17 13:53</span>"
+}
