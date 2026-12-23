@@ -2,9 +2,9 @@
 
 WF 沃芙 **标准色查询助手**（ColorSync 对色工作台）的源码仓库。
 
-当前版本为 [V4.0.6](https://github.com/xiaoche0907-crypto/WF-Standard-Color-Finder/releases/tag/v4.0.6)。工作台入口为 V4.0_工作台/源码/app_qt_v2.py，打包入口为 V4.0_工作台/release.py。
+当前版本为 [V4.0.7](https://github.com/xiaoche0907-crypto/WF-Standard-Color-Finder/releases/tag/v4.0.7)。工作台入口为 V4.0_工作台/源码/app_qt_v2.py，打包入口为 V4.0_工作台/release.py。
 
-V4.0 工作台默认关闭共享盘查色。钉钉「测试表」已改名为「标准色集合」。输入 -2#（AD5497-B）时，按 2 号查询，AD5497-B 仅作打色提示。
+修复 A9#-A、1420#-B 等标准色号的识别、高亮和精确匹配。设置更新源时支持直接填写公司更新目录，自动补全 update.json。共享盘查色仍默认关闭。钉钉「测试表」已改名为「标准色集合」。输入 -2#（AD5497-B）时，按 2 号查询，AD5497-B 仅作打色提示。
 
 V4.0.5 可在「检查更新」失败后选择「设置更新源」，填入 [GitHub 更新清单](https://github.com/xiaoche0907-crypto/WF-Standard-Color-Finder/releases/latest/download/update.json) 的完整链接。V3 用户请退出旧版并手动安装。
 

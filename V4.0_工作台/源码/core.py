@@ -1044,6 +1044,22 @@ def _clean_seq_text(v):
     return s
 
 
+# A9#-A、1420#-B 的 # 属于完整色号，须在按连字符拆段、清除尾部 # 之前识别。
+_HASH_CARD = re.compile(
+    r'(?<![A-Za-z0-9])(?P<base>[A-Za-z]{0,8}\d{1,12})[#＃][-－—](?P<suffix>[A-Za-z])'
+    r'(?=\s*(?:\(\s*WF\d{1,6}\s*\)|$))', re.I)
+
+
+def _hash_card(fabric):
+    match = _HASH_CARD.search(fabric)
+    if not match:
+        return '', ''
+    prefix = fabric[:match.start()].rstrip(' -－—')
+    style = _clean_style_token(re.split(r'[-－—]', prefix)[-1])
+    return (style if _WF_STYLE_RE.fullmatch(style) else '',
+            f"{match['base']}#-{match['suffix'].upper()}")
+
+
 def wf_style_color(fabric):
     """从 (WFxxx) 前面拆出「款号 / 色号」。
 
@@ -1061,6 +1077,9 @@ def wf_style_color(fabric):
     s = (fabric or '').replace('（', '(').replace('）', ')')
     if '牛仔' in s or any(h in s for h in DENIM_HINTS):
         return '', ''
+    style, card = _hash_card(s)
+    if style and card:
+        return style, card
     wm = re.search(r'\(\s*WF\d{1,6}\s*\)', s, re.I)
     if not wm:
         return _style_color_no_wf(s)
@@ -3233,6 +3252,9 @@ def extract_wf_color_code(fabric):
                 for p in reversed(parts):
                     if re.search(r'\d', p) and not re.fullmatch(r'\d{1,2}[A-Za-z]', p):
                         return p.upper()
+    _, card = _hash_card(s)
+    if card:
+        return card
     # 字母+数字的完整标准色（保留 -A/-C 后缀）：
     # DSH141810-A(WF024) / DSC141908-A(WF025) / F28170-A(WF003)。
     m = re.search(r'(?<![0-9A-Za-z])([A-Za-z]{1,10}\d{2,10}[A-Za-z]{0,4}'

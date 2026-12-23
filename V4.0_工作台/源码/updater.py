@@ -72,6 +72,19 @@ def _config_candidates():
     ]
 
 
+def normalize_manifest(source):
+    """只做路径转换，启动读取配置时不访问共享盘。"""
+    source = source.strip()
+    if not source or source.lower().startswith(('http:', 'https:', 'file:')):
+        return source
+    path = os.path.normpath(source)
+    for manifest in (DEFAULT_MANIFEST, LEGACY_MANIFEST):
+        if os.path.normcase(path) in (os.path.normcase(manifest),
+                                     os.path.normcase(os.path.dirname(manifest))):
+            return DEFAULT_MANIFEST
+    return source
+
+
 def load_config():
     for path in _config_candidates():
         if path and os.path.isfile(path):
@@ -80,9 +93,7 @@ def load_config():
                     data = json.load(f)
                 source = str(data.get('manifest') or data.get('url') or '').strip()
                 if source:
-                    if os.path.normcase(source) == os.path.normcase(LEGACY_MANIFEST):
-                        source = DEFAULT_MANIFEST
-                    return {'manifest': source, 'path': path}
+                    return {'manifest': normalize_manifest(source), 'path': path}
             except Exception:
                 continue
     return {'manifest': DEFAULT_MANIFEST, 'path': ''}
@@ -91,7 +102,7 @@ def load_config():
 def save_config(manifest):
     os.makedirs(APP_DIR, exist_ok=True)
     with open(CONFIG_FILE, 'w', encoding='utf-8') as f:
-        json.dump({'manifest': manifest}, f, ensure_ascii=False, indent=2)
+        json.dump({'manifest': normalize_manifest(manifest)}, f, ensure_ascii=False, indent=2)
     return CONFIG_FILE
 
 
@@ -102,7 +113,7 @@ def _read_url(url, timeout=8):
 
 
 def fetch_manifest(source=None, timeout=8):
-    source = (source or load_config()['manifest']).strip()
+    source = normalize_manifest(source or load_config()['manifest'])
     log = _log()
     if not source:
         raise RuntimeError('未配置更新源')

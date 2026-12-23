@@ -63,7 +63,7 @@ FONT_UI = '"Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI"'
 FONT_MONO = '"Cascadia Mono", "Consolas", "Microsoft YaHei UI"'
 
 APP_NAME = 'WF沃芙 标准色查询助手'
-APP_VERSION = 'V4.0.6'
+APP_VERSION = 'V4.0.7'
 APP_UI_LABEL = APP_VERSION
 VIDEO_HELP_NAME = '使用视频_30秒.mp4'
 USAGE_PDF_NAME = '使用说明_V3.8.28.pdf'
@@ -4331,7 +4331,7 @@ class MainWindow(QtWidgets.QMainWindow):
         cur = updater.load_config().get('manifest', '')
         text, ok = QtWidgets.QInputDialog.getText(
             self, '设置更新源',
-            '更新清单地址（共享盘路径或 http/https 地址）：',
+            '可粘贴公司更新目录，或填写完整的 update.json 路径或网址。',
             text=cur)
         if ok and text.strip():
             try:

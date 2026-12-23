@@ -58,6 +58,19 @@ def verify(tmp):
         assert w.use_shared and w.records
         w.shared_chip.click()
         assert not w.use_shared
+        for color, code, wf in [('黑色', '1', 'WF003'), ('米色', 'A9#-A', 'WF008'),
+                                ('黑色', '1420#-B', 'WF003')]:
+            line = f'{color}-["大身:左右时尚-18287-{code}({wf})/({color})"]'
+            req, = core.parse_requests(line)
+            assert (req.code, req.std_display, req.seq) == ('18287', code, code)
+            assert not core.dye_tips(line)
+            if '#-' in code:
+                assert core.extract_wf_color_code(line) == code
+                assert not core.test_table_code_exact({'std_code': code.replace('#', '')}, code)
+            w.editor.setPlainText(line)
+            w.editor._highlighter.rehighlight()
+            spans = w.editor.document().firstBlock().layout().formats()
+            assert code in [line[f.start:f.start + f.length] for f in spans]
         w.editor.setPlainText(ORDER)
         w.update_parsed()
         QtWidgets.QApplication.processEvents()
