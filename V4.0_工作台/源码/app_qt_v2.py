@@ -63,7 +63,7 @@ FONT_UI = '"Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI"'
 FONT_MONO = '"Cascadia Mono", "Consolas", "Microsoft YaHei UI"'
 
 APP_NAME = 'WF沃芙 标准色查询助手'
-APP_VERSION = 'V4.0.5'
+APP_VERSION = 'V4.0.6'
 APP_UI_LABEL = APP_VERSION
 VIDEO_HELP_NAME = '使用视频_30秒.mp4'
 USAGE_PDF_NAME = '使用说明_V3.8.28.pdf'
@@ -741,7 +741,7 @@ def short_sheet(name):
     if not name:
         return ''
     if name == dd.TEST_SHEET[0]:
-        return '测试表'
+        return '标准色集合'
     label = dd.sheet_label(name)
     label = label.split('&')[0].strip()
     return label if len(label) <= 12 else label[:11] + '…'
@@ -779,7 +779,7 @@ def same_code_color_mismatch(rec, req):
     """表里有同一个标准色号，但没有当前颜色的图。"""
     if not rec or rec.get('src') != 'dd':
         return False
-    # 测试表里已勾「标准色」且色号精确对上的，是产品侧权威卡；
+    # 标准色集合里已勾「标准色」且色号精确对上的，是产品侧权威卡；
     # 颜色中文可能写得比色单粗（如 275 测试卡写灰杏、色单写烟紫），
     # 不能因此打成“同码异色”，否则用户会以为表里没有这张标准色。
     if core.is_test_table_standard(rec, req):
@@ -1145,7 +1145,7 @@ class ContactAuthorDialog(QtWidgets.QDialog):
         right.addWidget(section)
         topics = [
             ('使用问题', '色单贴了查不到、复制失败、帮助视频打不开'),
-            ('色号 / 品名', '新品名或新厂家没有显示、测试表与结果对不上'),
+            ('色号 / 品名', '新品名或新厂家没有显示、标准色集合与结果对不上'),
             ('同步异常', '钉钉登录失效、同步报错、图片下载失败'),
             ('提意见', '界面不顺手、流程想简化、希望增加的新功能'),
         ]
@@ -1452,7 +1452,7 @@ class VideoHelpDialog(QtWidgets.QDialog):
             row.addWidget(txt, 1)
             sv.addLayout(row)
         sv.addStretch(1)
-        note = QtWidgets.QLabel('默认勾选「只查测试表」。测试表确实没有，才取消勾选兜底。')
+        note = QtWidgets.QLabel('默认勾选「只查标准色集合」。标准色集合确实没有，才取消勾选兜底。')
         note.setObjectName('vhNote')
         note.setWordWrap(True)
         sv.addWidget(note)
@@ -1636,7 +1636,7 @@ class VideoHelpDialog(QtWidgets.QDialog):
             self, '四步完成一次对色',
             '粘贴色单 → 查找标准色 → 核对绿色标准色卡 → 勾选复制',
             '1. 整张色单贴左侧，一行一条；行号与结果表序号对应。\n'
-            '2. 默认只查测试表；测试表确实没有，才取消勾选兜底。\n'
+            '2. 默认只查标准色集合；标准色集合确实没有，才取消勾选兜底。\n'
             '3. 绿色「标准色卡」才是标准图；蓝色只是最近色。\n'
             '4. 勾选绿色行后点「复制已选 N」，N 是可复制图片数。')
 
@@ -1779,6 +1779,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self._search_timer.timeout.connect(self._tick_search)
         self.settings = QtCore.QSettings('标准色助手', '标准色查询助手 V4.0')
         self.prefs = workbench.preferences(self.settings)
+        if self.prefs['scope'] in dd.LEGACY_SHEET_NAMES:
+            self.prefs['scope'] = dd.TEST_SHEET[0]
         self.palette_tokens = dict(primary=PRIMARY, warn=WARN, success=SUCCESS, danger=DANGER, highlight=PRIMARY_SOFT, panel=PANEL, muted=MUTED,
                                    border=BORDER, success_soft=SUCCESS_SOFT,
                                    warn_soft=WARN_SOFT, danger_soft=DANGER_SOFT,
@@ -1897,7 +1899,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.editor.setFocus()
         self.download_chip.hide()
         self.install_workbench_shortcuts()
-        QtCore.QTimer.singleShot(7000, lambda: self.on_update_clicked(auto=True))
+        # 共享盘上的更新清单仅手动检查，启动时只自动检查网络地址。
+        if updater.load_config().get('manifest', '').lower().startswith(('https://', 'http://')):
+            QtCore.QTimer.singleShot(7000, lambda: self.on_update_clicked(auto=True))
 
     # ---------------- Top bar ----------------
     def _vline(self, h=16):
@@ -2101,6 +2105,11 @@ class MainWindow(QtWidgets.QMainWindow):
         self.editor.setAcceptRichText(False)
         self.editor.setMinimumHeight(70)
         box.addWidget(self.editor,1)
+        self.dye_hint = QtWidgets.QLabel()
+        self.dye_hint.setStyleSheet('color:#92400E;font-size:12px;font-weight:600;')
+        self.dye_hint.setWordWrap(True)
+        self.dye_hint.hide()
+        box.addWidget(self.dye_hint)
         self.editor.setPlaceholderText('在这里粘贴 ERP 或钉钉色单，每行一条')
         box.addWidget(self._build_query_bar())
         self.editor.textChanged.connect(self.update_parsed)
@@ -2118,8 +2127,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.cat_combo.setFixedWidth(204)
         self.cat_combo.setStyleSheet("QComboBox#catCombo {min-height:32px;max-height:32px;}")
         self.cat_combo.setSizePolicy(QtWidgets.QSizePolicy.Fixed, QtWidgets.QSizePolicy.Fixed)
-        self.cat_combo.setToolTip('选择面料分表后先查测试表，缺卡时再查所选分表。')
-        self.cat_combo.addItem('全品 · 只查测试表','')
+        self.cat_combo.setToolTip('选择面料分表后先查标准色集合，缺卡时再查所选分表。')
+        self.cat_combo.addItem('全品 · 只查标准色集合','')
         for name,sid in dd.ALL_SHEETS:
             self.cat_combo.addItem(dd.sheet_label(name),name)
             self.cat_combo.setItemData(self.cat_combo.count()-1,dd.sheet_tip(name,sid),Qt.ToolTipRole)
@@ -2132,7 +2141,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.scope_hint.hide()
         self.confirm_chk = QtWidgets.QCheckBox('先确认色号')
         self.confirm_chk.setChecked(True)
-        self.test_only_chk = QtWidgets.QCheckBox('只查测试表')
+        self.test_only_chk = QtWidgets.QCheckBox('只查标准色集合')
         self.test_only_chk.setChecked(True)
         self.print_mode = QtWidgets.QCheckBox('印花模式')
         self.shared_chip = QtWidgets.QCheckBox('共享盘')
@@ -2556,6 +2565,11 @@ class MainWindow(QtWidgets.QMainWindow):
         raw_label.setObjectName('detailMetaKey')
         iv.addWidget(raw_label)
         iv.addWidget(self.d_raw)
+        self.d_dye = QtWidgets.QLabel()
+        self.d_dye.setWordWrap(True)
+        self.d_dye.setStyleSheet('color:#92400E;')
+        self.d_dye.hide()
+        iv.addWidget(self.d_dye)
         iv.addSpacing(12)
 
         self.cand_title = QtWidgets.QLabel('候选记录')
@@ -2889,6 +2903,9 @@ class MainWindow(QtWidgets.QMainWindow):
         cur_idx = row.idx if row else -1
         self.reason_label.setText(row.reason if row else '')
         self.reason_label.setToolTip(self.reason_label.full_text())
+        tips = core.dye_tips(row.req.raw) if row and not row.req.is_print else []
+        self.d_dye.setText('\n'.join(tips))
+        self.d_dye.setVisible(bool(tips))
         self.d_raw.setText(row.req.raw if row else '—')
         self.d_raw.setToolTip(row.req.raw if row else '')
         self.d_seq.setText(f'#{cur_idx + 1:02d}' if cur_idx >= 0 else '#—')
@@ -2960,10 +2977,10 @@ class MainWindow(QtWidgets.QMainWindow):
             self.d_fname.setText('未匹配到图片')
             self.d_type.setText(
                 f'<span style="color:{DANGER}">●</span> '
-                + ('测试表无（严格）' if self.test_only_chk.isChecked() else '未找到'))
+                + ('标准色集合无（严格）' if self.test_only_chk.isChecked() else '未找到'))
             self.d_type.setStyleSheet(f'color:{DANGER};font-size:12px;background:transparent;')
             self.d_source.setText(
-                '严格模式：只查测试表，其他表未查；测试表确实没有时再取消勾选'
+                '严格模式：只查标准色集合，其他表未查；标准色集合确实没有时再取消勾选'
                 if self.test_only_chk.isChecked()
                 else ('钉钉 / 共享盘均未匹配' if self.use_shared else '钉钉未匹配；共享盘关闭'))
             self.d_dir.setText('—')
@@ -3048,7 +3065,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.d_type.setStyleSheet(f'color:{WARN};font-weight:600;')
             self.d_score.setText(f'{row.reason} · {hit_i + 1}/{len(row.cands)}')
         elif test_std:
-            self.d_score.setText(f'测试表 · 高置信 · {hit_i + 1}/{len(row.cands)}')
+            self.d_score.setText(f'标准色集合 · 高置信 · {hit_i + 1}/{len(row.cands)}')
         else:
             self.d_score.setText(f'匹配度 {score} · {hit_i + 1}/{len(row.cands)}')
         self.cand_title.setText(f'候选记录 · {len(row.cands)}')
@@ -3526,19 +3543,15 @@ class MainWindow(QtWidgets.QMainWindow):
 
     # ---------------- Load index ----------------
     def load_index(self):
-        data = core.load_cache()
-        if data and data.get('records'):
-            self.records = data['records']
-        else:
-            self.records = []
-        self._paint_shared(bool(self.records))
+        self.records = []
+        self._paint_shared(False)
         self.load_dd_index()
 
     def load_dd_index(self):
         data = dd.load_index()
         if data and data.get('records'):
             self.dd_records = data['records']
-            # 兼容旧索引：测试表厂家/面料品名可能还没写入，先从图片文件名补字段。
+            # 兼容旧索引：标准色集合厂家/面料品名可能还没写入，先从图片文件名补字段。
             core.heal_test_fields(self.dd_records)
             core.learn_denim_from_records(self.dd_records)
             self._dd_built = data.get('built_at') or 0
@@ -3566,8 +3579,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.shared_chip.setChecked(self.use_shared)
         self.shared_chip.setText('共享盘')
         self.shared_chip.setToolTip(
-            '共享盘已参与查询，测试表优先、共享盘只读兜底；再点一次关闭' if on
-            else '共享盘已关闭：只查测试表/钉钉库，旧共享盘色卡不参与查询')
+            '共享盘已参与查询，标准色集合优先、共享盘只读兜底；再点一次关闭' if on
+            else '共享盘已关闭：只查标准色集合/钉钉库，旧共享盘色卡不参与查询')
         self.rebuild_btn.setEnabled(on)
 
     def set_info(self, txt):
@@ -3578,6 +3591,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self._paint_shared(checked)
         self.update_scope_hint()
         if checked:
+            if not self.records:
+                self.records = (core.load_cache() or {}).get('records') or []
             if self.records:
                 self.set_info(f'共享盘 {len(self.records)} 张 · 已开启只读兜底')
             else:
@@ -3604,6 +3619,13 @@ class MainWindow(QtWidgets.QMainWindow):
                        if reqs else '')
         except Exception:
             reqs, n, lines, colors, product, raw_lines = [], 0, 0, 0, '', 0
+        tips = [] if self.print_mode.isChecked() else core.dye_tips(text)
+        self.dye_hint.setVisible(bool(tips))
+        hint = '  ·  '.join(tips[:2])
+        if len(tips) > 2:
+            hint = f'共 {len(tips)} 组打色色号，按 # 前的标准色号查询。悬停查看明细。'
+        self.dye_hint.setText(hint)
+        self.dye_hint.setToolTip('\n'.join(tips))
         self.parsed_chip.setVisible(bool(text))
         self.parsed_chip.setText(f'已识别 {n} 条' + (f'   ·   {colors} 个颜色' if colors else ''))
         self.clear_btn.setEnabled(bool(text))
@@ -3658,14 +3680,15 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.cat_combo.setCurrentIndex(0)
             self.search_btn.setText('批量查印花' if self.print_mode.isChecked() else '查找标准色')
             self.cat_combo.setToolTip(
-                '默认「全品」= 先查测试表；测试表没有标准卡，才查正式分表。\n'
+                '默认「全品」= 先查标准色集合；标准色集合没有标准卡，才查正式分表。\n'
                 '共享盘默认关闭，开启后才兜底。\n\n分类包含：\n' + dd.CATEGORY_HELP)
             if hasattr(self, 'test_only_chk'):
                 self.test_only_chk.setEnabled(True)
                 self.test_only_chk.setToolTip(
-                    '默认开启：只在「测试表 · 全品类」里找，正常不跨表。\n'
-                    '测试表确实没有这张卡时，才取消勾选；取消后先查测试表，测不到才按上方品类兜底。')
+                    '默认开启：只在「标准色集合」里找，正常不跨表。\n'
+                    '标准色集合确实没有这张卡时，才取消勾选；取消后先查标准色集合，未命中才按上方品类兜底。')
         self.update_scope_hint()
+        self.update_parsed()
 
     def _scope_key(self):
         return (self.cat_combo.currentData(), self.test_only_chk.isChecked(),
@@ -3676,7 +3699,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 .replace('　↳ ', '').strip())
 
     def update_scope_hint(self):
-        """默认只查测试表；其他表只在手动放开兜底后才参与。
+        """默认只查标准色集合；其他表只在手动放开兜底后才参与。
 
         横向满宽后标题行空间有限：chip 只放短句，完整解释放进 tooltip。
         """
@@ -3688,22 +3711,22 @@ class MainWindow(QtWidgets.QMainWindow):
             full = '印花批量：选具体印花品类，一次贴整张花号色单。'
         elif self.test_only_chk.isChecked():
             if cat and cat != dd.TEST_SHEET[0]:
-                short = f'只查测试表 · 兜底「{self._scope_display()}」'
-                full = f'只查测试表（严格）；「{self._scope_display()}」仅作取消勾选后的兜底范围。'
+                short = f'只查标准色集合 · 兜底「{self._scope_display()}」'
+                full = f'只查标准色集合（严格）；「{self._scope_display()}」仅作取消勾选后的兜底范围。'
             else:
-                short = '只查测试表（严格）'
-                full = '只查测试表（严格）；测试表没有就留空，其他表不参与。'
+                short = '只查标准色集合（严格）'
+                full = '只查标准色集合（严格）；标准色集合没有就留空，其他表不参与。'
         elif cat and cat != dd.TEST_SHEET[0]:
-            short = f'测试表优先 · 兜底「{self._scope_display()}」'
-            full = f'已放开兜底：先查测试表；测不到才回查「{self._scope_display()}」。'
+            short = f'标准色集合优先 · 兜底「{self._scope_display()}」'
+            full = f'已放开兜底：先查标准色集合；未命中才回查「{self._scope_display()}」。'
         else:
-            short = '测试表优先 · 测不到再查其他分表'
-            full = '已放开兜底：先查测试表；测不到再查其他分表（不建议常开）。'
+            short = '标准色集合优先 · 未命中再查其他分表'
+            full = '已放开兜底：先查标准色集合；未命中再查其他分表（不建议常开）。'
         if self.test_only_chk.isChecked() and not self.print_mode.isChecked():
             short = '未匹配时留空，不查询其他分表'
         self.scope_hint.setText(short)
         self.scope_hint.setToolTip(full)
-        self.cat_combo.setItemText(0, '全品类 · 测试表' if self.test_only_chk.isChecked() and not self.print_mode.isChecked() else ('印花 · 全部分表' if self.print_mode.isChecked() else '全品 · 测试表优先'))
+        self.cat_combo.setItemText(0, '全品类 · 标准色集合' if self.test_only_chk.isChecked() and not self.print_mode.isChecked() else ('印花 · 全部分表' if self.print_mode.isChecked() else '全品 · 标准色集合优先'))
         self.cat_combo.setToolTip(full)
         if self.rows and getattr(self, '_query_scope', None) != self._scope_key():
             self._clear_rows()
@@ -3730,8 +3753,8 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.test_only_chk.setChecked(cat == dd.TEST_SHEET[0])
             self.test_only_chk.setEnabled(not self.print_mode.isChecked())
             self.test_only_chk.setToolTip(
-                '默认开启：只在「测试表 · 全品类」里找，正常不跨表。\n'
-                '测试表确实没有这张卡时，才取消勾选；取消后先查测试表，测不到才按上方品类兜底。')
+                '默认开启：只在「标准色集合」里找，正常不跨表。\n'
+                '标准色集合确实没有这张卡时，才取消勾选；取消后先查标准色集合，未命中才按上方品类兜底。')
         self.update_scope_hint()
 
     def request_search(self):
@@ -3761,7 +3784,7 @@ class MainWindow(QtWidgets.QMainWindow):
             category = ''
             self.print_mode.setChecked(True)
         print_mode = self.print_mode.isChecked()
-        # 默认勾选 = 严格只查测试表；只有手动取消勾选，才允许测试表缺卡时兜底。
+        # 默认勾选 = 严格只查标准色集合；只有手动取消勾选，才允许标准色集合缺卡时兜底。
         test_only = bool(self.test_only_chk.isChecked() and not print_mode)
         allow_fallback = (not test_only) and not print_mode
         if not print_mode and not self.dd_records and not (self.use_shared and self.records):
@@ -3785,7 +3808,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         # 色单只写“面料编码-中文色名”时（如 HX6002-固色黑），
         # 从共享盘文件名反查数字色号；只补色号，不参与选图。
-        if self.records:
+        if self.use_shared and self.records:
             core.fill_missing_std_from_share(reqs, self.records)
         self._query_scope = self._scope_key()
         self._query_text = self.editor.toPlainText()
@@ -3803,11 +3826,11 @@ class MainWindow(QtWidgets.QMainWindow):
         if print_mode:
             scope = f'印花 · {dd.sheet_label(category)}' if category else '印花大类 · 全部分表'
         elif category and allow_fallback:
-            scope = f'测试表优先 · 测不到再查「{dd.sheet_label(category)}」'
+            scope = f'标准色集合优先 · 未命中再查「{dd.sheet_label(category)}」'
         elif allow_fallback:
-            scope = '测试表优先 · 测不到再查其他表'
+            scope = '标准色集合优先 · 未命中再查其他表'
         else:
-            scope = '测试表 · 只查测试表（严格）'
+            scope = '只查标准色集合（严格）'
         self.status.setText(f'正在匹配 {len(reqs)} 条 · 范围 {scope}')
         self.status.setStyleSheet(f'color:{PRIMARY};')
         self._review_query_id = uuid.uuid4().hex[:12]
@@ -4451,7 +4474,7 @@ class MainWindow(QtWidgets.QMainWindow):
             if self.print_mode.isChecked():
                 out.append('有印花')
             if self.test_only_chk.isChecked():
-                out.append('只查测试表')
+                out.append('只查标准色集合')
             if self.use_shared:
                 out.append('包含共享盘')
         except Exception:
@@ -4538,7 +4561,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if not items:
             base.dlg_info(self, '没有可复制的图片',
                           f'已选 {len(selected_rows)} 行，但没有一行匹配到标准色图。\n'
-                          '先确认色号/面料品名；测试表确实没有这张卡，再取消「只查测试表」兜底重查。')
+                          '先确认色号/面料品名；标准色集合确实没有这张卡，再取消「只查标准色集合」兜底重查。')
             return
         if self.prefs['ask_dest']:
             chosen = base.pick_directory(self, self.dest_edit.text().strip() or os.path.expanduser('~'))
@@ -5712,6 +5735,8 @@ class MainWindow(QtWidgets.QMainWindow):
             if initial and self.prefs['remember_query']:
                 scope = self.settings.value('queryCategory', scope)
                 strict = self.settings.value('queryTestOnly', strict, type=bool)
+            if scope in dd.LEGACY_SHEET_NAMES:
+                scope = dd.TEST_SHEET[0]
             self.cat_combo.setCurrentIndex(max(0, self.cat_combo.findData(scope)))
             self.test_only_chk.setChecked(strict)
         if initial or previous.get('csv') != self.prefs['csv']:

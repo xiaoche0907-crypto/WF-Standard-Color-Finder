@@ -55,7 +55,7 @@ REASON_META = {
     'field': ('字段问题', WARN, WARN_SOFT),
     'method': ('方法/召回', PRIMARY, PRIMARY_SOFT),
     'guard': ('硬守卫拦截', DANGER, DANGER_SOFT),
-    'no_data': ('测试表缺卡', MUTED, '#F4F4F5'),
+    'no_data': ('标准色集合缺卡', MUTED, '#F4F4F5'),
     'pending': ('待诊断', FAINT, '#F4F4F5'),
 }
 
@@ -173,7 +173,7 @@ def _quick_reason(snap):
         return 'field', '色单没有厂家字段'
     if not _code_of(snap):
         return 'field', '色单没有色号/款号字段'
-    return 'pending', '等待对照测试表诊断'
+    return 'pending', '等待对照标准色集合诊断'
 
 
 def _make_req(snap):
@@ -260,9 +260,9 @@ def diagnose_event(event, std_recs):
     if not (color and color != '未识别颜色'):
         suggestions.append('色单行首或括号内补颜色名；商品色和面料色不一致时，在括号里写面料色名。')
     if not brand:
-        suggestions.append('补厂家字段：形如「大身:厂家-款号-色号/(颜色)」，否则测试表无法按厂家收窄。')
+        suggestions.append('补厂家字段：形如「大身:厂家-款号-色号/(颜色)」，否则标准色集合无法按厂家收窄。')
     if not code:
-        suggestions.append('补款号/色号：测试表按结构色号精确匹配，缺色号只能人工找。')
+        suggestions.append('补款号/色号：标准色集合按结构色号精确匹配，缺色号只能人工找。')
 
     code_hits = _record_hits(std_recs, code)
     alt_hits = []
@@ -282,7 +282,7 @@ def diagnose_event(event, std_recs):
         except Exception:
             color_hits = []
     add('颜色线索', 'pass' if color_hits else 'warn',
-        f'测试表颜色/图片色命中 {len(color_hits)} 张')
+        f'标准色集合颜色/图片色命中 {len(color_hits)} 张')
 
     guard_brand = guard_product = guard_color = False
     candidate_hits = []
@@ -323,7 +323,7 @@ def diagnose_event(event, std_recs):
         examples = code_hits[:5]
     elif guard_product:
         reason_key, reason_label = 'guard', '款号/品名证据缺失'
-        suggestions.append('测试表补款号/品名；或把同一面料组内其他颜色的款号补到这张卡。')
+        suggestions.append('标准色集合补款号/品名；或把同一面料组内其他颜色的款号补到这张卡。')
         examples = code_hits[:5]
     elif guard_color:
         reason_key, reason_label = 'guard', '同色号异色被拒'
@@ -335,15 +335,15 @@ def diagnose_event(event, std_recs):
         examples = alt_hits[:5]
     elif color_hits:
         reason_key, reason_label = 'method', '颜色有卡但色号对不上'
-        suggestions.append('核对测试表的色号是否写在 std_code/code/codes；只写在备注里的不能算结构命中。')
+        suggestions.append('核对标准色集合的色号是否写在 std_code/code/codes；只写在备注里的不能算结构命中。')
         examples = color_hits[:5]
     elif code_hits:
         reason_key, reason_label = 'guard', '候选被组合/评分守卫拒绝'
         suggestions.append('检查是否拿条纹/组合卡顶纯色，或短色号撞到其他面料；需要补厂家/款号证据。')
         examples = code_hits[:5]
     elif fields_ok:
-        reason_key, reason_label = 'no_data', '测试表没有对应标准卡'
-        suggestions.append('测试表补录该色号/颜色标准卡；在补录前不要跨表硬找近似图。')
+        reason_key, reason_label = 'no_data', '标准色集合没有对应标准卡'
+        suggestions.append('标准色集合补录该色号/颜色标准卡；在补录前不要跨表硬找近似图。')
         # 同厂家/同颜色的近邻只作为补录线索，不当作匹配结果。
         near = []
         if brand:
@@ -373,9 +373,9 @@ def diagnose_event(event, std_recs):
 
 
 def record_results(results, dd_records, scope='', query_id='', version=''):
-    """把没有拿到测试表标准色的条目写入本地审查日志。"""
+    """把没有拿到标准色集合标准色的条目写入本地审查日志。"""
     test_recs = [r for r in (dd_records or [])
-                 if str(r.get('sheet') or '').startswith('测试表')
+                 if str(r.get('sheet') or '').startswith('标准色集合')
                  and core.is_standard_record(r)]
     new_events = []
     seen = set()
@@ -621,7 +621,7 @@ class ReviewPanel(QtWidgets.QDialog):
         self.version = version
         self.all_records = list(dd_records or [])
         self.std_recs = [r for r in self.all_records
-                         if str(r.get('sheet') or '').startswith('测试表')
+                         if str(r.get('sheet') or '').startswith('标准色集合')
                          and core.is_standard_record(r)]
         self.store = ReviewStore(store_path)
         self.events = self.store.load()
@@ -937,7 +937,7 @@ class ReviewPanel(QtWidgets.QDialog):
         return f'''<div style="padding:40px 20px;text-align:center;color:{MUTED};">
         <div style="font-size:28px;color:{SUCCESS};margin-bottom:8px;">✓</div>
         <div style="font-size:14px;font-weight:600;color:{TEXT};">当前没有查不到的色号</div>
-        <div style="font-size:11px;margin-top:6px;">执行查询后，测试表没有标准色的色号会自动记录在这里。</div>
+        <div style="font-size:11px;margin-top:6px;">执行查询后，标准色集合没有标准色的色号会自动记录在这里。</div>
         </div>'''
 
     def _detail_html(self, g):

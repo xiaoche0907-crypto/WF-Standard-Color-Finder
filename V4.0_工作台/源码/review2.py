@@ -209,12 +209,12 @@ def _code_in_record(rec, code):
 
 def _scope_test_only(scope):
     s = str(scope or '')
-    return ('只查测试表' in s) or ('严格' in s)
+    return ('只查测试表' in s) or ('只查标准色集合' in s) or ('严格' in s)
 
 
 def _in_scope(rec, scope):
     if _scope_test_only(scope):
-        return str(rec.get('sheet') or '').startswith('测试表')
+        return str(rec.get('sheet') or '').startswith('标准色集合')
     return True
 
 

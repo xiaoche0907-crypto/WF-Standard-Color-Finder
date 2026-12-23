@@ -42,10 +42,9 @@ SHEETS = [
     ('10-牛仔', 'CVLNoSB'),
     ('11-皮革&针织印花&雪纺', 'gwJHnqE'),
 ]
-# 临时「测试表」：全品类标准色的独立汇总表，先作为一个新分类试跑，
-# 后续确认稳定后再并入正式表。它没有传统颜色名列，只有色号 + 图片。
-TEST_SHEET = ('测试表 · 全品类', 'Hkt23W8')
-# 测试表放在「全品」下面，作为默认首选来源；正式 11 张分表仍保留。
+# 钉钉原「测试表」改名，仍按表 ID 读取，保留 TEST_SHEET 供现有调用方使用。
+TEST_SHEET = ('标准色集合', 'Hkt23W8')
+LEGACY_SHEET_NAMES = ('测试表', '测试表 · 全品类')
 SHEETS = [TEST_SHEET] + SHEETS
 # 印花库单独一张表：不参与标准色混排，只在「印花查找」/印花分类里使用。
 PRINT_SHEET = ('0-印花库', '94YJI4m')
@@ -58,7 +57,6 @@ SHEET_LABELS = {
     '7-云感绒&包芯纱': '7-云感绒&包芯纱&膨体腈棉&仿牛绒&仿貂毛&羊羔绒',
     '8-涤罗马&锦棉罗马': '8-涤罗马&锦棉罗马',
     '11-皮革&针织印花&雪纺': '11-皮革&针织印花&雪纺&缎面',
-    '测试表 · 全品类': '测试表 · 全品类标准色',
 }
 CATEGORY_HELP = (
     '3 = 彩棉拉架、彩棉小卫衣；\n'
@@ -184,7 +182,7 @@ def _cell_text_images(payload):
                 text = text or it
     elif isinstance(parsed, str):
         text = parsed
-    # 测试表的图片列是钉钉的 OBJECT 引用，真实地址藏在
+    # 标准色集合的图片列是钉钉的 OBJECT 引用，真实地址藏在
     # obj["refData"]["value"][i]["data"] 里；这里补一层解析，
     # 否则同步后每行只有 "image.png" 文字、没有可下载的图片。
     if not images:
@@ -335,7 +333,7 @@ def guess_roles(rows):
 
 
 def _test_row_note(r):
-    """测试表面料备注：优先取最长的 jpg/png 文件名，跳过 image.png 占位。"""
+    """标准色集合面料备注：优先取最长的 jpg/png 文件名，跳过 image.png 占位。"""
     notes = []
     for _cid, (text, imgs) in (r.get('cells') or {}).items():
         t = str(text or '').strip()
@@ -364,7 +362,7 @@ def _test_note_maker(note):
 
 
 def _test_note_product(note):
-    """从测试表图片备注里取面料品名；只允许测试表真实存在的品名。
+    """从标准色集合图片备注里取面料品名；只允许标准色集合真实存在的品名。
 
     旧版先抓大写编码，会把「瑞利针织-彩棉拉架 C-41428-B.png」学成
     C-41428，显示在品名列误导用户。这里先让 core.extract_fabric_name
@@ -391,9 +389,9 @@ def _test_note_product(note):
 
 
 def _test_option_maps(rows):
-    """测试表里“厂家/面料品名”是单选字段，接口只给选项 ID，不给显示文字。
+    """标准色集合里“厂家/面料品名”是单选字段，接口只给选项 ID，不给显示文字。
 
-    面料品名以测试表筛选值读出的 93 个选项映射为准；只有映射为空时，
+    面料品名以标准色集合筛选值读出的 93 个选项映射为准；只有映射为空时，
     才用同表文件名学习，且必须收敛到 108 个真实品名之一。
     这样 C-41428、D-12 这类编码永远不会被当成品名。
     """
@@ -488,7 +486,7 @@ def sheet_items(sheet_name, sheet_id, rows):
             cn = color_vals[0]
         colors = [cn] if cn else []
         if sheet_id == TEST_SHEET[1]:
-            # 测试表的“色号”列就是 yJ1lLT1；F26111456-A / S4122611 这类
+            # 标准色集合的“色号”列就是 yJ1lLT1；F26111456-A / S4122611 这类
             # 字母+数字色号以前会被通用正则丢掉，这里必须原样保留。
             raw_code = val('yJ1lLT1')
             if raw_code:
@@ -512,13 +510,13 @@ def sheet_items(sheet_name, sheet_id, rows):
                     std_code = v
                     break
         if sheet_id == TEST_SHEET[1] and code:
-            # 测试表的「色号」字段就是这条记录的标准号；F26111456-A 这种
+            # 标准色集合的「色号」字段就是这条记录的标准号；F26111456-A 这种
             # 字母数字色号也要完整保留，不能只认纯数字。
             std_code = str(code)
         manufacturer = ''
         fabric_name = ''
         if sheet_id == TEST_SHEET[1]:
-            # 测试表的单选字段：v8KYsRO=厂家，tVX4fBD=面料品名。
+            # 标准色集合的单选字段：v8KYsRO=厂家，tVX4fBD=面料品名。
             # 接口只给选项 ID，必须用同表文件名学习出的映射回填显示文字。
             manufacturer = test_maker_map.get(val('v8KYsRO'), '')
             fabric_name = canonical_test_fabric(
@@ -589,7 +587,7 @@ def sheet_items(sheet_name, sheet_id, rows):
                         pic_color = cand
                         break
         if not pic_color:
-            # 没有括号的测试表备注：取主面料段最后一个「-」后的中文色名。
+            # 没有括号的标准色集合备注：取主面料段最后一个「-」后的中文色名。
             # 例：瑞利-彩棉拉架-D-8-杏色；罗纹：... -> 杏色
             #     瑞利彩棉拉架D33#西瓜红 -> 西瓜红
             #     瑞利纺织-100g彩棉拉架-(48)海军蓝.jpg -> 海军蓝
@@ -760,6 +758,10 @@ def fetch_sheet_rows(cookies, sheet_id, version, max_pages=8):
             break
     # 标准色是 select 字段，只能在 binary 接口里读到；同步时一起取回，
     # 这样换品类后程序知道本表哪些记录才是真正的标准色。
+    if sheet_id == TEST_SHEET[1]:
+        if not any(str(r['cells'].get('yJ1lLT1', ('', []))[0] or '').strip()
+                   and any(imgs for _, imgs in r['cells'].values()) for r in rows):
+            raise RuntimeError('标准色集合未读到同时带色号和图片的记录，请核对表 ID、色号列及访问权限。已保留本地色库。')
     std = fetch_std_info(cookies, sheet_id, version)
     for r in rows:
         info = std.get(r.get('rid'))
@@ -769,14 +771,12 @@ def fetch_sheet_rows(cookies, sheet_id, version, max_pages=8):
         r['color_cn'] = info['color_cn']
         r['std_code'] = info['std_code']
         r['std_sku'] = info['sku']
-    # 测试表本身就是全品类标准色汇总：它的色号列是 yJ1lLT1，
-    # 没有「标准色」select 字段，不能沿用分表的 is_std=false。
+    # 集合表直接使用色号列，分表的标准色勾选规则不适用。
     if sheet_id == TEST_SHEET[1]:
         for r in rows:
-            code = str((r.get('cells') or {}).get('yJ1lLT1', ('', []))[0] or '').strip()
             r['is_std'] = True
-            r['std_code'] = code
-            r['std_sku'] = '测试表'
+            r['std_code'] = str(r['cells'].get('yJ1lLT1', ('', []))[0] or '').strip()
+            r['std_sku'] = TEST_SHEET[0]
     return rows
 
 
@@ -1192,7 +1192,14 @@ def load_index():
             data = json.load(f)
         if data.get('doc') != DOC_NODE:
             return None
-        # 把测试表同品名组里的真实品类（彩棉拉架 / 高弹包芯纱）记到每条记录上，
+        # 只在内存迁移旧索引，保留原同步时间和图片缓存。
+        for rec in data.get('records') or []:
+            if rec.get('sheet') in LEGACY_SHEET_NAMES:
+                rec['sheet'] = TEST_SHEET[0]
+                rec['folder'] = '钉钉 · ' + TEST_SHEET[0]
+                if rec.get('std_sku') == '测试表':
+                    rec['std_sku'] = TEST_SHEET[0]
+        # 把标准色集合同品名组里的真实品类（彩棉拉架 / 高弹包芯纱）记到每条记录上，
         # 供严格查询时认品名；不改单元格，只在内存里补字段。
         prepare_fabric_aliases(data.get('records') or [])
         return data

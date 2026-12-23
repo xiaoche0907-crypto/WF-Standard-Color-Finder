@@ -479,12 +479,12 @@ def is_standard_record(rec):
 
 
 def is_test_table_standard(rec, req=None):
-    """测试表里已勾「标准色」、且色号精确对上的记录。
-    测试表是产品侧的权威标准色，同一色号即使颜色中文写得不同，
-    也应先按测试表这张标准卡，不要降级成“同码异色”。
+    """标准色集合里已勾「标准色」、且色号精确对上的记录。
+    标准色集合是产品侧的权威标准色，同一色号即使颜色中文写得不同，
+    也应先按标准色集合这张标准卡，不要降级成“同码异色”。
     """
     rec = rec or {}
-    if not str(rec.get('sheet') or '').startswith('测试表'):
+    if not str(rec.get('sheet') or '').startswith('标准色集合'):
         return False
     if not is_standard_record(rec):
         return False
@@ -493,7 +493,7 @@ def is_test_table_standard(rec, req=None):
     std = (getattr(req, 'std_code', '') or getattr(req, 'seq', '') or '').strip().strip('#')
     if not std or not test_table_code_exact(rec, std):
         return False
-    # 厂家 + 面料品名 + 色号三项同时命中时，测试表这条记录就是产品侧标准卡。
+    # 厂家 + 面料品名 + 色号三项同时命中时，标准色集合这条记录就是产品侧标准卡。
     # 颜色列写“浅色配白色深色配黑色”这种备注，也不能再降级成同码异色。
     brand = str(getattr(req, 'brand', '') or '')
     if brand and is_color_text(brand):
@@ -519,7 +519,7 @@ def is_test_table_standard(rec, req=None):
         or (note_blob and product_code_key(code) in note_blob)
     ):
         return True
-    # 测试表标准卡也必须和这次色单的厂家/面料品名对得上：
+    # 标准色集合标准卡也必须和这次色单的厂家/面料品名对得上：
 
     # 不能因为表里也有一张 code=3 的白卡，就把 HX6002-3 的测试卡抢过来。
     blob = ' '.join(str(v or '') for v in (
@@ -553,8 +553,8 @@ def is_test_table_standard(rec, req=None):
     # 虽然色号对得上，但它不是浅咖啡纯色标准卡。
     if record_is_combo(rec) and not request_is_pattern(req):
         return False
-    # 测试表色名写得粗可以，但不能把「藏蓝」当「浅蓝」、把「黄色」当「白色」。
-    # 275 是产品侧已确认的特殊口径：测试表写灰杏，色单写烟紫，图确实是同一张标准卡。
+    # 标准色集合色名写得粗可以，但不能把「藏蓝」当「浅蓝」、把「黄色」当「白色」。
+    # 275 是产品侧已确认的特殊口径：标准色集合写灰杏，色单写烟紫，图确实是同一张标准卡。
     target = str(getattr(req, 'target', '') or getattr(req, 'color', '') or '').strip()
     rec_colors = [str(rec.get('color') or '').strip()] + [
         str(c or '').strip() for c in (rec.get('colors') or [])]
@@ -566,7 +566,7 @@ def is_test_table_standard(rec, req=None):
                 std == '275' and '烟紫' in target
                 and any('灰杏' in c for c in rec_colors)
             )
-            # 测试表同义色名：燕麦灰/白花灰、肉蔻色/烟紫/灰杏 是同一张产品标准卡；
+            # 标准色集合同义色名：燕麦灰/白花灰、肉蔻色/烟紫/灰杏 是同一张产品标准卡；
             # 只在该标准色号确实命中时放行，避免把 4 号藏蓝当 4 号浅蓝。
             alias_ok = test_color_equivalent(target, rec_colors)
             pattern_ok = request_is_pattern(req) and record_is_combo(rec)
@@ -576,7 +576,7 @@ def is_test_table_standard(rec, req=None):
 
 
 def _color_family(text):
-    """把中文颜色名归到可比对的大类（只用于测试表无颜色字段时按图选卡）。"""
+    """把中文颜色名归到可比对的大类（只用于标准色集合无颜色字段时按图选卡）。"""
     c = norm_color(str(text or '').strip())
     if not c:
         return ''
@@ -606,7 +606,7 @@ def _color_family(text):
 
 
 def image_color_family(path):
-    """取缩略图中央服装块的主色，给没有颜色列的测试表卡做同码消歧。"""
+    """取缩略图中央服装块的主色，给没有颜色列的标准色集合卡做同码消歧。"""
     if not path:
         return ''
     try:
@@ -644,7 +644,7 @@ def image_color_family(path):
 
 
 def record_text_color_score(rec, req):
-    """把测试表记录里所有颜色/面料文字与色单目标比一遍，按文字命中排序。"""
+    """把标准色集合记录里所有颜色/面料文字与色单目标比一遍，按文字命中排序。"""
     target = str(getattr(req, 'target', '') or getattr(req, 'color', '') or '').strip()
     if not target:
         return 0
@@ -659,7 +659,7 @@ def record_text_color_score(rec, req):
 
 
 def image_color_score(rec, req):
-    """测试表同色号多张图时，用图片主色把与色单颜色相符的卡排前面。"""
+    """标准色集合同色号多张图时，用图片主色把与色单颜色相符的卡排前面。"""
     target = str(getattr(req, 'target', '') or getattr(req, 'color', '') or '').strip()
     tf = _color_family(target)
     if not tf:
@@ -677,16 +677,16 @@ def image_color_score(rec, req):
 
 
 def test_table_candidate(rec, req=None):
-    """严格查测试表时的候选底线：标准色号对上，且产品款号/面料品名对得上。
+    """严格查标准色集合时的候选底线：标准色号对上，且产品款号/面料品名对得上。
 
-    不拿正式表或共享盘兜底，也不因为测试表颜色中文写得粗就整条丢掉。
+    不拿正式表或共享盘兜底，也不因为标准色集合颜色中文写得粗就整条丢掉。
     是否绿色「标准色」仍由 is_test_table_standard 再判一次。
     """
     rec = rec or {}
-    if not str(rec.get('sheet') or '').startswith('测试表'):
+    if not str(rec.get('sheet') or '').startswith('标准色集合'):
         return False
     if not is_standard_record(rec):
-        # 测试表有些记录没有勾「标准色」，但「厂家/面料品名/色号」
+        # 标准色集合有些记录没有勾「标准色」，但「厂家/面料品名/色号」
         # 字段是真实存在的；严格模式应显示“表内未标”，不能直接当无此色。
         if req is None:
             return False
@@ -695,7 +695,7 @@ def test_table_candidate(rec, req=None):
     std = (getattr(req, 'std_code', '') or getattr(req, 'seq', '') or '').strip().strip('#')
     if not std or not test_table_code_exact(rec, std):
         return False
-    # 测试表同一张图可能被复制到多条记录（E2T= DSC139282-A，ECbv=W400），
+    # 标准色集合同一张图可能被复制到多条记录（E2T= DSC139282-A，ECbv=W400），
     # 色号是字母+数字时必须看这行自己的色号，不能拿同图的 W400 记录顶 DSC。
     rec_code = norm_code(rec.get('code'))
     std_norm = norm_code(std)
@@ -710,17 +710,17 @@ def test_table_candidate(rec, req=None):
         # 用完整厂家（含“纺织/布行”）判，避免被 is_color_text 误杀。
         brand = str(getattr(req, 'vendor', '') or brand)
     maker = record_maker(rec)
-    # 厂家字段必须对得上；测试表里同款号同色号的不同厂家不能互相顶替。
+    # 厂家字段必须对得上；标准色集合里同款号同色号的不同厂家不能互相顶替。
     if brand and maker and not is_color_text(brand):
         b_norm = product_code_key(brand) or brand
         m_norm = product_code_key(maker) or maker
         if b_norm not in m_norm and m_norm not in b_norm:
             # 杰盛毛纱 vs 杰盛纺织 是同一家，不能用全串包含把整组 601 卡判死。
-            # HX6002 这类厂内共用色卡会在测试表里标不同供样厂（宏兴/瑞利/潮艺），
+            # HX6002 这类厂内共用色卡会在标准色集合里标不同供样厂（宏兴/瑞利/潮艺），
             # 只要面料编码完全一致，厂家字段不能把真实标准卡挡成“无此色”。
             if not _same_fabric_code(req, rec) and not _test_record_brand_match(req, rec):
                 return False
-    # 厂家 + 面料品名 + 色号三项同时命中时，测试表这条记录就是权威：
+    # 厂家 + 面料品名 + 色号三项同时命中时，标准色集合这条记录就是权威：
     # 不能再被颜色中文（如“浅色配白色深色配黑色”）或组合卡判断挡掉。
     if code:
         note_blob = product_code_key(
@@ -737,7 +737,7 @@ def test_table_candidate(rec, req=None):
             return True
         if note_blob and product_code_key(code) in note_blob:
             return True
-        # 测试表有品名字段时，同厂家同色号但面料品名不同的记录一律不算。
+        # 标准色集合有品名字段时，同厂家同色号但面料品名不同的记录一律不算。
         return False
     # 10027（牛奶丝双面磨毛）这类色单没有单独款号，只剩「厂家 + 面料品名 + 色号」：
     # 不能只靠厂家同就放行同厂家的其他面料卡，必须有品名/别名证据。
@@ -774,8 +774,8 @@ def test_table_candidate(rec, req=None):
         # 字段为空又没有款号证据的卡不再靠颜色碰运气。
         if not fabric_name and len(std) > 2:
             return False
-        # 测试表本身没有写明这个产品款号时，用颜色/花型证据兜底，
-        # 不能因为测试表字段少就把真实测试卡整条清空。
+        # 标准色集合本身没有写明这个产品款号时，用颜色/花型证据兜底，
+        # 不能因为标准色集合字段少就把真实测试卡整条清空。
         if not (color_ok or request_is_pattern(req)):
             return False
     return True
@@ -1204,13 +1204,13 @@ def _apply_wf_fields(req, fabric):
             if rest:
                 req.code = rest[:40]
     # 「潮艺HX6002印花-WF090」这类“厂家前缀+面料品名+印花”不要拆成
-    # “潮艺6002”；真正的面料品名是 HX6002，否则测试表按字段查不到。
+    # “潮艺6002”；真正的面料品名是 HX6002，否则标准色集合按字段查不到。
     code = (req.code or '').strip()
     if code and re.search(r'[\u4e00-\u9fff]', code):
         for m in re.finditer(r'(?<![A-Za-z0-9])([A-Za-z]{2,}\d{2,}[A-Za-z0-9]*)', fabric or ''):
             cand = m.group(1)
             # (WFxxx) 是内部色组编号，不是面料品名。以前这里把 WF111/WF006
-            # 抽成 code，确认表“品名”就显示成 WF111，测试表按品名永远对不上。
+            # 抽成 code，确认表“品名”就显示成 WF111，标准色集合按品名永远对不上。
             if re.fullmatch(r'(?:WF|wf)\d{1,6}', cand):
                 continue
             if norm_code(cand) != norm_code(req.std_code):
@@ -1370,7 +1370,7 @@ _GENERIC_FABRIC_SUFFIX = ('布', '布行', '纺织', '面料', '针织', '服饰
 
 
 def _fabric_name_is_generic(name, req):
-    """测试表把「面料品名」写成厂家简称（盛氏布）时，不能当真实品名。
+    """标准色集合把「面料品名」写成厂家简称（盛氏布）时，不能当真实品名。
 
     只在该名称没有数字、长度很短、且以本次色单厂家根名开头时成立；
     ST2503、日本棉、彩棉拉架 这类有信息量的名称不在此列。
@@ -1385,8 +1385,8 @@ def _fabric_name_is_generic(name, req):
     return any(n.endswith(sfx) for sfx in _GENERIC_FABRIC_SUFFIX)
 
 
-# 测试表颜色口径：测试表没有独立“颜色”列，颜色多是从图片文件名推出来的。
-# 产品侧同一张标准卡在色单/测试表里常用不同中文色名（如燕麦灰=白花灰、
+# 标准色集合颜色口径：标准色集合没有独立“颜色”列，颜色多是从图片文件名推出来的。
+# 产品侧同一张标准卡在色单/标准色集合里常用不同中文色名（如燕麦灰=白花灰、
 # 肉蔻色/烟紫=灰杏），这类是同一张测试卡，不能因为中文色差就判“无此色”。
 TEST_COLOR_EQUIV = {
     '燕麦灰': ('白花灰', '花灰', '浅花灰'),
@@ -1402,7 +1402,7 @@ TEST_COLOR_EQUIV = {
 
 
 def test_color_equivalent(target, rec_colors):
-    """测试表专用颜色同义判断；只覆盖已确认的色名口径，不做无边界泛化。"""
+    """标准色集合专用颜色同义判断；只覆盖已确认的色名口径，不做无边界泛化。"""
     t = str(target or '').strip()
     if not t:
         return False
@@ -1420,13 +1420,13 @@ def test_color_equivalent(target, rec_colors):
 
 def record_fabric_name(rec):
     """从图片记录里取“面料品名/款号”（如 SD322、SD2503、HX6002）。
-    测试表截图的列头就是「面料品名」，不能拿色单里的产品名照搬。
+    标准色集合截图的列头就是「面料品名」，不能拿色单里的产品名照搬。
 
-    测试表的值必须收敛到 108 个真实品名之一；C-41428、D-12 这类编码
+    标准色集合的值必须收敛到 108 个真实品名之一；C-41428、D-12 这类编码
     或旧索引里的错误别名一律不显示，认不出时宁可返回空。
     """
     rec = rec or {}
-    is_test = str(rec.get('sheet') or '').startswith('测试表')
+    is_test = str(rec.get('sheet') or '').startswith('标准色集合')
     for key in ('fabric_name', '面料品名', 'product_code'):
         v = str(rec.get(key) or '').strip()
         if v:
@@ -1454,10 +1454,10 @@ def record_fabric_name(rec):
 
 
 def fabric_field_matches(fabric_name, fabric_text):
-    """测试表的「面料品名」常常比色单短：
-    色单「40d涤安网布植绒HY246-82」，测试表只写「40d涤氨网布」。
+    """标准色集合的「面料品名」常常比色单短：
+    色单「40d涤安网布植绒HY246-82」，标准色集合只写「40d涤氨网布」。
     只做“面料品名是色单面料的子串”这一种有把握的匹配；
-    HY246 是款式码，不是测试表的面料品名。
+    HY246 是款式码，不是标准色集合的面料品名。
     """
     name = norm_code(fabric_name).replace('涤安', '涤氨').replace('植绒', '')
     text = norm_code(fabric_text).replace('涤安', '涤氨').replace('植绒', '')
@@ -1468,9 +1468,9 @@ def fabric_field_matches(fabric_name, fabric_text):
 
 
 def record_fabric_alias_match(rec, req, code=None):
-    """测试表同一色组的面料别名也要认。
+    """标准色集合同一色组的面料别名也要认。
 
-    测试表的「面料品名」常写内部编号（C-41428），但同组记录里会附带
+    标准色集合的「面料品名」常写内部编号（C-41428），但同组记录里会附带
     真实品类（彩棉拉架）。色号、厂家已经对上时，用这组别名补齐品名证据，
     避免明明是正确的标准卡却被判成低置信。
     """
@@ -1514,7 +1514,7 @@ def _maker_display(value):
 
 
 def record_maker(rec):
-    """从图片记录里取厂家；测试表很多记录 manufacturer 为空，但文件名里有盛氏。"""
+    """从图片记录里取厂家；标准色集合很多记录 manufacturer 为空，但文件名里有盛氏。"""
     rec = rec or {}
     for key in ('manufacturer', 'factory', '厂家'):
         v = str(rec.get(key) or '').strip()
@@ -1535,13 +1535,13 @@ def record_maker(rec):
 
 
 def heal_test_fields(records):
-    """旧版索引里的测试表记录可能没有厂家/面料品名字段。
+    """旧版索引里的标准色集合记录可能没有厂家/面料品名字段。
     不改原始单元格，只从图片记录的文件名补回字段，避免用户升级后仍按旧索引
-    出现“测试表明明有、但厂家/品名对不上”的情况。
+    出现“标准色集合明明有、但厂家/品名对不上”的情况。
     """
     changed = 0
     for rec in records or []:
-        if not str((rec or {}).get('sheet') or '').startswith('测试表'):
+        if not str((rec or {}).get('sheet') or '').startswith('标准色集合'):
             continue
         cur = str(rec.get('manufacturer') or '').strip()
         maker = record_maker(rec)
@@ -1552,7 +1552,7 @@ def heal_test_fields(records):
         fabric_cur = canonical_test_fabric(fabric_raw)
         if fabric_cur and fabric_cur != fabric_raw:
             # 旧索引把单选字段学成 C-41428 / WF002 / Z30097 这类编码；
-            # 统一收敛到测试表真实品名，避免结果行误导用户。
+            # 统一收敛到标准色集合真实品名，避免结果行误导用户。
             rec['fabric_name'] = fabric_cur
             changed += 1
         elif fabric_raw and not fabric_cur:
@@ -1571,7 +1571,7 @@ _FABRIC_ALIAS_CACHE = {'id': None, 'aliases': {}}
 
 
 def _fabric_terms(text):
-    """从一条记录里抽“面料品类词”，用来把测试表的品名/款号与色单品名连起来。
+    """从一条记录里抽“面料品类词”，用来把标准色集合的品名/款号与色单品名连起来。
 
     只收 3 个字以上的真实品类（彩棉拉架 / 高弹包芯纱 / 日本棉 / 世博绒），
     不让「拉架」「棉」这类两个字泛词互相冒充。
@@ -1605,7 +1605,7 @@ def _prune_fabric_terms(terms):
 
 
 def alias_test_table_fallback(req, records):
-    """严格查询完全没候选时，用测试表「同品名组」的唯一一张卡兜底。
+    """严格查询完全没候选时，用标准色集合「同品名组」的唯一一张卡兜底。
 
     只在字段匹配失败（例如 A73 只写 image.png）时启用；要求：
     色号精确、厂家同根、品名组别名、标准卡、颜色不冲突，且全表唯一。
@@ -1616,7 +1616,7 @@ def alias_test_table_fallback(req, records):
         return None
     hits = []
     for rec in records or []:
-        if not str((rec or {}).get('sheet') or '').startswith('测试表'):
+        if not str((rec or {}).get('sheet') or '').startswith('标准色集合'):
             continue
         if not is_standard_record(rec) or not test_table_code_exact(rec, std):
             continue
@@ -1640,19 +1640,19 @@ def alias_test_table_fallback(req, records):
 
 
 def prepare_fabric_aliases(records):
-    """把测试表同一「面料品名」组里的真实品类写成别名，供匹配时记牢。
+    """把标准色集合同一「面料品名」组里的真实品类写成别名，供匹配时记牢。
 
     例：C-41428 组里有「瑞利彩棉拉架 / 瑞利180g彩棉拉架」，
     即使 A73 这条本身只写 image.png，也能认出它是彩棉拉架；
     LS063 组里有「天壹毛纱-2/28S高弹包芯纱」，就能认出高弹包芯纱。
-    这不是放宽颜色匹配，只是把测试表已有的品名/厂家字段补成可用的产品证据。
+    这不是放宽颜色匹配，只是把标准色集合已有的品名/厂家字段补成可用的产品证据。
     """
     records = records or []
     heal_test_fields(records)
     by_name = {}
     by_maker_name = {}
     for rec in records:
-        if not str((rec or {}).get('sheet') or '').startswith('测试表'):
+        if not str((rec or {}).get('sheet') or '').startswith('标准色集合'):
             continue
         fn = record_fabric_name(rec)
         if not fn:
@@ -1667,7 +1667,7 @@ def prepare_fabric_aliases(records):
         if maker:
             by_maker_name.setdefault((maker.upper(), fn.upper()), set()).update(terms)
     for rec in records:
-        if not str((rec or {}).get('sheet') or '').startswith('测试表'):
+        if not str((rec or {}).get('sheet') or '').startswith('标准色集合'):
             continue
         fn = record_fabric_name(rec)
         if not fn:
@@ -1704,7 +1704,7 @@ def record_fabric_aliases(rec):
 
 
 def fabric_alias_matches(rec, fabric_text, req_code=''):
-    """测试表这条记录的品名/同组品类，是否真的出现在色单面料里。
+    """标准色集合这条记录的品名/同组品类，是否真的出现在色单面料里。
 
     不能拿「棉拉架」这种短词去匹配「彩棉拉架」：彩棉拉架和普通棉拉架
     是两种面料，短词会把盛氏 SD301 的色单错误放行到瑞利日本棉卡上。
@@ -1775,10 +1775,10 @@ def product_label(rec):
         v = str(rec.get(key) or '').strip()
         if v and not is_color_text(v):
             return v[:24]
-    # 测试表真正的“品名”优先取图片文件名里的产品名（273 是
+    # 标准色集合真正的“品名”优先取图片文件名里的产品名（273 是
     # 200G仿棉拉架定制版）；没有写产品名时才回退到「面料品名」字段。
-    if str(rec.get('sheet') or '').startswith('测试表'):
-        # 测试表「面料品名」是唯一权威字段：10027（牛奶丝双面磨毛）
+    if str(rec.get('sheet') or '').startswith('标准色集合'):
+        # 标准色集合「面料品名」是唯一权威字段：10027（牛奶丝双面磨毛）
         # 不能被文件名里的 190g 截断，也不能回退成 WF002。
         fname_code = record_fabric_name(rec)
         if fname_code and not is_color_text(fname_code):
@@ -2386,11 +2386,11 @@ def extract_fabric_name(fabric):
     segments = re.split(r'[-–—|]+', s)
     # 色单里本来没有“款号”，10027 是面料品名的一部分：
     #   华楹满江红纺织-10027-190g牛奶丝双面磨毛-1
-    # 测试表的面料品名就是「10027（牛奶丝双面磨毛）」。
+    # 标准色集合的面料品名就是「10027（牛奶丝双面磨毛）」。
     # 不能把 10027 拆成款号，也不能把品名截成「190g牛奶丝」。
     for i in range(len(segments) - 2):
         raw_num = segments[i].strip()
-        # 测试表图片备注常带 `_大身_厂家-10027-190g...` 前缀，
+        # 标准色集合图片备注常带 `_大身_厂家-10027-190g...` 前缀，
         # 10027 会和厂家粘在同一段末尾，不能因此漏掉。
         num_match = re.search(r'(?<![0-9])(\d{4,5})$', raw_num)
         num = num_match.group(1) if num_match else raw_num
@@ -2785,6 +2785,15 @@ def normalize_order_line(raw):
     return wrapped['head'] + body
 
 
+# 只识别紧跟数字标准色的打色备注，独立的 AD 色号仍可正常查询。
+_DYE_NOTE = re.compile(r'(-\s*(\d+)\s*[#＃])\s*[（(]\s*(AD\d{4}-[A-Z])\s*[）)]', re.I)
+
+
+def dye_tips(text):
+    return list(dict.fromkeys(f'-{m[2]}# 是标准色号，{m[3].upper()} 是打色色号'
+                              for m in _DYE_NOTE.finditer(text or '')))
+
+
 def parse_requests(text):
     reqs = []
     for raw in text.splitlines():
@@ -2820,6 +2829,8 @@ def parse_requests(text):
             for color, body in blocks:
                 reqs.extend(parse_requests(f'{color}-[{body}]'))
             continue
+        original = line
+        line = _DYE_NOTE.sub(r'\1', line)
         if '[' in line and '"' in line:
             head = line.split('[', 1)[0]
             color = re.sub(r'[-—:：\s]+$', '', head).strip()
@@ -2836,7 +2847,7 @@ def parse_requests(text):
             pm_part = re.match(r'^(上衣|卫衣|半身裙|裤子|下装|大身(?:A|B)?(?:\s*[,，]\s*(?:大身|口袋|前片|后片))?|领子|领口|袖子|袖口|'
                                r'口袋|罗纹|下摆|门襟|帽|抹胸|背心|外套|短裤|休闲裤)\s*[:：]', seg if items else '')
             part = pm_part.group(1) if pm_part else ''
-            req = Request(color, fabric, inner, line, part)
+            req = Request(color, fabric, inner, original, part)
             req.stripe_codes, req.is_stripe = _line_stripe_codes(line)
             # ERP 常见：面料款 + 标准色号 + (WF底布号)，例如
             # SF3550-HTC-11431(WF010) / 金托卡088-29(WF003)。
@@ -2880,7 +2891,7 @@ def parse_requests(text):
             inner = _color_inner(body)
             if not color:
                 color = pcolor
-            req = Request(color, fabric or body, inner, line)
+            req = Request(color, fabric or body, inner, original)
             req.stripe_codes, req.is_stripe = _line_stripe_codes(line)
             std_code = _std_code_for_request(fabric or body, req.seq or seq)
             if std_code:
@@ -2905,7 +2916,7 @@ def parse_requests(text):
             paren = re.search(r'[（(]([^）)]+)[）)]', body)
             inner = _color_inner(body)
             # 颜色没切出来也保留请求：靠款号/色号精确匹配，不再把整行当颜色
-            req = Request(color, fabric or body, inner, line, part)
+            req = Request(color, fabric or body, inner, original, part)
             req.stripe_codes, req.is_stripe = _line_stripe_codes(line)
             std_code = _std_code_for_request(fabric or body, req.seq or seq)
             if std_code:
@@ -2953,7 +2964,7 @@ def parse_requests(text):
         r.seq = re.sub(r'\s+[\u4e00-\u9fff].*$', '', _clean_seq_text(r.seq)).strip()
         r.std_code = re.sub(r'\s+[\u4e00-\u9fff].*$', '', _clean_seq_text(r.std_code)).strip()
         r.code = _clean_seq_text(r.code)
-        _apply_authoritative(getattr(r, 'raw', ''), [r])
+        _apply_authoritative(_DYE_NOTE.sub(r'\1', r.raw), [r])
         _apply_denim_fields(r)
         fabric_code, card = _explicit_fabric_card(r.fabric)
         if (card and not r.is_denim and not r.is_stripe
@@ -2967,7 +2978,7 @@ def parse_requests(text):
         if re.match(r'^\d{4,5}（.+）$', (r.fabric_name or '').strip()):
             r.code = ''
         # 兜底：解析阶段把「潮艺HX6002印花」拆成「潮艺6002」时，
-        # 以面料里真正带数字的英文品名 HX6002 为准，否则测试表按字段查不到。
+        # 以面料里真正带数字的英文品名 HX6002 为准，否则标准色集合按字段查不到。
         if r.code and re.search(r'[\u4e00-\u9fff]', r.code):
             for m in re.finditer(r'(?<![A-Za-z0-9])([A-Za-z]{2,}\d{2,}[A-Za-z0-9]*)',
                                  r.fabric or ''):
@@ -3338,7 +3349,7 @@ def std_struct_hit(rec, code):
 
 
 def test_table_code_exact(rec, code):
-    """测试表严格查色只用结构字段：std_code / code / codes。
+    """标准色集合严格查色只用结构字段：std_code / code / codes。
 
     不能把面料备注里的 `HX6002-52` 当成色号 52 命中；
     WF122 的备注里提到 52，但它自己的标准色号是 WF122，不是 52。
@@ -3346,8 +3357,8 @@ def test_table_code_exact(rec, code):
     c = norm_code(code).strip().strip('#')
     if not c:
         return False
-    # 测试表把天壹 9213 写成 E9213；E 只是测试表的色卡前缀，
-    # 不能因为多一个 E 就把 9213 判成“测试表没有”，用户会看到整组缺卡。
+    # 标准色集合把天壹 9213 写成 E9213；E 只是标准色集合的色卡前缀，
+    # 不能因为多一个 E 就把 9213 判成“标准色集合没有”，用户会看到整组缺卡。
     variants = {c}
     if re.fullmatch(r'E\d{2,5}', c, re.I):
         variants.add(c[1:])
@@ -3357,7 +3368,7 @@ def test_table_code_exact(rec, code):
     for key in ('std_code', 'code'):
         if norm_code(rec.get(key)) in variants:
             return True
-    # 测试表的印花记录常把 50 写成「50号花」；数字色号仍按同一个标准色处理。
+    # 标准色集合的印花记录常把 50 写成「50号花」；数字色号仍按同一个标准色处理。
     if c.isdigit():
         for key in ('std_code', 'code'):
             for suffix in ('号花', '号条纹'):
@@ -3410,9 +3421,9 @@ def std_code_in_rec(rec, code, include_text=True):
 
 
 def _test_record_evidence(req, rec):
-    """测试表记录是否留下了与色单同厂家/同款号的证据。
+    """标准色集合记录是否留下了与色单同厂家/同款号的证据。
 
-    测试表没有中文颜色列，色号 15/38/11 会跨面料重复；只有 image.png 的记录
+    标准色集合没有中文颜色列，色号 15/38/11 会跨面料重复；只有 image.png 的记录
     不能仅凭色号就当标准卡。图片文件名里的“盛丰纺织-SF3550-11号”这类信息，
     才是把同色号记录收窄到正确面料的证据。
     结构化字段里的厂家（manufacturer）是同一证据，不能因为图片名是
@@ -3425,7 +3436,7 @@ def _test_record_evidence(req, rec):
         if rb and mb and (rb == mb or rb in mb or mb in rb):
             return True
     # 面料品名编码完全一致（HX6002）时，本身就是比“供样厂家”更强的证据：
-    # 同一张卡在测试表里可能标宏兴/瑞利/潮艺，厂家字段不一致不能判无。
+    # 同一张卡在标准色集合里可能标宏兴/瑞利/潮艺，厂家字段不一致不能判无。
     if _same_fabric_code(req, rec):
         return True
     raw = norm_code(' '.join(str(rec.get(k) or '') for k in
@@ -3454,9 +3465,9 @@ def _brand_root(name):
 
 
 def _same_fabric_code(req, rec):
-    """色单面料编码与测试表品名严格同一编码（HX6002 == HX6002）。
+    """色单面料编码与标准色集合品名严格同一编码（HX6002 == HX6002）。
 
-    测试表里同一张 HX6002 卡会被不同厂家重复标注（宏兴/瑞利/潮艺），
+    标准色集合里同一张 HX6002 卡会被不同厂家重复标注（宏兴/瑞利/潮艺），
     厂家字段对不上时不能直接判无此色；但必须品名编码完全一致，
     不能用同色号的其他面料卡顶替。
     """
@@ -3480,7 +3491,7 @@ def _request_fabric_code(req):
 
 
 def _test_record_brand_match(req, rec):
-    """测试表同色号会跨厂家重复；厂家对不上时不能拿别家的标准图。"""
+    """标准色集合同色号会跨厂家重复；厂家对不上时不能拿别家的标准图。"""
     brand = getattr(req, 'brand', '') or ''
     maker = record_maker(rec)
     rb, mb = _brand_root(brand), _brand_root(maker)
@@ -3501,7 +3512,7 @@ def same_std_fallback_ok(req, rec, std_req):
     """
     if not std_req:
         return False
-    if not str(rec.get('sheet') or '').startswith('测试表'):
+    if not str(rec.get('sheet') or '').startswith('标准色集合'):
         return False
     if not test_table_code_exact(rec, std_req):
         return False
@@ -3513,9 +3524,9 @@ def same_std_fallback_ok(req, rec, std_req):
 
 
 def _test_record_product_evidence(req, rec):
-    """测试表候选必须和色单指向同一块面料，不能只靠“同厂家”放行。
+    """标准色集合候选必须和色单指向同一块面料，不能只靠“同厂家”放行。
 
-    测试表的 image.png 记录只保留厂家名，同厂家不同款号（W109 vs Z30097）
+    标准色集合的 image.png 记录只保留厂家名，同厂家不同款号（W109 vs Z30097）
     会互相冒充；这里要求款号/品名真的对上，或备注里出现色单款号。
     面料品名是 WF002/C-41428 这类内部色组编号时，允许用备注里的款号 99308 兜底。
     """
@@ -3538,7 +3549,7 @@ def _test_record_product_evidence(req, rec):
         if req_code and req_code in raw and re.fullmatch(r'(?:WF|C-?)\d+', product, re.I):
             return True
         return False
-    # 测试表品名选项没映射出来时，不能凭“同厂家+同色号”就当成本款卡：
+    # 标准色集合品名选项没映射出来时，不能凭“同厂家+同色号”就当成本款卡：
     # 17 号既有 HX6002，也有 HX9006/N86776，必须先在记录文字里见到款号。
     if req_code:
         raw_all = product_code_key(' '.join(str(rec.get(k) or '') for k in
@@ -3566,7 +3577,7 @@ def _request_color_targets(req):
 
 def _note_color_hints(rec):
     """颜色列为空时，从面料备注/文件名里的“(肉蔻色)”等括号色名补回颜色。
-    只用于测试表标准卡：色库里大量 CA/AC 卡的颜色列是空的，但
+    只用于标准色集合标准卡：色库里大量 CA/AC 卡的颜色列是空的，但
     fabric_note 明确写了 “肉蔻色-[...] (肉蔻色)”，丢掉就会误判成无此色。
     """
     txt = ' '.join(str(rec.get(k) or '') for k in ('fabric_note', 'fname', 'fabric'))
@@ -3592,17 +3603,17 @@ def score_dd(req, rec, allowed_sheets=None, sheet_hint='', group_code=False, gro
     组里的 HX6002），不能因为本行缺款号就把它判成同码异色。
     """
     colors = []
-    # 测试表标准卡只认“结构色号精确命中”：同厂家同颜色的另一张卡
-    # 不能因为 is_std 标记就被抬到 TOP1；否则测试表里的同色号跨面料记录
+    # 标准色集合标准卡只认“结构色号精确命中”：同厂家同颜色的另一张卡
+    # 不能因为 is_std 标记就被抬到 TOP1；否则标准色集合里的同色号跨面料记录
     # 会把真正缺失的标准色变成一张“看起来对”的错卡。
-    if str(rec.get('sheet') or '').startswith('测试表') and rec.get('is_std'):
+    if str(rec.get('sheet') or '').startswith('标准色集合') and rec.get('is_std'):
         std = (getattr(req, 'std_code', '') or getattr(req, 'seq', '') or '').strip()
         if std and not test_table_code_exact(rec, std):
             return None
-        # 测试表同一个色号会在多个面料上重复（code=3 既可能是 HX6002，
+        # 标准色集合同一个色号会在多个面料上重复（code=3 既可能是 HX6002，
         # 也可能是 N86776）。色号对上还不够，必须留下同厂家/同款号/同品名的证据；
         # 否则同色号的其他面料卡会抢走本款的标准图。
-        # 测试表标准卡的颜色名和色单目标必须对得上；白花灰≠燕麦灰、中咖≠卡其色
+        # 标准色集合标准卡的颜色名和色单目标必须对得上；白花灰≠燕麦灰、中咖≠卡其色
         # 这类“同色号不同颜色”不能当成同一张标准色。
         targets = _request_color_targets(req)
         rec_colors = [c for c in (rec.get('colors') or []) if c]
@@ -3617,7 +3628,7 @@ def score_dd(req, rec, allowed_sheets=None, sheet_hint='', group_code=False, gro
                 return None
         req_code = norm_code(getattr(req, 'code', '') or '')
         if req_code and not _test_record_brand_match(req, rec):
-            # 同一面料编码（HX6002）只是供样厂家不同时，测试表卡仍然有效；
+            # 同一面料编码（HX6002）只是供样厂家不同时，标准色集合卡仍然有效；
             # 不是同一编码的卡继续按厂家守卫拒绝。
             if not _same_fabric_code(req, rec):
                 return None
@@ -3673,7 +3684,7 @@ def score_dd(req, rec, allowed_sheets=None, sheet_hint='', group_code=False, gro
     raw = ' '.join(str(v or '') for v in field_values)
     # 结构化款号字段（不含备注/文件名）：没有色名、只有印花代码时，只认这些字段，
     # 避免“WF117”只是备注里提了一嘴的布料被当成印花图。
-    # 测试表的厂家/面料品名来自单选字段映射，必须算结构化证据；
+    # 标准色集合的厂家/面料品名来自单选字段映射，必须算结构化证据；
     # 否则 image.png 记录只写 42，HX6002 永远命中不了款号。
     structured_raw = ' '.join(str(v or '') for v in (
         [rec.get('sku'), rec.get('code')] + list(rec.get('codes') or [])
@@ -3978,14 +3989,14 @@ def score_dd(req, rec, allowed_sheets=None, sheet_hint='', group_code=False, gro
                 break
 
     if not code_hit and color_score == 0 and not pair_hit and not fallback:
-        # 测试表/标准表有些记录只有色号和图片，没有中文颜色列；
+        # 标准色集合/标准表有些记录只有色号和图片，没有中文颜色列；
         # 只要它是本表标准记录、色号已命中，就不能因为没有颜色文本被丢掉。
         if not (alpha_seq and seq_hit) and not (is_standard_record(rec) and seq_hit):
             return None
-    # 测试表没有中文颜色列，同色号跨面料重复时只靠色号会拿错图。
-    # 色单里写了厂家/款号时，测试表记录必须在图片文件名或备注里留下同厂家/同款号证据；
-    # 只有 image.png、没有任何面料信息的测试表记录不能默认当标准卡。
-    if (rec.get('sheet') == '测试表 · 全品类'
+    # 标准色集合没有中文颜色列，同色号跨面料重复时只靠色号会拿错图。
+    # 色单里写了厂家/款号时，标准色集合记录必须在图片文件名或备注里留下同厂家/同款号证据；
+    # 只有 image.png、没有任何面料信息的标准色集合记录不能默认当标准卡。
+    if (rec.get('sheet') == '标准色集合'
             and (req.brand or req.code)
             and not _test_record_evidence(req, rec)):
         return None
@@ -4331,12 +4342,12 @@ def match_requests(reqs, recs, dd_recs=None, topn=6, dd_topn=5):
                 g_code, g_hits = group_meta.get(str(rec.get('sku') or '').strip(), (False, 0))
                 s = score_dd(req, rec, allowed_sheets, sheet_hint=sheet_hint,
                              group_code=g_code, group_hits=g_hits)
-                # 测试表标准卡即使图片打分偏低，也必须进候选：
+                # 标准色集合标准卡即使图片打分偏低，也必须进候选：
                 # A73/C-41428 这类测试卡颜色列为空、品名是内部编号，
                 # 打分容易低于阈值，但三项证据（厂家+品名别名+标准色号）已对上。
                 std_ok = bool(
                     std_req
-                    and str(rec.get('sheet') or '').startswith('测试表')
+                    and str(rec.get('sheet') or '').startswith('标准色集合')
                     and record_fabric_name(rec)
                     and rec.get('fabric_aliases')
                     and record_fabric_alias_match(rec, req, req.code)
@@ -4351,7 +4362,7 @@ def match_requests(reqs, recs, dd_recs=None, topn=6, dd_topn=5):
                          or str(record_fabric_name(rec) or '').upper().startswith('HX')))
                 if (s and s >= 50) or std_ok:
                     ensure_product(rec, req, cn)
-                    # 三项证据都齐全的测试表标准卡（厂家/品名别名/标准色号），
+                    # 三项证据都齐全的标准色集合标准卡（厂家/品名别名/标准色号），
                     # 图片分再低也不能显示成“低置信”。只抬这类严格卡，
                     # 不能把所有同码卡一起抬高，否则会放大同色号错图。
                     base = max(s or 0, 1)
@@ -4635,7 +4646,7 @@ def match_print_requests(reqs, dd_recs=None, topn=8):
         seq = req.seq or ''
         target = req.target or req.color
         fabric = req.fabric or ''
-        # 潮艺HX6002印花必须落在测试表的“潮艺6002”品名上；
+        # 潮艺HX6002印花必须落在标准色集合的“潮艺6002”品名上；
         # 不能拿同样在 text 里出现 WFxxx 的南翔晴棉/高弹包芯纱卡顶替。
         is_chaoyi_print = ('潮艺' in fabric and 'HX6002' in fabric)
         brand = req.brand or ''
@@ -4643,7 +4654,7 @@ def match_print_requests(reqs, dd_recs=None, topn=8):
         for rec in recs:
             blob = _print_rec_blob(rec)
             if is_chaoyi_print:
-                # 只认测试表里真正标成“潮艺6002”的标准印花卡；
+                # 只认标准色集合里真正标成“潮艺6002”的标准印花卡；
                 # 2-锦高弹里同样带“潮艺HX6002印花”字样的成衣图不能顶标准卡，
                 # 否则 WF120 会拿 EZtrd385 的成衣图冒充，品名还变成 HX6002。
                 rec_name = str(rec.get('fabric_name') or '')

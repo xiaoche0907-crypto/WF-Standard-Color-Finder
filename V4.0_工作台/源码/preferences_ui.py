@@ -23,7 +23,7 @@ APPEARANCE = [
 ]
 QUERY = [
     ('scope', '默认查询品类', 'categories'),
-    ('test_only', '默认只查测试表', bool),
+    ('test_only', '默认只查标准色集合', bool),
     ('remember_query', '记住上次查询范围', bool),
     ('auto_select', '自动勾选', ('可靠候选', '手动勾选')),
     ('default_order', '结果默认排序', ('原始顺序', '标准色号', '厂家', '状态')),

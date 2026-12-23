@@ -1,0 +1,101 @@
+﻿from pathlib import Path
+import sys, tempfile, json
+from unittest.mock import patch
+sys.path.insert(0, str(Path(__file__).resolve().parent / '源码'))
+import app_qt_v2 as ui
+from app_qt_v2 import core, dd, QtWidgets, QtCore
+
+ORDER = '''黑色-["大身:林胜纺织-B530-2#（AD5497-B）(WF007)/(黑色)"]
+卡其色-["大身:林胜纺织-B530-3#（AD5957-B）(WF006)/(卡其色)"]'''
+
+
+def check_sync():
+    name, sid = dd.TEST_SHEET
+    assert name == '标准色集合'
+    rows = [{'rid': str(i), 'cells': {'yJ1lLT1': (code, []),
+             'tVX4fBD': ('renWofbSZR', []),
+             'photo': ('', [{'url': 'https://example.invalid/image.jpg', 'name': 'image.jpg'}])}}
+            for i, code in enumerate(['3', 'AD5497-B'])]
+    with patch.object(dd, '_request', return_value=(b'{"data":{"records":"fixture"}}', {})), \
+         patch.object(dd, 'parse_records', return_value=rows), \
+         patch.object(dd, 'fetch_std_info', return_value={}):
+        cards = dd.sheet_items(name, sid, dd.fetch_sheet_rows({}, sid, 1))
+        assert [x['std_code'] for x in cards] == ['3', 'AD5497-B']
+        assert all(x['is_std'] and x['fabric_name'] == 'B530' for x in cards)
+        for row in rows:
+            del row['cells']['yJ1lLT1']
+        try:
+            dd.fetch_sheet_rows({}, sid, 1)
+        except RuntimeError as exc:
+            assert name in str(exc)
+        else:
+            raise AssertionError('缺失色号列时应终止同步')
+    return cards
+
+
+def verify(tmp):
+    cards = check_sync()
+    index = tmp / 'index.json'
+    for card in cards:
+        card['manufacturer'] = '林胜纺织'
+        card['sheet'] = '测试表 · 全品类'
+    index.write_text(json.dumps({'doc': dd.DOC_NODE, 'records': cards}), encoding='utf-8')
+    settings = QtCore.QSettings(str(tmp / 'settings.ini'), QtCore.QSettings.IniFormat)
+    settings.setValue('preferences', json.dumps({'scope': '测试表 · 全品类'}))
+    with patch.object(QtCore, 'QSettings', return_value=settings), \
+         patch.object(dd, 'DD_INDEX', str(index)), \
+         patch.object(core, 'load_cache', return_value={'records': [{}]}) as cache, \
+         patch.object(ui.MainWindow, '_init_tray'), \
+         patch.object(ui.MainWindow, '_automatic_sync'), \
+         patch.object(ui.MainWindow, 'on_update_clicked'):
+        w = ui.MainWindow()
+        w.show()
+        assert w.cat_combo.currentData() == '标准色集合'
+        assert len(w.dd_records) == 2 and all(c['sheet'] == '标准色集合' for c in w.dd_records)
+        assert not w.shared_chip.isChecked() and not w.use_shared and not w.rebuild_btn.isEnabled()
+        cache.assert_not_called()
+        w.shared_chip.click()
+        assert w.use_shared and w.records
+        w.shared_chip.click()
+        assert not w.use_shared
+        w.editor.setPlainText(ORDER)
+        w.update_parsed()
+        QtWidgets.QApplication.processEvents()
+        assert '打色色号' in w.dye_hint.text() and 'AD5957-B' in w.dye_hint.toolTip()
+        assert w.dye_hint.isVisible() and w.dye_hint.height() >= w.dye_hint.heightForWidth(w.dye_hint.width())
+        reqs = core.parse_requests(ORDER)
+        assert [(r.code, r.std_display) for r in reqs] == [('B530', '2'), ('B530', '3')]
+        for strict in (True, False):
+            results, errors = [], []
+            worker = ui.base.SearchThread(reqs, [], w.dd_records, test_only=strict)
+            worker.done.connect(results.extend)
+            worker.failed.connect(errors.append)
+            worker.run()
+            assert not errors and len(results) == 2, errors
+            assert not results[0]['cands']
+            assert results[1]['cands'][0][1]['std_code'] == '3'
+        for i, r in enumerate(reqs):
+            row = ui.ResultRow(i, {'req': r, 'cands': []}, w)
+            with patch.object(w, 'current_row', return_value=row):
+                w.refresh_detail()
+                assert f'-{i+2}#' in w.d_dye.text() and not w.d_dye.isHidden()
+        for code in ('AD5497-B', '2#'):
+            text = ORDER.splitlines()[0].replace('2#（AD5497-B）', code)
+            w.editor.setPlainText(text)
+            w.update_parsed()
+            assert w.dye_hint.isHidden()
+            assert core.parse_requests(text)[0].std_display == code.rstrip('#')
+        with patch.object(core, 'fill_missing_std_from_share') as fill, patch.object(ui.base, 'SearchThread') as worker:
+            w.do_search(reqs)
+            fill.assert_not_called()
+            assert worker.call_args.args[1] == []
+            w._search_timer.stop()
+        w.hide()
+
+
+if __name__ == '__main__':
+    app = QtWidgets.QApplication([])
+    app.setStyleSheet(ui.base.QSS + ui.V2_QSS)
+    with tempfile.TemporaryDirectory() as tmp:
+        verify(Path(tmp))
+    print('PASS')

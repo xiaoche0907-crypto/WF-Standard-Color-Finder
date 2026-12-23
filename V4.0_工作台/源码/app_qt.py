@@ -34,12 +34,12 @@ DANGER_BG = '#FEF2F2'
 
 
 def dd_test_first_pools(category, records):
-    """返回 (测试表优先池, 其他表兜底池)。
+    """返回 (标准色集合优先池, 其他表兜底池)。
 
-    - 全品（category 为空）：先测试表，测试表没有标准卡，才查正式 11 张分表；
-    - 选中测试表：同样先测试表，找不到再正式表；
-    - 选中某个正式分类：仍然先查测试表；只有测试表没有这张卡，才回查该分表。
-    正常操作永远先吃测试表，其他分表只是兜底，不抢主范围。
+    - 全品（category 为空）：先标准色集合，标准色集合没有标准卡，才查正式 11 张分表；
+    - 选中标准色集合：同样先标准色集合，找不到再正式表；
+    - 选中某个正式分类：仍然先查标准色集合；只有标准色集合没有这张卡，才回查该分表。
+    正常操作永远先吃标准色集合，其他分表只是兜底，不抢主范围。
     """
     test_name = dd.TEST_SHEET[0]
     test_recs = [r for r in records if r.get('sheet') == test_name]
@@ -57,7 +57,7 @@ def search_dd_test_first(reqs, shared, records, category='', topn=6, dd_topn=5):
     if not primary:
         return core.match_requests(reqs, shared, other, topn=topn, dd_topn=dd_topn)
     out = core.match_requests(reqs, [], primary, topn=topn, dd_topn=dd_topn)
-    # 测试表优先池里也必须按「厂家+面料品名+色号」字段收窄；
+    # 标准色集合优先池里也必须按「厂家+面料品名+色号」字段收窄；
     # 否则同厂家同色号 1 的 RL062 / RL757 会被一起带出来，用户看到的第二条就是错品名。
     for x in out:
         x['cands'] = [
@@ -65,7 +65,7 @@ def search_dd_test_first(reqs, shared, records, category='', topn=6, dd_topn=5):
             if core.test_table_candidate(r, x['req'])
         ]
         if not x['cands']:
-            # 430/147 这类记录可能被粗排筛掉；按字段直接回扫测试表，
+            # 430/147 这类记录可能被粗排筛掉；按字段直接回扫标准色集合，
             # 不让同一色号的错误产品候选顶上来。
             direct = [r for r in primary
                       if core.test_table_candidate(r, x['req'])]
@@ -84,8 +84,8 @@ def search_dd_test_first(reqs, shared, records, category='', topn=6, dd_topn=5):
                     len(str(r.get('fname') or ''))))
                 x['cands'] = [((core.score_dd(x['req'], r) or 0), r)
                               for r in direct[:topn]]
-    # 测试表优先不等于“测试表有候选就无条件用”：
-    # 测试表里同码异色、组合条纹卡、或产品款号对不上时，必须回正式分表找正确标准卡。
+    # 标准色集合优先不等于“标准色集合有候选就无条件用”：
+    # 标准色集合里同码异色、组合条纹卡、或产品款号对不上时，必须回正式分表找正确标准卡。
     missing = [
         x['req'] for x in out
         if not x.get('_alias_hit')
@@ -618,9 +618,9 @@ class SearchThread(QtCore.QThread):
                     self.reqs, list(dd_recs) + list(self.shared or []), topn=8))
                 return
             if self.test_only:
-                # 用户明确要求“只查测试表”：测试表没有这个色号就留空，
+                # 用户明确要求“只查标准色集合”：标准色集合没有这个色号就留空，
                 # 不拿正式分表或共享盘顶替。候选底线是「标准色号 + 产品款号」
-                # 对上；测试表颜色列常为空或写得粗，不能因此把真实测试卡全清空。
+                # 对上；标准色集合颜色列常为空或写得粗，不能因此把真实测试卡全清空。
                 dd_recs = [r for r in dd_recs
                            if r.get('sheet') == dd.TEST_SHEET[0]]
                 # 严格兜底仅遍历同结构色号行。按原序保留重复卡，精确判定仍交给 core。
@@ -645,7 +645,7 @@ class SearchThread(QtCore.QThread):
                     ]
                     if not kept:
                         # match_requests 的粗排会把「只有色号、面料是 image.png」的
-                        # 测试表卡筛掉（430/147 就是这种）。严格模式直接回扫测试表，
+                        # 标准色集合卡筛掉（430/147 就是这种）。严格模式直接回扫标准色集合，
                         # 同色号多张时按图片主色把正确颜色排前面。
                         q = x['req']
                         std = core.norm_code((q.std_code or q.seq or '').strip().strip('#')).strip('#')
@@ -664,7 +664,7 @@ class SearchThread(QtCore.QThread):
                             direct = [r for r in direct
                                       if (core.record_text_color_score(r, x['req']) >= 75
                                           or core.image_color_score(r, x['req']) >= 80
-                                          # 测试表已能按「厂家+面料品名」字段精确取卡时，
+                                          # 标准色集合已能按「厂家+面料品名」字段精确取卡时，
                                           # 乳白/米黄这类图色会被颜色算法判成白色；
                                           # 不能因此把字段证据正确的 396 黄色标准卡清空。
                                           or (core.record_fabric_name(r)
@@ -706,7 +706,7 @@ class SearchThread(QtCore.QThread):
             if not self.category:
                 # 印花库单独查，不参与标准色混排，避免印花行号/花号污染标准色结果。
                 dd_recs = [r for r in dd_recs if r.get('sheet') != dd.PRINT_SHEET[0]]
-            # 测试表优先；测试表完全没有标准卡时，才回退到其他表（品类选择只限制兜底池）。
+            # 标准色集合优先；标准色集合完全没有标准卡时，才回退到其他表（品类选择只限制兜底池）。
             self.done.emit(search_dd_test_first(
                 self.reqs, self.shared, dd_recs, self.category, topn=6))
             return
@@ -816,10 +816,10 @@ class FixSearchDialog(QtWidgets.QDialog):
         self.cat_combo.setMinimumWidth(200)
         self.cat_combo.setSizeAdjustPolicy(QtWidgets.QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.cat_combo.setToolTip(
-            '默认「全品」= 先查测试表，测试表没有该色再查正式 11 张面料分表；\n'
+            '默认「全品」= 先查标准色集合，标准色集合没有该色再查正式 11 张面料分表；\n'
             '共享盘默认关闭，开启后才兜底。\n\n'
             '分类包含：\n' + dd.CATEGORY_HELP)
-        self.cat_combo.addItem('全品（默认 · 先查测试表）', '')
+        self.cat_combo.addItem('全品（默认 · 先查标准色集合）', '')
         for _name, _sid in dd.ALL_SHEETS:
             idx = self.cat_combo.count()
             _text = ('　↳ ' + dd.sheet_label(_name)
@@ -2706,12 +2706,12 @@ class MainWindow(QtWidgets.QMainWindow):
         self.cat_combo.setMinimumWidth(260)
         self.cat_combo.setMaximumWidth(340)
         self.cat_combo.setToolTip(
-            '默认「全品」= 先查测试表，测试表没有该色再查正式 11 张面料分表；\n'
+            '默认「全品」= 先查标准色集合，标准色集合没有该色再查正式 11 张面料分表；\n'
             '共享盘默认关闭，点右上角「共享盘」按钮开启后才兜底。\n'
             '印花请勾选上方「有印花」，或选「印花大类 · 全部分表」；\n'
             '选「0-印花库」时只查印花库，选具体面料分类时只查该分表。\n\n'
             '分类包含：\n' + dd.CATEGORY_HELP)
-        self.cat_combo.addItem('全品（默认 · 先查测试表）', '')
+        self.cat_combo.addItem('全品（默认 · 先查标准色集合）', '')
         for _name, _sid in dd.ALL_SHEETS:
             idx = self.cat_combo.count()
             _text = ('　↳ ' + dd.sheet_label(_name)
@@ -3153,7 +3153,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.cat_combo.setCurrentIndex(0)
             self.search_btn.setText('查找标准色')
             self.cat_combo.setToolTip(
-                '默认「全品」= 先查测试表，测试表没有该色再查正式 11 张面料分表；\n'
+                '默认「全品」= 先查标准色集合，标准色集合没有该色再查正式 11 张面料分表；\n'
                 '共享盘默认关闭，点右上角「共享盘」按钮开启后才兜底。\n'
                 '印花请勾选左侧「有印花」；选「0-印花库」时只查印花库，\n'
                 '选具体面料分类时只查该分表。\n\n'
@@ -3237,11 +3237,11 @@ class MainWindow(QtWidgets.QMainWindow):
             self.empty_hint.setText('优先匹配面料 + 印花编号/花号；一行可拆大身/领子/上衣/裤子')
         else:
             if category == dd.TEST_SHEET[0]:
-                scope_txt = f'范围：测试表 · 全品类标准色（缺色回退正式表）{shared_note}'
+                scope_txt = f'范围：标准色集合（缺色回退正式表）{shared_note}'
             elif category:
                 scope_txt = f'范围：{dd.sheet_label(category)}{shared_note}'
             else:
-                scope_txt = f'范围：全品 · 先查测试表，缺色回退正式表{shared_note}'
+                scope_txt = f'范围：全品 · 先查标准色集合，缺色回退正式表{shared_note}'
             self.summary_sub.setText(scope_txt)
             self.status.setText('正在匹配品名、色号与颜色…')
             self.empty_title.setText('正在搜索…')

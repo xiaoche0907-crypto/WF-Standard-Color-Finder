@@ -36,7 +36,8 @@ CONFIG_FILE = os.path.join(APP_DIR, 'update_config.json')
 UPDATE_DIR = os.path.join(APP_DIR, 'updates')
 
 # 公司共享盘；管理员把 update.json 和安装包放到这个目录即可。
-DEFAULT_MANIFEST = r'\\172.21.11.221\后期部\标准色\_软件更新\update.json'
+DEFAULT_MANIFEST = r'\\172.21.11.221\后期部\美工一组\_标准色查询助手软件更新\update.json'
+LEGACY_MANIFEST = r'\\172.21.11.221\后期部\标准色\_软件更新\update.json'
 
 USER_AGENT = 'WFColorHelper-Updater/2.0'
 
@@ -79,6 +80,8 @@ def load_config():
                     data = json.load(f)
                 source = str(data.get('manifest') or data.get('url') or '').strip()
                 if source:
+                    if os.path.normcase(source) == os.path.normcase(LEGACY_MANIFEST):
+                        source = DEFAULT_MANIFEST
                     return {'manifest': source, 'path': path}
             except Exception:
                 continue
