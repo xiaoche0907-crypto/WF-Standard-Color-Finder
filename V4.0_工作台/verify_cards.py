@@ -43,14 +43,14 @@ def verify(w):
     combo.setCurrentIndex(1)
     assert w.test_only_chk.isChecked()
 
-    text = '黑色-[大身:宏兴布行-HX6002-39(WF036)]'
+    text = '黑色-[大身:瑞利纺织-密根日本棉-121(WF036)]'
     w.editor.setPlainText(text)
     pool = [rec for rec in w.dd_records if rec.get('sheet') == ui.dd.TEST_SHEET[0]]
     w.prefs['short_view'] = '表格'
     w.render(ui.core.match_requests(ui.core.parse_requests(text), [], pool))
     QTest.qWait(80)
     row = w.rows[0]
-    assert row.reason == '多卡同分', '本机索引需包含 HX6002 的两张 39 号标准卡'
+    assert row.reason == '多卡同分', '本机索引需包含瑞利密根日本棉的两张 121 号标准卡'
     assert w.result_model.values(row)[10] == '选卡'
     w.filter_buttons[2].click()
     QTest.qWait(30)

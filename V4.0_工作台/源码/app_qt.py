@@ -586,7 +586,8 @@ class CopyThread(QtCore.QThread):
             rows = core.copy_selected(self.items, self.dest,
                                       progress=lambda i, t: self.progress.emit(i, t),
                                       make_manifest=self.manifest,
-                                      filename_mode=self.filename_mode)
+                                      filename_mode=self.filename_mode,
+                                      duplicate_mode=self.duplicate_mode)
             self.done.emit(len(rows))
         except Exception as e:
             self.failed.emit(str(e) + '\n' + traceback.format_exc())
@@ -1675,10 +1676,17 @@ class PreviewDialog(QtWidgets.QDialog):
                 pm = QtGui.QPixmap(rec[key])
                 if not pm.isNull():
                     area.setPixmap(pm)
+                    kind = '缩略图' if key == 'thumb' else '原图'
+                    self.setWindowTitle(f'{kind} · {color} · {pm.width()} × {pm.height()}')
                     break
         else:
             area.setText('图片暂不可用，请检查本地文件或同步状态。')
-        lay.addWidget(area, 1)
+        scroll = QtWidgets.QScrollArea()
+        scroll.setFrameShape(QtWidgets.QFrame.NoFrame)
+        scroll.setAlignment(Qt.AlignCenter)
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(area)
+        lay.addWidget(scroll, 1)
         title = ElideLabel(f'{color}  ·  {rec.get("fname") or "未命名色卡"}')
         title.setTextFormat(Qt.PlainText)
         title.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Preferred)
@@ -1697,7 +1705,21 @@ class PreviewDialog(QtWidgets.QDialog):
         btn.setObjectName('primary')
         btn.setFixedWidth(96)
         btn.clicked.connect(self.accept)
-        lay.addWidget(btn, 0, Qt.AlignRight)
+        tools = QtWidgets.QHBoxLayout()
+        if not area.source.isNull() and key == 'path':
+            zoom = QtWidgets.QPushButton('原始大小')
+            zoom.setCheckable(True)
+            def resize_image(actual):
+                scroll.setWidgetResizable(not actual)
+                if actual:
+                    area.resize(area.source.size() + QtCore.QSize(8, 8))
+                zoom.setText('适应窗口' if actual else '原始大小')
+            zoom.toggled.connect(resize_image)
+            tools.addWidget(zoom)
+        tools.addStretch()
+        tools.addWidget(btn)
+        lay.addLayout(tools)
+
 
 
 class PrintSearchDialog(QtWidgets.QDialog):
@@ -2106,12 +2128,18 @@ class ParseConfirmDialog(QtWidgets.QDialog):
 
             req.part = cell(1)
             if self.print_mode:
-                req.code = core.norm_code(cell(2)) or req.code
+                code_text = cell(2)
+                # 未改动时保留原款号：norm_code 会吃掉前导零
+                # （CDSM0277C -> CDSM277C），曾导致手动查找误判无此卡。
+                if code_text and code_text != (req.code or ''):
+                    req.code = core.norm_code(code_text) or req.code
                 seq = cell(3)
                 req.color = cell(4)
             else:
                 req.fabric_name = cell(2)
-                req.code = core.norm_code(cell(3)) or req.code
+                code_text = cell(3)
+                if code_text and code_text != (req.code or ''):
+                    req.code = core.norm_code(code_text) or req.code
                 seq = cell(4)
                 req.color = cell(5)
             req.std_code = seq
@@ -2849,7 +2877,7 @@ class MainWindow(QtWidgets.QMainWindow):
         row.addWidget(mlab, 0, Qt.AlignVCenter)
 
         row.addSpacing(4)
-        self.copy_btn = QtWidgets.QPushButton('复制已选 (0)')
+        self.copy_btn = QtWidgets.QPushButton('下载已选 (0)')
         self.copy_btn.setObjectName('primary')
         self.copy_btn.setFixedHeight(36)
         self.copy_btn.setMinimumWidth(150)
@@ -3098,7 +3126,7 @@ class MainWindow(QtWidgets.QMainWindow):
             '2. 支持 ERP 格式，也支持简写「颜色 面料款号」，例如：杏色 彬盛纺织-BS-1255-HR28361-A。\n'
             '3. 输入框里黄色高亮的片段，就是系统识别出的标准色号；觉得识别错了，可在「先确认」弹窗里双击改。\n'
             '4. 结果卡绿色「标准色卡」= 该面料标准图；蓝色「无标准色」= 普通下单记录，不是标准色卡。\n'
-            '5. 勾选需要的行，再选保存目录，点右下角「复制已选」；只复制图片，不改源文件。\n'
+            '5. 勾选需要的行，再选保存目录，点右下角「下载已选」；只复制图片，不改源文件。\n'
             '6. 输入框下方拖动条可自行加高或压低，行数多时看更多行，也能给结果区留空间。')
 
     def update_parsed(self):
@@ -3335,7 +3363,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def update_selection(self):
         items = [1 for c in self.cards if c.current and c.chk.isChecked()]
         n = len(items)
-        self.copy_btn.setText(f'复制已选 ({n})')
+        self.copy_btn.setText(f'下载已选 ({n})')
         self.copy_btn.setEnabled(bool(n))
         if self.cards:
             matched = sum(1 for c in self.cards if c.current)
@@ -3369,7 +3397,7 @@ class MainWindow(QtWidgets.QMainWindow):
             if c.chk.isChecked() and c.current:
                 items.append((i, c.req.display, c.current))
         if not items:
-            dlg_info(self, '没有可复制的条目', '当前没有勾选任何已命中的标准色。')
+            dlg_info(self, '没有可下载的条目', '当前没有勾选任何已命中的标准色。')
             return
         dest = self.dest_edit.text().strip()
         if not dest or not os.path.isdir(dest):
@@ -3377,21 +3405,19 @@ class MainWindow(QtWidgets.QMainWindow):
             dest = self.dest_edit.text().strip()
             if not dest or not os.path.isdir(dest):
                 return
-        self._copy_lowq = 0
         try:
             core.assert_not_share(dest)
         except Exception as e:
             dlg_error(self, '目标目录不可用', str(e))
             return
-        if not dlg_confirm(self, '确认复制',
-                           f'将复制 {len(items)} 张标准色到：\n{dest}\n\n共享盘保持只读，不受任何影响。',
-                           ok=f'复制 {len(items)} 张'):
+        if not dlg_confirm(self, '确认下载',
+                           f'将下载 {len(items)} 张标准色到：\n{dest}\n\n共享盘保持只读，不受任何影响。',
+                           ok=f'下载 {len(items)} 张'):
             return
-        # 钉钉源按需拉原图；缓存里的“暂无权限访问”占位图不能直接复制
+        # 钉钉源按需拉原图；缓存里的“暂无权限访问”占位图不能直接下载
         lazy = [(i, c, r) for i, c, r in items
                 if r.get('src') == 'dd'
-                and (not (r.get('path') and os.path.exists(r['path']))
-                     or dd.is_placeholder_file(r['path']))]
+                and not dd.cached_original(r)]
         if lazy:
             ok_n = 0
             bad = set()
@@ -3413,10 +3439,6 @@ class MainWindow(QtWidgets.QMainWindow):
                 items = [it for it in items if id(it[2]) not in bad]
                 if not items:
                     return
-            self._copy_lowq = sum(
-                1 for _, _, r in lazy
-                if str(r.get('quality') or '') in ('200px缓存', '200px', '400px')
-            )
         self.copy_btn.setEnabled(False)
         self.status.setStyleSheet(f'color: {MUTED};')
         self.prog.setMaximum(len(items))
@@ -3424,7 +3446,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.prog.show()
         self._copy_thread = CopyThread(items, dest, self.manifest_chk.isChecked())
         self._copy_thread.progress.connect(
-            lambda i, t: (self.prog.setValue(i), self.status.setText(f'正在复制 {i}/{t}…')))
+            lambda i, t: (self.prog.setValue(i), self.status.setText(f'正在下载 {i}/{t}…')))
         self._copy_thread.done.connect(lambda n: self.on_copy_done(n, dest))
         self._copy_thread.failed.connect(self.on_copy_fail)
         self._copy_thread.start()
@@ -3432,15 +3454,11 @@ class MainWindow(QtWidgets.QMainWindow):
     def on_copy_done(self, n, dest):
         self.update_selection()
         self.prog.hide()
-        lowq = int(getattr(self, '_copy_lowq', 0) or 0)
-        msg = f'{n} 张标准色已复制到：\n{dest}'
-        status = f'已完成 · {n} 张已复制到本地'
-        if lowq:
-            msg += f'\n\n其中 {lowq} 张只拿到预览图（钉钉原图被限流），如需印刷精度请稍后再复制一次。'
-            status += f' · {lowq} 张预览图'
+        msg = f'{n} 张标准色已下载到：\n{dest}'
+        status = f'已完成 · {n} 张已下载到本地'
         self.status.setText(status)
         self.status.setStyleSheet(f'color: {SUCCESS};')
-        if dlg_confirm(self, '复制完成', msg + '\n\n是否打开该文件夹？', ok='打开文件夹'):
+        if dlg_confirm(self, '下载完成', msg + '\n\n是否打开该文件夹？', ok='打开文件夹'):
             os.startfile(dest)
 
     def on_copy_fail(self, msg):

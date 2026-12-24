@@ -28,16 +28,19 @@ def check_program():
     for item in ('python313.dll', 'brand_mark.png', 'update_config.json', 'WF沃芙.ico'):
         if not (folder / '_internal' / item).is_file():
             raise FileNotFoundError(item)
+    recipient = 'feedback_recipient.cer'
+    if (folder / '_internal' / recipient).read_bytes() != (ROOT / '源码' / recipient).read_bytes():
+        raise RuntimeError('反馈接收证书与源码不一致')
     archive = CArchiveReader(str(exe))
     if ('V' + version).encode() not in archive.extract('app_qt_v2'):
         raise ValueError('EXE 与源码版本不一致')
     modules = archive.open_embedded_archive('PYZ.pyz')
-    for mod in ('app_qt', 'core', 'workbench', 'workspace_ui', 'review2'):
+    for mod in ('app_qt', 'core', 'workbench', 'workspace_ui', 'review2', 'feedback_store', 'feedback_ui', 'feedback_images', 'sync_schedule'):
         if mod not in modules.toc:
             raise ValueError('缺少模块 ' + mod)
     for file in folder.rglob('*'):
         if file.name.lower() in {'cookies.txt', 'dd_index.json', '.env'} or file.suffix.lower() in {
-                '.log', '.cookie', '.sqlite', '.sqlite3', '.db', '.pem', '.key'}:
+                '.log', '.cookie', '.sqlite', '.sqlite3', '.db', '.pem', '.key', '.pfx', '.dpapi', '.cms', '.jsonl'}:
             raise ValueError(f'禁止打包本地数据 {file.name}')
     with tempfile.TemporaryDirectory() as tmp:
         shot = Path(tmp) / 'startup.png'

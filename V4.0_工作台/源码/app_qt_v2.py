@@ -28,6 +28,10 @@ import app_qt as base
 import studio
 import workbench
 import workspace_ui
+import sync_schedule
+import feedback_store
+import feedback_ui
+import feedback_images
 from preferences_ui import SettingsDialog
 import review
 import review2
@@ -63,7 +67,7 @@ FONT_UI = '"Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI"'
 FONT_MONO = '"Cascadia Mono", "Consolas", "Microsoft YaHei UI"'
 
 APP_NAME = 'WF沃芙 标准色查询助手'
-APP_VERSION = 'V4.0.7'
+APP_VERSION = 'V4.0.14'
 APP_UI_LABEL = APP_VERSION
 VIDEO_HELP_NAME = '使用视频_30秒.mp4'
 USAGE_PDF_NAME = '使用说明_V3.8.28.pdf'
@@ -153,7 +157,6 @@ def repair_existing_dir(path):
 APP_ICON = base.asset_path('WF沃芙.ico')
 BRAND_MARK = base.asset_path('brand_mark.png')
 EMPTY_ART = base.asset_path('empty_cards.png')
-FEEDBACK_FILE = os.path.join(dd.APP_DIR, 'feedback.jsonl')
 
 import updater
 import wf_logging
@@ -852,33 +855,8 @@ class DownloadHealthThread(QtCore.QThread):
         self._stop = True
 
 
-def save_feedback(record, path=None):
-    """一条反馈写一行 JSONL；后续接入钉钉表格时按字段映射上传。"""
-    path = path or FEEDBACK_FILE
-    folder = os.path.dirname(path)
-    if folder:
-        os.makedirs(folder, exist_ok=True)
-    with open(path, 'a', encoding='utf-8') as f:
-        f.write(json.dumps(record, ensure_ascii=False, separators=(',', ':')) + '\n')
-    return path
-
-
-def load_feedback(path=None):
-    path = path or FEEDBACK_FILE
-    items = []
-    try:
-        with open(path, 'r', encoding='utf-8') as f:
-            for line in f:
-                line = line.strip()
-                if line:
-                    items.append(json.loads(line))
-    except (OSError, ValueError):
-        pass
-    return items
-
-
-class FeedbackDialog(QtWidgets.QDialog):
-    """需求 / 满意度 / 优化建议暂存。字段可在接入钉钉表后调整映射。"""
+class FeedbackDialog(feedback_ui.WorkDialog):
+    """提交新反馈，不读取或上传旧版仅保存在本机的记录。"""
 
     TYPES = ('提需求', '满意度', '优化建议', '问题反馈')
     SATISFACTION = (
@@ -894,11 +872,11 @@ class FeedbackDialog(QtWidgets.QDialog):
         super().__init__(parent)
         self.setWindowTitle('反馈与建议')
         self.setModal(True)
-        workspace_ui.fit_window(self, 620, 580)
+        workspace_ui.fit_window(self, 640, 654)
         self.setMinimumSize(500, 420)
         self.setObjectName('feedbackDialog')
         self.record = None
-        self.context = context or {}
+        self.delivery_warning = ''
 
         v = QtWidgets.QVBoxLayout(self)
         v.setContentsMargins(20, 16, 20, 16)
@@ -908,7 +886,7 @@ class FeedbackDialog(QtWidgets.QDialog):
         title.setObjectName('panelTitle')
         v.addWidget(title)
 
-        sub = QtWidgets.QLabel('反馈保存在本机。可选择复制内容，方便发送给同事。')
+        sub = QtWidgets.QLabel('反馈将加密提交到公司共享盘，仅供反馈管理员查看。断网时先保存在本机。')
         sub.setObjectName('meta')
         sub.setWordWrap(True)
         v.addWidget(sub)
@@ -933,32 +911,38 @@ class FeedbackDialog(QtWidgets.QDialog):
         form.addWidget(QtWidgets.QLabel('满意度（可选）'), 1, 0, Qt.AlignLeft | Qt.AlignVCenter)
         form.addWidget(self.sat_combo, 1, 1)
 
-        self.editor = QtWidgets.QPlainTextEdit()
+        self.attachments = feedback_images.Attachments(self)
+        self.editor = feedback_images.FeedbackEditor(self.attachments)
         self.editor.setPlaceholderText(
-            '例如：希望复制完成后自动打开文件夹；或这次配色核对是否顺手、哪一步最费时间。')
+            '写下问题或建议，也可以直接粘贴截图。')
         self.editor.setMinimumHeight(86)
         self.editor.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Expanding)
         form.addWidget(QtWidgets.QLabel('内容'), 2, 0, Qt.AlignLeft | Qt.AlignTop)
         form.addWidget(self.editor, 2, 1)
 
+        form.addWidget(QtWidgets.QLabel('截图（可选）'), 3, 0, Qt.AlignLeft | Qt.AlignVCenter)
+        form.addWidget(self.attachments, 3, 1)
         self.contact = QtWidgets.QLineEdit()
         self.contact.setPlaceholderText('姓名 / 部门 / 手机号（可不填）')
         self.contact.setFixedHeight(34)
-        form.addWidget(QtWidgets.QLabel('联系方式'), 3, 0, Qt.AlignLeft | Qt.AlignVCenter)
-        form.addWidget(self.contact, 3, 1)
+        form.addWidget(QtWidgets.QLabel('联系方式'), 4, 0, Qt.AlignLeft | Qt.AlignVCenter)
+        form.addWidget(self.contact, 4, 1)
 
         self.allow_contact = QtWidgets.QCheckBox('可以联系我进一步了解这条反馈')
-        self.allow_contact.setChecked(True)
-        form.addWidget(self.allow_contact, 4, 1)
+        self.contact.setEnabled(False)
+        self.allow_contact.toggled.connect(self.contact.setEnabled)
+        self.allow_contact.toggled.connect(lambda on: None if on else self.contact.clear())
+        form.addWidget(self.allow_contact, 5, 1)
         v.addLayout(form, 1)
 
-        self.copy_chk = QtWidgets.QCheckBox('保存后复制反馈内容，方便直接发到群里')
+        self.copy_chk = QtWidgets.QCheckBox('提交后复制反馈文字（不含截图）')
         v.addWidget(self.copy_chk)
 
-        note = QtWidgets.QLabel('本机暂存位置：%LOCALAPPDATA%\\标准色查询助手\\feedback.jsonl')
-        note.setObjectName('statusRight')
-        note.setWordWrap(True)
-        v.addWidget(note)
+        self.notice = QtWidgets.QLabel()
+        self.notice.setTextFormat(Qt.PlainText)
+        self.notice.setObjectName('statusRight')
+        self.notice.setWordWrap(True)
+        v.addWidget(self.notice)
 
         contact_link = QtWidgets.QPushButton('也可以直接找作者小彻 · 钉钉扫码')
         contact_link.setObjectName('linkBtn')
@@ -968,19 +952,42 @@ class FeedbackDialog(QtWidgets.QDialog):
         v.addWidget(contact_link)
 
         btns = QtWidgets.QHBoxLayout()
+        self.retry_btn = QtWidgets.QPushButton('补传')
+        self.retry_btn.clicked.connect(self.retry_pending)
+        btns.addWidget(self.retry_btn)
+        self.show_pending()
         btns.addStretch(1)
         cancel = QtWidgets.QPushButton('取消')
         cancel.setObjectName('secondary')
         cancel.clicked.connect(self.reject)
         btns.addWidget(cancel)
-        save = QtWidgets.QPushButton('保存反馈')
+        save = QtWidgets.QPushButton('提交反馈')
         save.setObjectName('primary')
         save.clicked.connect(self.on_save)
         btns.addWidget(save)
         v.addLayout(btns)
 
+        self.setAcceptDrops(True)
+        self.contact.setAcceptDrops(False)
+        for widget in [self, *self.findChildren(QtWidgets.QWidget)]:
+            widget.installEventFilter(self)
         self.type_combo.currentTextChanged.connect(self.on_type_changed)
         self.on_type_changed(self.type_combo.currentText())
+
+    def eventFilter(self, watched, event):
+        if (event.type() == QtCore.QEvent.KeyPress and not self.busy
+                and event.matches(QtGui.QKeySequence.Paste)):
+            mime = QtWidgets.QApplication.clipboard().mimeData()
+            if self.attachments.accepts(mime):
+                self.attachments.add_mime(mime)
+                return True
+        return super().eventFilter(watched, event)
+
+    def dragEnterEvent(self, event):
+        self.attachments.dragEnterEvent(event)
+
+    def dropEvent(self, event):
+        self.attachments.dropEvent(event)
 
     def on_type_changed(self, text):
         self.editor.setFocus()
@@ -994,8 +1001,8 @@ class FeedbackDialog(QtWidgets.QDialog):
 
     def on_save(self):
         content = self.editor.toPlainText().strip()
-        if not content:
-            base.dlg_info(self, '还差内容', '请先填写需求、满意度感受或优化建议。')
+        if not content and not self.attachments.images:
+            base.dlg_info(self, '还差内容', '请填写反馈内容或添加截图。')
             self.editor.setFocus()
             return
         rec = {
@@ -1004,19 +1011,34 @@ class FeedbackDialog(QtWidgets.QDialog):
             'type': self.type_combo.currentText(),
             'satisfaction': self.sat_combo.currentData() or '',
             'content': content,
-            'contact': self.contact.text().strip(),
+            'images': tuple(self.attachments.images),
+            'contact': self.contact.text().strip() if self.allow_contact.isChecked() else '',
             'allow_contact': bool(self.allow_contact.isChecked()),
             'app_version': APP_VERSION,
-            'status': '待同步',
-            'table_record_id': '',
-            'context': self.context,
         }
-        try:
-            save_feedback(rec)
-        except OSError as e:
-            base.dlg_error(self, '保存失败', f'无法写入本机反馈文件：\n{e}')
-            return
         self.record = rec
+        self.start_job(lambda: feedback_store.submit(rec), '正在加密并提交反馈…')
+
+    def show_pending(self):
+        pending = feedback_store.has_pending()
+        self.retry_btn.setVisible(pending)
+        self.notice.setText('有反馈尚未发送，连接公司内网后可补传。' if pending else
+                            '截图将随反馈加密提交，请先遮挡敏感信息。')
+
+    def retry_pending(self):
+        self.record = None
+        self.start_job(feedback_store.retry, '正在补传本机反馈…')
+
+    def completed(self, result):
+        count, warning = result
+        self.show_pending()
+        rec = self.record
+        if rec is None:
+            self.notice.setText(warning or f'已补传 {count} 条反馈')
+            return
+        self.delivery_warning = warning
+        if warning:
+            QtWidgets.QMessageBox.warning(self, '反馈已暂存，尚未全部送达', warning)
         if self.copy_chk.isChecked():
             text = (f"【{rec['type']}】\n{rec['content']}\n"
                     f"满意度：{self.sat_combo.currentText() if rec['satisfaction'] else '未填写'}\n"
@@ -1144,7 +1166,7 @@ class ContactAuthorDialog(QtWidgets.QDialog):
         section.setObjectName('caSection')
         right.addWidget(section)
         topics = [
-            ('使用问题', '色单贴了查不到、复制失败、帮助视频打不开'),
+            ('使用问题', '色单贴了查不到、下载失败、帮助视频打不开'),
             ('色号 / 品名', '新品名或新厂家没有显示、标准色集合与结果对不上'),
             ('同步异常', '钉钉登录失效、同步报错、图片下载失败'),
             ('提意见', '界面不顺手、流程想简化、希望增加的新功能'),
@@ -1188,7 +1210,7 @@ class ContactAuthorDialog(QtWidgets.QDialog):
         save_btn.setCursor(Qt.PointingHandCursor)
         save_btn.clicked.connect(self.save_qr)
         fh.addWidget(save_btn)
-        feedback_btn = QtWidgets.QPushButton('打开反馈记录')
+        feedback_btn = QtWidgets.QPushButton('填写反馈')
         feedback_btn.setObjectName('caQuiet')
         feedback_btn.setCursor(Qt.PointingHandCursor)
         feedback_btn.clicked.connect(self.open_feedback)
@@ -1246,7 +1268,7 @@ class ContactAuthorDialog(QtWidgets.QDialog):
             self.close()
             parent.open_feedback()
         else:
-            base.dlg_info(self, '反馈入口', '请从主界面右上角「反馈」打开反馈记录。')
+            base.dlg_info(self, '反馈入口', '请从主界面右上角「反馈」填写反馈。')
 
 
 class VideoCanvas(QtWidgets.QWidget):
@@ -1353,7 +1375,7 @@ class VideoHelpDialog(QtWidgets.QDialog):
         kicker = QtWidgets.QLabel('帮助中心 · 使用视频')
         kicker.setObjectName('vhKicker')
         titles.addWidget(kicker)
-        title = QtWidgets.QLabel('30 秒看懂：贴色单 → 查标准色 → 复制')
+        title = QtWidgets.QLabel('30 秒看懂：贴色单 → 查标准色 → 下载')
         title.setObjectName('vhTitle')
         titles.addWidget(title)
         sub = QtWidgets.QLabel('视频里的按钮就是当前软件的按钮；先看一遍，再照着做。')
@@ -1437,7 +1459,7 @@ class VideoHelpDialog(QtWidgets.QDialog):
             ('02', '点「查找标准色」', 'Ctrl+Enter 也可以'),
             ('03', '核对识别结果', '勾了「先确认色号」就点确认'),
             ('04', '只认绿色「标准色」', '蓝色只是最近色，不能替代'),
-            ('05', '勾绿色行 → 复制', 'N 是图片数，不是勾选行数'),
+            ('05', '勾绿色行 → 下载', 'N 是图片数，不是勾选行数'),
         ]
         for no, name, hint in steps:
             row = QtWidgets.QHBoxLayout()
@@ -1634,11 +1656,11 @@ class VideoHelpDialog(QtWidgets.QDialog):
 
     def _show_text_steps(self):        base.dlg_info(
             self, '四步完成一次对色',
-            '粘贴色单 → 查找标准色 → 核对绿色标准色卡 → 勾选复制',
+            '粘贴色单 → 查找标准色 → 核对绿色标准色卡 → 勾选下载',
             '1. 整张色单贴左侧，一行一条；行号与结果表序号对应。\n'
             '2. 默认只查标准色集合；标准色集合确实没有，才取消勾选兜底。\n'
             '3. 绿色「标准色卡」才是标准图；蓝色只是最近色。\n'
-            '4. 勾选绿色行后点「复制已选 N」，N 是可复制图片数。')
+            '4. 勾选绿色行后点「下载已选 N」，N 是可下载图片数。')
 
     def _toggle_fullscreen(self):
         self._is_fullscreen = not self._is_fullscreen
@@ -1691,6 +1713,8 @@ def review_reason(req, cands, selected=None):
     if not cands:
         return '未找到'
     score, rec = cands[0]
+    if core.fabric_weight_conflict(req, selected or rec):
+        return '克重待核'
     if rec.get('_manufacturer_review'):
         return '厂家待核'
     if selected is not None and selected is not rec:
@@ -1721,6 +1745,70 @@ def review_reason(req, cands, selected=None):
 
 def can_auto_select(req, cands):
     return not review_reason(req, cands)
+
+
+class OriginalWorker(QtCore.QThread):
+    progress = QtCore.Signal(int)
+
+    def __init__(self, records, cookies):
+        super().__init__()
+        self.records = records
+        self.cookies = cookies
+        self.errors = []
+
+    def run(self):
+        for i, rec in enumerate(self.records, 1):
+            if self.isInterruptionRequested():
+                return
+            try:
+                if not dd.cached_original(rec):
+                    if i > 1:
+                        self.msleep(300)
+                    self.cookies = self.cookies or dd.read_cookies()
+                    dd.ensure_original(rec, self.cookies)
+            except Exception as exc:
+                reason = str(exc) if isinstance(exc, (dd.PlaceholderError, ValueError)) else type(exc).__name__
+                self.errors.append((rec, reason))
+            self.progress.emit(i)
+        self.errors.extend(dd.audit_placeholder_items([r for r in self.records if dd.cached_original(r)]))
+
+
+class OriginalProgress(QtWidgets.QDialog):
+    """取消时等当前请求结束，防止后台线程随窗口销毁。"""
+    def __init__(self, records, cookies, parent):
+        super().__init__(parent)
+        self.setWindowTitle('正在获取标准色原图')
+        self.setMinimumWidth(380)
+        layout = QtWidgets.QVBoxLayout(self)
+        self.note = QtWidgets.QLabel('仅获取原图，无法下载时不会用缩略图替代。')
+        layout.addWidget(self.note)
+        bar = QtWidgets.QProgressBar()
+        bar.setRange(0, len(records))
+        bar.setValue(0)
+        bar.setFormat('%v / %m')
+        layout.addWidget(bar)
+        self.cancel = QtWidgets.QPushButton('取消')
+        self.cancel.clicked.connect(self.reject)
+        layout.addWidget(self.cancel, 0, Qt.AlignRight)
+        self.cancel.setAutoDefault(False)
+        self.worker = OriginalWorker(records, cookies)
+        self.worker.progress.connect(bar.setValue)
+        self.worker.finished.connect(self.accept)
+        self.cancelled = False
+
+    def reject(self):
+        self.cancelled = True
+        self.worker.requestInterruption()
+        self.cancel.setEnabled(False)
+        self.note.setText('正在取消，等待当前请求结束…')
+
+    def fetch(self):
+        self.worker.start()
+        self.exec()
+        self.worker.wait()
+        errors = self.worker.errors
+        self.deleteLater()
+        return None if self.cancelled else errors
 
 
 class ResultRow:
@@ -1767,6 +1855,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.dest = ''
         self._scan_thread = None
         self._sync_thread = None
+        self._sync_lock = QtCore.QLockFile(os.path.join(dd.APP_DIR, 'library-sync.lock'))
+        self._sync_lock.setStaleLockTime(0)
+        QtWidgets.QApplication.instance().aboutToQuit.connect(self._stop_library_sync)
         self._dd_cookies = ''
         self._copy_thread = None
         self._search_thread = None
@@ -1883,11 +1974,10 @@ class MainWindow(QtWidgets.QMainWindow):
         for column in workbench.REQUIRED:
             self.table.setColumnHidden(column, False)
         self.apply_preferences(initial=True)
+        self._resume_sync = '--auto-sync' in sys.argv
         self._sync_timer = QtCore.QTimer(self)
         self._sync_timer.timeout.connect(self._automatic_sync)
         self._configure_sync_timer()
-        if self.prefs['sync_startup']:
-            QtCore.QTimer.singleShot(1000, self._automatic_sync)
         self._refresh_recent()
         self._update_workspace()
 
@@ -1954,7 +2044,7 @@ class MainWindow(QtWidgets.QMainWindow):
         h.addWidget(self.sync_lbl)
         h.addSpacing(6)
         self.sync_btn = studio.button('同步色库',self.sync_dingtalk,svg_icon('refresh', PRIMARY),'outline')
-        self.sync_btn.setToolTip('同步钉钉标准色库')
+        self.sync_btn.setToolTip('立即同步钉钉标准色库')
         h.addWidget(self.sync_btn)
         h.addSpacing(4)
         h.addWidget(self._vline(20))
@@ -1982,8 +2072,11 @@ class MainWindow(QtWidgets.QMainWindow):
         menu = QtWidgets.QMenu(self)
         for text, icon, fn in [('使用帮助','help',self.show_video_help),
                                ('意见反馈','message',self.open_feedback),
+                               ('查看反馈','message',self.open_inbox),
                                ('联系小彻','contact',self.show_contact_author),
                                (self.update_btn.text(),'download',self.update_btn.click)]:
+            if fn == self.open_inbox and not feedback_store.ADMIN_FILE.is_file():
+                continue
             action = menu.addAction(svg_icon(icon),text)
             action.triggered.connect(fn)
         action.setEnabled(self.update_btn.isEnabled())
@@ -2652,7 +2745,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.manifest_chk = base.CheckMark()
         self.manifest_chk.setObjectName('footerCheck')
         self.manifest_chk.setChecked(True)
-        self.manifest_chk.setToolTip('复制完成后生成「标准色清单.csv」')
+        self.manifest_chk.setToolTip('下载完成后生成「标准色清单.csv」')
         h.addWidget(self.manifest_chk, 0, Qt.AlignVCenter)
         mlab = QtWidgets.QLabel('清单 CSV')
         mlab.setObjectName('meta')
@@ -2661,7 +2754,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
         h.addSpacing(4)
         h.addWidget(self._vline(18))
-        self.copy_btn = QtWidgets.QPushButton('复制已选 0')
+        self.copy_btn = QtWidgets.QPushButton('下载已选 0')
         self.copy_btn.setObjectName('primary')
         self.copy_btn.setFixedHeight(36)
         self.copy_btn.setMinimumWidth(140)
@@ -2828,9 +2921,29 @@ class MainWindow(QtWidgets.QMainWindow):
             return None
         return pm.scaled(w, h, Qt.KeepAspectRatio, Qt.SmoothTransformation)
 
+    def _originals(self, records, parent=None):
+        unique = {id(r): r for r in records if r.get('src') == 'dd'}
+        if not unique:
+            return []
+        return OriginalProgress(list(unique.values()), self._dd_cookies, parent or self).fetch()
+
+    def _preview_record(self, rec, title, parent):
+        if rec.get('src') == 'dd':
+            path = dd.cached_original(rec)
+            if self.prefs['prefetch_original'] and not path:
+                errors = self._originals([rec], parent)
+                if errors is None:
+                    return
+                path = dd.cached_original(rec)
+                if errors or not path:
+                    base.dlg_info(parent, '原图暂不可用', '请检查钉钉登录状态或稍后重试。不会用缩略图代替原图。')
+                    return
+            rec = dict(rec, path=path, thumb='' if path else rec.get('thumb'))
+        base.PreviewDialog(rec, title, parent).exec()
+
     def open_preview_for(self, row):
         if row.current:
-            base.PreviewDialog(row.current, row.req.display, self).exec()
+            self._preview_record(row.current, row.req.display, self)
 
     def open_detail_preview(self):
         row = self.current_row()
@@ -3053,7 +3166,12 @@ class MainWindow(QtWidgets.QMainWindow):
         hit_i = next((i for i, (s, r) in enumerate(row.cands)
                       if core.rec_key(r) == core.rec_key(rec)), 0)
         if row.reason:
-            if row.reason == '花型待核':
+            if row.reason == '克重待核':
+                requested, actual = core.fabric_weight_conflict(row.req, rec)
+                self.d_unmarked_tip.setText(
+                    f'色单为 {requested}g，色卡备注为 {actual}g。请确认克重后再选择。')
+                self.d_unmarked_tip.show()
+            elif row.reason == '花型待核':
                 self.d_unmarked_tip.setText('色单是组合花型，色库记录写的是纯色。请查看原图后确认。')
                 self.d_unmarked_tip.show()
             elif rec.get('_manufacturer_review'):
@@ -3259,7 +3377,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.update_selection()
 
     def _row_copyable(self, row):
-        """是否有可交给复制线程的标准色图；钉钉懒下载记录也算可复制。"""
+        """是否有可交给下载线程的标准色图；钉钉懒下载记录也算可下载。"""
         rec = row.current
         if not rec:
             return False
@@ -3275,10 +3393,10 @@ class MainWindow(QtWidgets.QMainWindow):
         std_n = sum(1 for r in self.rows if self._row_std(r))
         total = len(self.rows)
         if selected_n and copy_n < selected_n:
-            self.copy_btn.setText(f'可复制 {copy_n} / 已选 {selected_n}')
+            self.copy_btn.setText(f'下载已选 {copy_n}/{selected_n}')
         else:
-            self.copy_btn.setText(f'复制已选 {copy_n}')
-        self.copy_btn.setEnabled(bool(copy_n))
+            self.copy_btn.setText(f'下载已选 {copy_n}')
+        self.copy_btn.setEnabled(bool(copy_n) and not (self._copy_thread and self._copy_thread.isRunning()))
         self.hit_chip.setText(f'匹配 {matched}/{total}' if total else '等待输入')
         self._size_result_list()
         pending = sum(bool(r.current and r.reason) for r in self.rows)
@@ -3292,9 +3410,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.std_chip.style().unpolish(self.std_chip)
         self.std_chip.style().polish(self.std_chip)
         self.sel_chip.setText(f'已选 {selected_n}')
-        if self.filters.checkedId() > 0:
-            self.copy_btn.setText(f'复制全部已选 {copy_n}')
-        self.copy_btn.setToolTip('包括其他筛选下的已选行')
+        self.copy_btn.setToolTip('只保存原图，包含其他筛选下的已选行')
         self.update_unmarked_hint()
         self.footer_summary.setText(f'已选 {selected_n} / {total}')
         if hasattr(self, 'gallery') and self._review_mode == 'gallery':
@@ -3605,7 +3721,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if self.rows and self.editor.toPlainText() != getattr(self, '_query_text', ''):
             self._clear_rows()
             self.copy_btn.setEnabled(False)
-            self.copy_btn.setText('复制已选 0')
+            self.copy_btn.setText('下载已选 0')
             self.unmarked_bar.hide()
             self._apply_detail(False)
         text = self.editor.toPlainText().strip()
@@ -3732,7 +3848,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self._clear_rows()
             self._apply_detail(False)
             self.copy_btn.setEnabled(False)
-            self.copy_btn.setText('复制已选 0')
+            self.copy_btn.setText('下载已选 0')
             self.unmarked_bar.hide()
             self.update_parsed()
         elif hasattr(self, 'entry') and not self.rows and self.search_btn.isEnabled():
@@ -3813,7 +3929,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._query_scope = self._scope_key()
         self._query_text = self.editor.toPlainText()
         self._clear_rows()
-        self.copy_btn.setText('复制已选 0')
+        self.copy_btn.setText('下载已选 0')
         self.copy_btn.setEnabled(False)
         if not self._detail_pinned:
             self._apply_detail(False)
@@ -3875,7 +3991,16 @@ class MainWindow(QtWidgets.QMainWindow):
             self.update_parsed()
             self.status.setText('色单或查询范围已更改，请重新查询')
             return
+        warning = ''
+        if self.prefs['prefetch_original']:
+            errors = self._originals(x['cands'][0][1] for x in results if x.get('cands'))
+            if errors is None:
+                warning = '已取消原图预下载'
+            elif errors:
+                warning = f'{len(errors)} 张原图未下载，点击预览可重试'
         self.render(results)
+        if warning:
+            self.status.setText(self.status.text() + ' · ' + warning)
         # 审查按“整次查询”落一个批次：完整原始色单 + 每行解析与结果，
         # 不再只记查不到的色号，旧面板只是历史聚合视图。
         try:
@@ -3946,10 +4071,55 @@ class MainWindow(QtWidgets.QMainWindow):
             self._adapt_layout()
 
     # ---------------- Sync / shared ----------------
-    def sync_dingtalk(self):
-        if self._sync_thread and self._sync_thread.isRunning():
-            base.dlg_info(self, '正在同步', '钉钉色库还在同步，请等当前任务完成。')
+    def sync_dingtalk(self, *, scheduled=False):
+        slot = sync_schedule.current_slot()
+        if scheduled and (not slot or not self.prefs['sync_daily']):
             return
+        if self._sync_lock.isLocked():
+            if not scheduled:
+                base.dlg_info(self, '正在同步', '钉钉色库还在同步，请等当前任务完成。')
+            return
+        try:
+            os.makedirs(dd.APP_DIR, exist_ok=True)
+        except OSError:
+            if scheduled:
+                self._daily_sync_failed('本机色库目录不可写')
+            else:
+                base.dlg_error(self, '无法开始同步', '本机色库目录不可写')
+            return
+        if not self._sync_lock.tryLock(0):
+            if scheduled and self._sync_lock.error() != QtCore.QLockFile.LockFailedError:
+                self._daily_sync_failed('无法锁定本机色库，请检查目录权限')
+            elif not scheduled:
+                base.dlg_info(self, '无法开始同步', '请检查其他窗口是否正在同步，或本机色库目录是否可写。')
+            return
+        try:
+            if slot:
+                self.settings.sync()
+                if scheduled and self.settings.value('lastDailySyncSlot') == slot:
+                    return
+                self.settings.setValue('lastDailySyncSlot', slot)
+                self.settings.sync()
+            cookies = (self._dd_cookies or dd.read_cookies()) if scheduled else self._manual_sync_login()
+            if not cookies:
+                if scheduled:
+                    self._daily_sync_failed('尚未登录钉钉，请手动同步并扫码登录')
+                return
+            self._dd_cookies = cookies
+            self._render_sync_label('syncing')
+            self.prog.setMaximum(0)
+            self.prog.show()
+            thread = sync_schedule.LibrarySync(cookies, scheduled, self)
+            thread.stage.connect(self.status.setText)
+            thread.progress.connect(self._sync_progress)
+            thread.finished.connect(self._sync_finished)
+            thread.start()
+            self._sync_thread = thread
+        finally:
+            if self._sync_thread is None:
+                self._sync_lock.unlock()
+
+    def _manual_sync_login(self):
         self.status.setText('正在连接钉钉…')
         self.status.setStyleSheet(f'color:{MUTED};')
         QtWidgets.QApplication.processEvents()
@@ -3988,73 +4158,60 @@ class MainWindow(QtWidgets.QMainWindow):
             if not logged:
                 self.relaunch_after_login()
                 return
-        self._dd_cookies = cookies
-        self._render_sync_label('syncing')
-        self.prog.setMaximum(0)
-        self.prog.show()
-        items = []
-        try:
-            version = dd.fetch_version(cookies)
-            if not version:
-                raise RuntimeError('文档版本为空')
-            for name, sid in dd.ALL_SHEETS:
-                self.status.setText(f'正在读取「{name}」…')
-                self.status.setStyleSheet(f'color:{MUTED};')
-                QtWidgets.QApplication.processEvents()
-                rows = dd.fetch_sheet_rows(cookies, sid, version)
-                items.extend(dd.sheet_items(name, sid, rows))
-        except Exception as e:
-            self.prog.hide()
-            self._render_sync_label('failed')
-            head, _, detail = str(e).partition('\n')
-            base.dlg_error(self, '钉钉同步失败', head or '读取钉钉色库时出错。',
-                           detail.strip()[:400])
-            return
-        if not items:
-            self.prog.hide()
-            base.dlg_error(self, '钉钉色库为空', '没有读到任何带图的标准色，请确认文档权限。')
-            return
-        try:
-            data = dd.load_index() or {}
-            recs = data.get('records') if isinstance(data, dict) else data
-            old = {(x.get('sheet_id'), x.get('rid')): x for x in (recs or [])}
-        except Exception:
-            old = {}
-        for it in items:
-            o = old.get((it.get('sheet_id'), it.get('rid')))
-            if not o:
-                continue
-            for k in ('thumb', 'path'):
-                p = o.get(k)
-                if p and os.path.exists(p):
-                    it[k] = p
-            if it.get('path') and o.get('size'):
-                it['size'] = o['size']
-        self._sync_thread = base.SyncThread(items, cookies)
-        self._sync_thread.stage.connect(lambda s: self.status.setText(s))
-        self._sync_thread.progress.connect(
-            lambda i, t, m: (self.prog.setMaximum(t), self.prog.setValue(i),
-                             self.status.setText(m or f'下载缩略图 {i}/{t}…')))
-        self._sync_thread.done.connect(self.on_dd_done)
-        self._sync_thread.failed.connect(self.on_dd_fail)
-        self._sync_thread.start()
+        return cookies
 
-    def on_dd_done(self, items):
-        core.heal_test_fields(items)
-        dd.save_index(items)
-        # 索引落盘成功即视为一次成功同步：记录此刻，并写入本地设置，重启后仍在。
-        self._save_sync_ts(int(time.time()))
-        # 索引已经落盘，再在内存里补品名别名；不要把临时字段写进 json。
-        core.prepare_fabric_aliases(items)
-        self.dd_records = items
+    def _stop_library_sync(self):
+        self._sync_timer.stop()
+        if self._sync_thread is not None:
+            self._sync_thread.stop()
+            self._sync_thread.wait()
+
+    def _sync_progress(self, i, total, message):
+        self.prog.setMaximum(total)
+        self.prog.setValue(i)
+        self.status.setText(message or f'下载缩略图 {i}/{total}…')
+
+    def _daily_sync_failed(self, reason):
+        self._render_sync_label('failed')
+        self.status.setText('定时同步失败 · ' + reason)
+        self.status.setStyleSheet(f'color:{DANGER};')
+        self.sync_lbl.setToolTip(self.sync_lbl.toolTip() + '\n' + reason)
+        wf_logging.get().warning('定时同步失败：%s', reason)
+
+    def _sync_finished(self):
+        thread = self._sync_thread
+        self._sync_thread = None
+        self._sync_lock.unlock()
+        thread.deleteLater()
         self.prog.hide()
         self.prog.setMaximum(100)
+        if thread.error:
+            if thread.scheduled:
+                self._daily_sync_failed(thread.failure_hint)
+            else:
+                self.on_dd_fail(thread.error)
+            return
+        if not thread.count:
+            self._render_sync_label('failed')
+            return
         self.load_dd_index()
-        self.status.setText(f'钉钉色库同步完成 · {len(items):,} 条')
-        self.status.setStyleSheet(f'color:{SUCCESS};')
-        # 这一轮缩略图刚刚全部写盘成功，图片通道确认可用。
-        self.set_download_state('ok', '刚刚完成钉钉同步，图片下载通道正常')
-        if self.editor.toPlainText().strip():
+        if not self.dd_records:
+            if thread.scheduled:
+                self._daily_sync_failed('无法读取本地索引，请手动重试')
+            else:
+                self.on_dd_fail('无法读取本地索引，请手动重试')
+            return
+        label = '定时同步' if thread.scheduled else '同步'
+        message = f'钉钉色库{label}完成 · {thread.count:,} 条'
+        if thread.missing:
+            message += f' · {thread.missing} 张缩略图待补'
+        else:
+            self.set_download_state('ok', '刚刚完成钉钉同步，图片下载通道正常')
+        self.status.setText(message)
+        self.status.setStyleSheet(f'color:{WARN if thread.missing else SUCCESS};')
+        wf_logging.get().info(message)
+        # 定时更新不重查正在核对的色单，保留勾选与手动选卡。
+        if not thread.scheduled and self.editor.toPlainText().strip():
             self.do_search()
 
     def on_dd_fail(self, msg):
@@ -4220,12 +4377,12 @@ class MainWindow(QtWidgets.QMainWindow):
                           '当前访问不了钉钉图片接口。请检查网络、VPN 或代理后，点底部「图片下载检测失败」再试。')
             return
         if state == 'throttle':
-            msg = ('钉钉暂时把图片请求挡回了，通常是短时间复制/检测过多。\n\n'
+            msg = ('钉钉暂时把图片请求挡回了，通常是短时间下载/检测过多。\n\n'
                    '建议先等 1 分钟，再点「图片下载被挡」重试；\n'
                    '如果之后每次都被挡，可能是登录态失效，点「同步钉钉」重新扫码。')
         elif state == 'no_index':
             msg = ('本地还没有可用的钉钉色库，图片无法验证。\n\n'
-                   '请先点「同步钉钉」，同步完成后再复制。')
+                   '请先点「同步钉钉」，同步完成后再下载。')
         else:
             msg = ('当前没有可用的钉钉登录态，图片不能下载。\n\n'
                    '点「同步钉钉」用手机钉钉扫码登录；登录成功后会自动继续同步。')
@@ -4522,16 +4679,14 @@ class MainWindow(QtWidgets.QMainWindow):
         self._refresh_review_badge()
 
     def open_feedback(self):
-        checked = sum(1 for r in self.rows if r.checked)
-        ctx = {
-            '分类': self.cat_combo.currentText(),
-            '结果条数': len(self.rows),
-            '已勾选': checked,
-        }
-        dlg = FeedbackDialog(self, ctx)
+        dlg = FeedbackDialog(self)
         if dlg.exec() == QtWidgets.QDialog.Accepted:
-            self.status.setText('反馈已保存到本机 · 待同步钉钉反馈表')
-            self.status.setStyleSheet(f'color:{SUCCESS};')
+            pending = bool(dlg.delivery_warning)
+            self.status.setText('反馈已暂存 · 请在「意见反馈」中补传' if pending else '反馈已提交到共享盘')
+            self.status.setStyleSheet(f'color:{WARN if pending else SUCCESS};')
+
+    def open_inbox(self):
+        feedback_ui.Inbox(self, FeedbackDialog.TYPES).exec()
 
     # ---------------- Copy ----------------
     def pick_dest(self):
@@ -4547,7 +4702,7 @@ class MainWindow(QtWidgets.QMainWindow):
         risky = [str(r.idx + 1) for r in selected_rows if r.reason and self._row_copyable(r)]
         if risky and not base.dlg_confirm(self, '请核对手动选择的图片',
                 f'已选图片中有 {len(risky)} 条需要核对，涉及第 {", ".join(risky[:10])} 行'
-                + ('等' if len(risky)>10 else '') + '。确认继续复制全部已选图片？', ok='确认复制'):
+                + ('等' if len(risky)>10 else '') + '。确认继续下载全部已选图片？', ok='确认下载'):
             return
         items = []
         for i, row in enumerate(self.rows, 1):
@@ -4559,7 +4714,7 @@ class MainWindow(QtWidgets.QMainWindow):
                               core.export_name_for_request(row.req)))
         skipped_n = max(0, len(selected_rows) - len(items))
         if not items:
-            base.dlg_info(self, '没有可复制的图片',
+            base.dlg_info(self, '没有可下载的图片',
                           f'已选 {len(selected_rows)} 行，但没有一行匹配到标准色图。\n'
                           '先确认色号/面料品名；标准色集合确实没有这张卡，再取消「只查标准色集合」兜底重查。')
             return
@@ -4573,13 +4728,13 @@ class MainWindow(QtWidgets.QMainWindow):
         if fixed_dest and fixed_dest != dest:
             dest = fixed_dest
             self.dest_edit.setText(dest)
-            self.status.setText('已自动修正保存目录 · 可直接复制')
+            self.status.setText('已自动修正保存目录 · 可直接下载')
         if dest and not os.path.isdir(dest):
             parent = os.path.dirname(os.path.normpath(dest))
             if parent and os.path.isdir(parent):
                 try:
                     os.makedirs(dest, exist_ok=True)
-                    self.status.setText('已创建保存目录 · 可直接复制')
+                    self.status.setText('已创建保存目录 · 可直接下载')
                 except OSError:
                     pass
         if not dest or not os.path.isdir(dest):
@@ -4589,13 +4744,12 @@ class MainWindow(QtWidgets.QMainWindow):
                 self, '保存目录无效',
                 (f'当前保存目录不存在：\n{dest or "（空）"}\n\n'
                  '请在下个窗口重新选择一个本地文件夹；\n'
-                 '如果复制前改了 Photoshop 文档名，目录名差一个下划线也会自动找回。'))
+                 '如果下载前改了 Photoshop 文档名，目录名差一个下划线也会自动找回。'))
             self.pick_dest()
             dest = self.dest_edit.text().strip()
             if not dest or not os.path.isdir(dest):
-                self.status.setText('未复制 · 保存目录无效')
+                self.status.setText('未下载 · 保存目录无效')
                 return
-        self._copy_lowq = 0
         try:
             core.assert_not_share(dest)
         except Exception as e:
@@ -4603,7 +4757,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         u_n = sum(1 for row in self.rows if row.checked and self._row_unmarked(row))
         m_n = sum(1 for row in self.rows if row.checked and self._row_mismatch(row))
-        copy_msg = f'将复制 {len(items)} 张标准色到：\n{dest}\n\n共享盘保持只读。'
+        copy_msg = f'将下载 {len(items)} 张标准色原图到：\n{dest}\n\n共享盘保持只读。'
         if self.prefs['duplicate'] == '跳过同名':
             copy_msg += '\n目标目录已有同名图片时跳过。'
         if skipped_n:
@@ -4618,62 +4772,26 @@ class MainWindow(QtWidgets.QMainWindow):
         if m_n:
             copy_msg += (f'\n\n注意：其中 {m_n} 条是「同码异色」——表里有这个色号，'
                          '但没有当前颜色的图，请确认颜色后再使用。')
-        if not base.dlg_confirm(self, '确认复制', copy_msg,
-                                ok=f'复制 {len(items)} 张'):
+        if not base.dlg_confirm(self, '确认下载', copy_msg,
+                                ok=f'下载 {len(items)} 张'):
             return
-        bad = set()
-        errors = []
-        lazy = [(i, c, r, hint) for i, c, r, hint in items
-                if r.get('src') == 'dd'
-                and (not (r.get('path') and os.path.exists(r['path']))
-                     or dd.is_placeholder_file(r['path']))]
-        if lazy:
-            ok_n = 0
-            for i, c, r, hint in lazy:
-                # 连续原图请求最容易触发钉钉限流；每张留 0.3 秒间隔，
-                # 18 张只多约 5 秒，但能显著减少“暂无权限访问”占位图。
-                time.sleep(0.3)
-                try:
-                    dd.ensure_original(r, self._dd_cookies)
-                    ok_n += 1
-                except Exception as e:
-                    bad.add(id(r))
-                    errors.append(f'{r.get("fname") or r.get("rid") or "未知图片"}：{e}')
-            if ok_n < len(lazy):
-                self.status.setText(f'部分原图未下载 · {ok_n}/{len(lazy)}')
-
-        # 复制前再审计一次：拦住“暂无权限访问”占位图，以及不同色号返回同一张占位图。
-        # 这一层是兜底，确保即使钉钉又换新版占位图，也不会写进目标目录。
-        for rec, reason in dd.audit_placeholder_items(
-                [r for _, _, r, _hint in items if r.get('src') == 'dd']):
-            if id(rec) in bad:
-                continue
-            bad.add(id(rec))
-            errors.append(f'{rec.get("fname") or rec.get("rid") or "未知图片"}：{reason}')
-
+        errors = self._originals(it[2] for it in items)
+        if errors is None:
+            self.status.setText('已取消下载，未写入目标目录')
+            return
         if errors:
-            blocked = ' '.join(errors)
-            throttle = ('占位图' in blocked) or ('限流' in blocked) or ('挡回' in blocked)
-            self.set_download_state('throttle' if throttle else 'login',
-                                    '复制时原图未能下载')
-            msg = (f'共 {len(errors)} 张原图未下载成功，本次不会复制这些占位图：\n\n'
-                   + '\n'.join(errors[:3])
-                   + ('\n…' if len(errors) > 3 else '')
-                   + '\n\n通常是钉钉登录过期，或短时间请求太多被限流。\n'
-                     '建议点「同步钉钉」重新登录；如果只是限流，等 1 分钟再试。\n'
-                     '点「稍后再试」会只复制其余可用的图片。')
-            if base.dlg_confirm(self, '图片暂时不能下载', msg,
-                                ok='同步钉钉', cancel='稍后再试'):
-                self.sync_dingtalk()
+            bad = {id(rec) for rec, _ in errors}
+            items = [it for it in items if id(it[2]) not in bad]
+            details = '\n'.join(f'{rec.get("fname") or "色卡"}：{why}' for rec, why in errors[:4])
+            msg = (f'{len(bad)} 张原图获取失败，不会保存缩略图。\n{details}\n'
+                   '请检查网络或钉钉登录状态，稍后重试。')
+            self.status.setText(f'{len(bad)} 张原图获取失败')
+            if not items:
+                base.dlg_info(self, '未下载任何图片', msg)
                 return
-        items = [it for it in items if id(it[2]) not in bad]
-        if not items:
-            self.status.setText('未复制：原图被钉钉挡回')
-            return
-        self._copy_lowq = sum(
-            1 for _, _, r, _hint in items
-            if str(r.get('quality') or '') in ('200px缓存', '200px', '400px')
-        )
+            if not base.dlg_confirm(self, '部分原图获取失败', msg,
+                                    ok=f'仅保存其余 {len(items)} 张', cancel='取消'):
+                return
         self.copy_btn.setEnabled(False)
         self.status.setStyleSheet(f'color:{MUTED};')
         self.prog.setMaximum(len(items))
@@ -4684,42 +4802,41 @@ class MainWindow(QtWidgets.QMainWindow):
             filename_mode='color' if self.prefs['filename']=='色单命名' else 'stem',
             duplicate_mode='skip' if self.prefs['duplicate']=='跳过同名' else 'number')
         self._copy_thread.progress.connect(
-            lambda i, t: (self.prog.setValue(i), self.status.setText(f'正在复制 {i}/{t}…')))
+            lambda i, t: (self.prog.setValue(i), self.status.setText(f'正在下载 {i}/{t}…')))
         self._copy_thread.done.connect(lambda n: self.on_copy_done(n, dest))
         self._copy_thread.failed.connect(self.on_copy_fail)
+        self._copy_thread.finished.connect(self.update_selection)
         self._copy_thread.start()
 
     def on_copy_done(self, n, dest):
         self.update_selection()
         self.prog.hide()
-        lowq = int(getattr(self, '_copy_lowq', 0) or 0)
-        msg = f'{n} 张标准色已复制到：\n{dest}'
-        self.status.setText(f'已完成 · {n} 张已复制到本地')
+        msg = f'{n} 张标准色已下载到：\n{dest}'
+        self.status.setText(f'已完成 · {n} 张已下载到本地')
         self.status.setStyleSheet(f'color:{SUCCESS};')
-        self.set_download_state('ok', '刚刚复制原图成功')
-        if lowq:
-            msg += f'\n\n其中 {lowq} 张只拿到预览图（钉钉原图被限流）。'
+        if n:
+            self.set_download_state('ok', '刚刚下载原图成功')
         if self.prefs['open_after_copy'] or (self.prefs['copy_notice'] and base.dlg_confirm(
-                self, '复制完成', msg + '\n\n是否打开该文件夹？', ok='打开文件夹')):
+                self, '下载完成', msg + '\n\n是否打开该文件夹？', ok='打开文件夹')):
             os.startfile(dest)
 
     def on_copy_fail(self, msg):
         self.update_selection()
         self.prog.hide()
-        self.status.setText('复制失败 · 详见弹窗')
+        self.status.setText('下载失败 · 详见弹窗')
         self.status.setStyleSheet(f'color:{DANGER};')
         head, _, detail = msg.partition('\n')
         auth_bad = ('401' in msg) or ('403' in msg) or ('登录' in msg) \
             or ('unauthorized' in msg.lower()) or ('cookie' in msg.lower())
         if auth_bad:
-            self.set_download_state('login', '复制线程报告登录态失效')
-            if base.dlg_confirm(self, '复制失败 · 图片不能下载',
+            self.set_download_state('login', '下载线程报告登录态失效')
+            if base.dlg_confirm(self, '下载失败 · 图片不能下载',
                                 (head or '钉钉登录状态可能已失效。') +
-                                '\n\n是否现在同步钉钉、重新扫码后再复制？',
+                                '\n\n是否现在同步钉钉、重新扫码后再下载？',
                                 ok='同步钉钉', cancel='稍后再试'):
                 self.sync_dingtalk()
             return
-        base.dlg_error(self, '复制失败', head or '复制过程中出错，请重试。', detail.strip())
+        base.dlg_error(self, '下载失败', head or '下载过程中出错，请重试。', detail.strip())
 
     def show_contact_author(self):
         old = getattr(self, '_contact_dlg', None)
@@ -4759,14 +4876,14 @@ class MainWindow(QtWidgets.QMainWindow):
         base.dlg_info(
             self,
             '四步完成一次对色',
-            '粘贴色单 → 查找标准色 → 核对绿色标准色卡 → 勾选复制',
+            '粘贴色单 → 查找标准色 → 核对绿色标准色卡 → 勾选下载',
             '1. 左侧粘贴 ERP 色单，每行一条；行号与结果表序号对应。\n'
             '2. 黄色高亮 = 系统识别出的标准色号；「先确认色号」可双击修正。\n'
             '3. 中央结果表每行 76px，同屏约 9～10 条；点行看右侧大图与候选来源。\n'
             '4. 绿色「标准色卡」才是该面料标准图；灰色「无标准色」是普通下单记录。\n'
-            '5. 勾选后点底部「复制已选」；只复制图片，不改源文件。\n'
+            '5. 勾选后点底部「下载已选」；仅保存原图，不使用缩略图。\n'
             '6. 底部「图片下载正常」表示钉钉图片通道可用；变成黄色提示时，先点它，按提示同步钉钉。\n'
-            '7. 提需求、满意度或优化建议，点右上角「反馈建议」；当前先存本机，接入钉钉表后统一同步。\n'
+            '7. 提需求、满意度或优化建议，点右上角「更多 → 意见反馈」；加密提交到共享盘，断网后可补传。\n'
             '8. 详情面板可收起；↑↓ 键在结果表中连续切换核对。')
 
     # ---------------- Tray / close ----------------
@@ -5073,7 +5190,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
         def preview(item):
             rec = self.dd_records[item.data(Qt.UserRole)]
-            base.PreviewDialog(rec, rec.get('color') or '', dialog).exec()
+            self._preview_record(rec, rec.get('color') or '', dialog)
 
         search.textChanged.connect(refresh)
         listing.itemActivated.connect(preview)
@@ -5758,14 +5875,26 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _configure_sync_timer(self):
         self._sync_timer.stop()
-        if self.prefs['sync_minutes']:
-            self._sync_timer.start(self.prefs['sync_minutes'] * 60 * 1000)
+        enabled = self.prefs['sync_daily']
+        tip = f'每天 {sync_schedule.TIMES} 自动同步' if enabled else '定时同步已关闭'
+        self.sync_btn.setToolTip(f'立即同步钉钉标准色库 · {tip}')
+        if enabled and not any(arg.startswith('--v2shot') for arg in sys.argv):
+            # 定时器只检查本地时间。唤醒、系统校时后不会在其他时刻补跑。
+            self._sync_timer.start(15000)
+            QtCore.QTimer.singleShot(0, self._automatic_sync)
 
     def _automatic_sync(self):
-        if self._dd_cookies or dd.read_cookies():
-            self.sync_dingtalk()
-        else:
-            self.status.setText('自动同步等待登录钉钉')
+        slot = sync_schedule.current_slot()
+        if self._resume_sync or not slot or not self.prefs['sync_daily']:
+            return
+        if self.settings.value('lastDailySyncSlot') == slot:
+            return
+        if self._sync_lock.isLocked():
+            # 正在进行的手动同步覆盖当前时点。
+            self.settings.setValue('lastDailySyncSlot', slot)
+            self.settings.sync()
+            return
+        self.sync_dingtalk(scheduled=True)
 
     def clear_thumbnail_cache(self):
         self.result_model.thumbs.clear()
@@ -5780,7 +5909,8 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def show_sync_details(self):
         time_text = self._fmt_sync_time(self._last_sync_ts) or '尚无成功同步记录'
-        base.dlg_info(self, '色库同步', f'{self._sync_state_cn()}\n最后成功同步 {time_text}\n本地色库 {len(self.dd_records):,} 条')
+        schedule = f'每天 {sync_schedule.TIMES}' if self.prefs['sync_daily'] else '已关闭'
+        base.dlg_info(self, '色库同步', f'定时同步 {schedule}\n{self._sync_state_cn()}\n最后成功同步 {time_text}\n本地色库 {len(self.dd_records):,} 条')
 
     def _sync_state_cn(self):
         return {'ok':'已同步', 'syncing':'正在同步', 'failed':'同步失败'}.get(self._sync_state, '暂未同步')
@@ -5832,7 +5962,10 @@ def main():
         except OSError:
             pass
     if '--auto-sync' in sys.argv:
-        QtCore.QTimer.singleShot(6000, w.sync_dingtalk)
+        def continue_manual_sync():
+            w._resume_sync = False
+            w.sync_dingtalk()
+        QtCore.QTimer.singleShot(6000, continue_manual_sync)
     if '--help-video' in sys.argv:
         QtCore.QTimer.singleShot(800, w.show_video_help)
     if '--contact' in sys.argv:

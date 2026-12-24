@@ -11,7 +11,9 @@ import io
 import json
 import os
 import re
+import tempfile
 import threading
+import urllib.parse
 import time
 import urllib.error
 import urllib.request
@@ -645,6 +647,9 @@ def _request(path, cookies, timeout=25):
     if cookies:
         req.add_header('Cookie', cookies)
     with urllib.request.urlopen(req, timeout=timeout) as r:
+        if ('x-oss-process' not in urllib.parse.unquote(url).lower()
+                and 'x-oss-process' in urllib.parse.unquote(r.geturl()).lower()):
+            raise ValueError('附件被重定向到处理后的图片')
         return r.read(), r.headers.get('Content-Type', '')
 
 
@@ -984,83 +989,8 @@ def _download_image(item, url, cookies, timeout=60):
     return data, ctype
 
 
-# 原图接口被钉钉限流/挡权限时，同一资源的缩略图通道往往仍然可用。
-# 复制时按从大到小逐个通道尝试，拿到任意一张真图就停，绝不把占位图写进目标目录。
-_DOWNLOAD_CHANNELS = (
-    ('原图', None),
-    ('1600px', 1600),
-    ('1200px', 1200),
-    ('960px', 960),
-    ('800px', 800),
-    ('600px', 600),
-    ('400px', 400),
-    ('200px', 200),
-)
-
-
-def _download_best(item, cookies):
-    """返回 (data, ctype, 通道名)。全部通道都被挡才抛异常。"""
-    url = item['url']
-    errors = []
-    deadline = time.time() + 45
-    placeholder_hit = False
-    for label, width in _DOWNLOAD_CHANNELS:
-        if time.time() > deadline:
-            errors.append('已超过 45 秒总时限')
-            break
-        target = url if width is None else thumb_url(url, width)
-        try:
-            data, ctype = _download_image(item, target, cookies, timeout=20)
-            return data, ctype, label
-        except PlaceholderError as e:
-            errors.append(f'{label}: {e}')
-            # 占位图是钉钉在短时间内拦请求，不是“原图真的不存在”。
-            # 此时继续打 8 个尺寸通道只会加重限流，改为退避后只重试原图。
-            placeholder_hit = True
-            break
-        except Exception as e:
-            errors.append(f'{label}: {e}')
-            # 普通网络失败才轮到下一个尺寸通道
-            time.sleep(0.25)
-    if placeholder_hit:
-        # 5 秒和 10 秒两次退避，避开钉钉的瞬时并发限制
-        for label, delay in (('原图退避重试', 5.0), ('原图二次重试', 10.0)):
-            if time.time() > deadline:
-                break
-            time.sleep(delay)
-            try:
-                data, ctype = _download_image(item, url, cookies, timeout=20)
-                # 限流刚解除时给下一张留一点间隔，避免整批再次触发
-                time.sleep(1.2)
-                return data, ctype, label
-            except PlaceholderError as e:
-                errors.append(f'{label}: {e}')
-            except Exception as e:
-                errors.append(f'{label}: {e}')
-        raise RuntimeError(
-            '钉钉正在限流，原图被挡成“暂无权限访问”占位图。'
-            '本次没有复制占位图；请等 1 分钟再点一次复制，或先重新同步钉钉。\n'
-            + '\n'.join(errors[-4:]))
-    # 普通网络失败：隔 1.2 秒再给原图和 1600 一次机会
-    if time.time() < deadline:
-        time.sleep(1.2)
-        for label, width in (('原图重试', None), ('1600px重试', 1600)):
-            if time.time() > deadline:
-                break
-            target = url if width is None else thumb_url(url, width)
-            try:
-                data, ctype = _download_image(item, target, cookies, timeout=20)
-                return data, ctype, label
-            except Exception as e:
-                errors.append(f'{label}: {e}')
-                time.sleep(0.4)
-    raise RuntimeError('原图及 1600/1200/960/800/600/400/200 通道都被钉钉挡回；'
-                       '请先关闭旧窗口，重新同步钉钉后再复制。\n' +
-                       '\n'.join(errors[-3:]))
-
-
 def download_thumbs(items, cookies, progress=None, stop=None, width=200, workers=24):
-    """同步时只拉缩略图（几十 KB），原图等复制时再按需下载"""
+    """同步时只拉缩略图（几十 KB），原图按需下载"""
     os.makedirs(DD_IMG_DIR, exist_ok=True)
     todo = [it for it in items
             if it.get('url') and not (it.get('thumb') and os.path.exists(it['thumb']))]
@@ -1123,56 +1053,64 @@ def download_thumbs(items, cookies, progress=None, stop=None, width=200, workers
     return items
 
 
-def ensure_original(item, cookies):
-    """复制前按需拉原图；返回本地路径或抛异常。
-    原图被挡时自动退回 1600/1200/960…大图；全部通道都被挡时，
-    最后使用同步时已缓存的 200px 真缩略图，避免占位图落盘或整批中断。
-    """
-    path = item.get('path') or ''
-    if path and os.path.exists(path) and os.path.getsize(path) > 2048:
-        try:
-            with open(path, 'rb') as f:
-                if not is_placeholder(f.read()):
-                    return path
-            os.remove(path)
-        except OSError:
-            pass
-        item['path'] = ''
+def _original_key(item):
+    url = item.get('url') or ''
+    if not url or not item.get('sheet_id') or not item.get('rid'):
+        raise ValueError('缺少原图地址或记录编号，请重新同步色库')
+    if 'x-oss-process' in urllib.parse.unquote(url).lower():
+        raise ValueError('图片地址带有处理参数，请重新同步原图')
+    identity = json.dumps([item['sheet_id'], item['rid'], url])
+    return hashlib.sha256(identity.encode()).hexdigest()
 
-    data = None
-    ctype = ''
-    quality = ''
-    last_err = None
+
+def cached_original(item):
+    """仅复用同一行、同一附件且内容未变的原图。旧版 o_ 文件可能是缩略图。"""
+    path = item.get('path')
+    if not path or item.get('quality') != '原图' or not item.get('original_sha256'):
+        return ''
     try:
-        data, ctype, quality = _download_best(item, cookies)
-    except Exception as e:
-        last_err = e
+        expected = os.path.join(DD_IMG_DIR, 'full_' + _original_key(item) + os.path.splitext(path)[1])
+        if path != expected or path == item.get('thumb'):
+            return ''
+        with open(path, 'rb') as stream:
+            digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+        return path if digest == item['original_sha256'] else ''
+    except (OSError, ValueError):
+        return ''
 
-    if data is None:
-        # 网络全被挡时，优先用本机已有的真缩略图，不能让用户整批复制失败
-        thumb = item.get('thumb') or ''
-        if thumb and os.path.exists(thumb) and os.path.getsize(thumb) > 1024:
-            try:
-                with open(thumb, 'rb') as f:
-                    cached = f.read()
-                if cached and not is_placeholder(cached):
-                    data = cached
-                    ctype = 'image/png' if thumb.lower().endswith('.png') else 'image/jpeg'
-                    quality = '200px缓存'
-            except OSError:
-                pass
-    if data is None:
-        raise RuntimeError(str(last_err or '钉钉原图下载失败'))
 
-    ext = '.jpg' if 'jpeg' in (ctype or '').lower() else '.png'
-    path = os.path.join(DD_IMG_DIR, f'o_{item["sheet_id"]}_{item["rid"]}{ext}')
-    with open(path, 'wb') as f:
-        f.write(data)
-    item['path'] = path
-    item['size'] = len(data)
-    item['quality'] = quality
-    base = os.path.splitext(item.get('fname') or '标准色')[0]
-    item['fname'] = base + ext
+def ensure_original(item, cookies):
+    """只请求附件原始地址，失败时不允许用预览图代替。"""
+    from PIL import Image
+    cached = cached_original(item)
+    if cached:
+        return cached
+    item.update(path='', quality='', original_sha256='', size=0)
+    key = _original_key(item)
+    data, _ = _download_image(item, item['url'], cookies, timeout=20)
+    with Image.open(io.BytesIO(data)) as image:
+        ext = {'JPEG': '.jpg', 'PNG': '.png', 'GIF': '.gif'}[image.format]
+        image.load()
+        original_size = image.size
+    digest = hashlib.sha256(data).hexdigest()
+    thumb = item.get('thumb')
+    if thumb and os.path.isfile(thumb):
+        with Image.open(thumb) as small:
+            if original_size[0] <= small.width and original_size[1] <= small.height:
+                raise ValueError('返回图片不大于缩略图，无法确认原图')
+    os.makedirs(DD_IMG_DIR, exist_ok=True)
+    path = os.path.join(DD_IMG_DIR, 'full_' + key + ext)
+    with tempfile.NamedTemporaryFile(dir=DD_IMG_DIR, delete=False) as tmp:
+        temporary = tmp.name
+    try:
+        with open(temporary, 'wb') as out:
+            out.write(data)
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.remove(temporary)
+    item.update(path=path, quality='原图', original_sha256=digest, size=len(data),
+                fname=os.path.splitext(item.get('fname') or '标准色')[0] + ext)
     return path
 
 
@@ -1194,6 +1132,8 @@ def load_index():
             return None
         # 只在内存迁移旧索引，保留原同步时间和图片缓存。
         for rec in data.get('records') or []:
+            if rec.get('path') and not cached_original(rec):
+                rec.update(path='', size=0, quality='', original_sha256='')
             if rec.get('sheet') in LEGACY_SHEET_NAMES:
                 rec['sheet'] = TEST_SHEET[0]
                 rec['folder'] = '钉钉 · ' + TEST_SHEET[0]

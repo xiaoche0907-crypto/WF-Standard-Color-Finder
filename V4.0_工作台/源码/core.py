@@ -905,6 +905,35 @@ def _looks_color_name(s):
     return bool(_COLOR_NAME_RE.fullmatch(s))
 
 
+# 带后缀的面料编码后紧跟品名说明，括号里的克重不能参与色号拆分。
+# 手工行的尾部色号可能已经由 parse_fabric_color 拆出，此时只回填面料编码。
+_ANNOTATED_STYLE = re.compile(
+    r'(?<![A-Za-z0-9])(?P<style>[A-Za-z]{1,8}\d{3,12}-[A-Za-z])\s*'
+    r'\((?P<spec>[^()]*[\u4e00-\u9fff][^()]*)\)\s*'
+    r'(?:[-—]\s*(?P<card>[A-Za-z]{1,8}\d{2,12}(?:-[A-Za-z])?)'
+    r'\s*(?P<color>[\u4e00-\u9fff]{0,8}))?$', re.I)
+
+
+def _annotated_style(text):
+    match = _ANNOTATED_STYLE.search(text or '')
+    return match if match and _is_fabric_type_word(match['spec']) else None
+
+
+def fabric_weight_conflict(req, rec):
+    """只比较双方同款面料说明中明确标出的克重。"""
+    weights = []
+    for text in (req.fabric, rec.get('fabric')):
+        line = (text or '').translate(_ERP_TRANS).strip()
+        style = _annotated_style(re.sub(r'\.(?:jpe?g|png)$', '', line, flags=re.I))
+        if not style or norm_code(style['style']) != norm_code(req.code):
+            return None
+        grams = re.findall(r'(?<!\d)(\d{2,4})\s*(?:gsm|g|克)(?![A-Za-z])', style['spec'], re.I)
+        if len(grams) != 1:
+            return None
+        weights.append(int(grams[0]))
+    return tuple(weights) if weights[0] != weights[1] else None
+
+
 def _style_color_no_wf(s):
     """没有 (WFxxx) 的色单：仍按“最后一段是色号、前面是款号”拆。
     例：瑞利180g彩棉拉架-20 -> 瑞利180g彩棉拉架 / 20；
@@ -915,6 +944,9 @@ def _style_color_no_wf(s):
     s = (s or '').replace('（', '(').replace('）', ')')
     if '牛仔' in s or any(h in s for h in DENIM_HINTS):
         return '', ''
+    annotated = _annotated_style(s)
+    if annotated:
+        return annotated['style'], annotated['card'] or ''
     # 括号里单独写的数字/号色，才是这一条的标准色：
     # HX6002-（52）TH250832349-A -> 品名 HX6002，色号 52
     # Q25102262-A（61号色）      -> 品名 Q25102262-A，色号 61
@@ -1166,7 +1198,7 @@ def _apply_wf_fields(req, fabric):
     """把款号/色号按真实表结构回填；只改有把握的“款号+色号”组合。"""
     style, color = wf_style_color(fabric)
     long_codes = re.findall(r'[A-Za-z]{1,2}\d{5,8}', fabric or '')
-    if len(long_codes) >= 2:
+    if len(long_codes) >= 2 and not _annotated_style(fabric):
         style = long_codes[0]
         # 保留色号末尾的 -A/-C，F26111456-A 不能只显示 F26111456
         color = long_codes[1]
@@ -1318,7 +1350,10 @@ def product_code_key(v):
     """把产品名/款号归一化，只用于判断色单产品是否真的写在这条图片记录里。"""
     s = str(v or '').upper()
     s = re.sub(r'[\s\-_/\\（）()#，,。.]+', '', s)
-    return s.replace('支', '')
+    s = s.replace('支', '')
+    # 与 norm_code 对齐去掉数字前导零：CDSM0277C 与确认弹窗回读后的
+    # CDSM277C 必须算同一个款号，否则标准色集合会误判无此卡。
+    return re.sub(r'(?<![0-9])0+(\d)', r'\1', s)
 
 
 def _product_spec(v):
@@ -2775,6 +2810,15 @@ def _split_color_blocks(line):
     return blocks
 
 
+# 独立品名行：厂家-中文品名-完整色号 可选简称(颜色-WF编号)。
+# 限定为中文品名和可选克重，避免把含款号的 ERP 行拆错。
+_NAMED_WF_LINE = re.compile(
+    r'^"?\s*(?P<fabric>[\u4e00-\u9fffA-Za-z0-9 ]+\s*-\s*'
+    r'[\u4e00-\u9fff ]*(?:\d{2,4}\s*(?:g|克)\s*)?[\u4e00-\u9fff]{2,})'
+    r'\s*-\s*(?P<std>(?:[A-Z]+-?)?\d+[A-Z0-9]*(?:-[A-Z0-9]+)*)(?:\s+[\u4e00-\u9fff]+)?'
+    r'\s*\(\s*(?P<color>[\u4e00-\u9fff]+\d*)\s*-\s*(?P<wf>WF\d{2,6})\s*\)\s*"?$', re.I)
+
+
 # ERP 文本行：序号-颜色：部位：厂家-面料编码及名称-标准色号
 _NUMBERED_ORDER_LINE = re.compile(
     r'^\d{1,4}\s*[-—、.]\s*(?P<color>[^:：\[\]]+)\s*[:：]\s*'
@@ -2819,6 +2863,15 @@ def parse_requests(text):
         line = normalize_order_line(raw)
         if not line:
             continue
+        named = _NAMED_WF_LINE.fullmatch(line)
+        if named:
+            req = Request(named['color'], named['fabric'], named['color'], line)
+            if req.fabric_name and not req.is_denim and not req.is_print:
+                req.code = req.fabric_name
+                req.std_code = req.seq = named['std'].upper()
+                req.wf_code = named['wf'].upper()
+                reqs.append(req)
+                continue
         numbered = _NUMBERED_ORDER_LINE.fullmatch(line)
         if numbered:
             req = Request(numbered['color'].strip(), numbered['fabric'], '', line, numbered['part'])
@@ -5100,18 +5153,20 @@ def copy_selected(items, dest, progress=None, make_manifest=True, filename_mode=
         src = rec.get('path') or ''
         bad_src = (not src or not os.path.exists(src) or not verify_image(src)
                    or (_dd is not None and _dd.is_placeholder_file(src)))
+        if rec.get('src') == 'dd' and (_dd is None or not _dd.cached_original(rec)):
+            bad_src = True
         if bad_src:
             bad.append(rec.get('fname') or src or '(空路径)')
     if bad:
-        raise RuntimeError('以下源图无效、是钉钉占位图或无法读取，已停止复制：\n' + '\n'.join(bad[:10]))
+        raise RuntimeError('以下源图无效、是钉钉占位图或无法读取，已停止下载：\n' + '\n'.join(bad[:10]))
 
     for i, item in enumerate(items, 1):
         idx, color, rec = item[:3]
         hint = str(item[3] if len(item) > 3 else '').strip()
         src = rec['path']
         src_ext = os.path.splitext(src)[1].lower()
-        # 导出统一 JPG：PNG/透明图转白底 JPG，避免 ERP 或下游只认 JPG
-        convert = src_ext in ('.png', '.webp', '.bmp', '.gif', '.tif', '.tiff')
+        # 钉钉原图保留原始文件和格式，避免转码损失颜色或透明度。
+        convert = rec.get('src') != 'dd' and src_ext in ('.png', '.webp', '.bmp', '.gif', '.tif', '.tiff')
         ext = '.jpg' if (convert or src_ext in ('.jpg', '.jpeg')) else src_ext
         stem = os.path.splitext(rec['fname'])[0]
         # color 模式：优先用用户色单派生名（颜色-厂家/面料/色号），
@@ -5135,18 +5190,22 @@ def copy_selected(items, dest, progress=None, make_manifest=True, filename_mode=
                 with open(dst, 'wb') as wf:
                     shutil.copyfileobj(rf, wf)
         after = os.stat(src)
-        ok = verify_image(dst) and (convert or md5_file(src) == md5_file(dst))
+        if rec.get('src') == 'dd':
+            with open(dst, 'rb') as saved:
+                ok = hashlib.file_digest(saved, 'sha256').hexdigest() == rec['original_sha256']
+        else:
+            ok = verify_image(dst) and (convert or md5_file(src) == md5_file(dst))
         if not ok:
             try:
                 os.remove(dst)
             except OSError:
                 pass
-            raise RuntimeError(f'复制后图片校验失败：{rec.get("fname")}')
+            raise RuntimeError(f'下载后图片校验失败：{rec.get("fname")}')
         untouched = before.st_mtime_ns == after.st_mtime_ns and before.st_size == after.st_size
         shutil.copystat(src, dst)
         rows.append([idx, color, rec['folder'], rec['fname'], newname,
                      f'{os.path.getsize(dst) / 1024:.0f} KB',
-                     ('已复制（JPG）' if ok else '校验异常') if convert else ('已复制' if ok else '校验异常'),
+                     ('已下载（JPG）' if ok else '校验异常') if convert else ('已下载' if ok else '校验异常'),
                      '是' if untouched else '否'])
         if progress:
             progress(i, total)

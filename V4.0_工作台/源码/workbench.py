@@ -20,10 +20,10 @@ DEFAULTS = {
     'density': '标准', 'thumbnail': '中', 'input_mode': '自动',
     'input_height': 230, 'collapse_input': True, 'low_performance': False,
     'scope': '', 'test_only': True, 'remember_query': False,
-    'auto_select': '可靠候选', 'default_order': '原始顺序', 'jump_review': False,
+    'auto_select': '可靠候选', 'default_order': '原始顺序', 'jump_review': False, 'prefetch_original': False,
     'dest_default': '', 'remember_dest': True, 'ask_dest': False, 'csv': True,
     'filename': '色单命名', 'open_after_copy': False, 'copy_notice': True,
-    'sync_startup': False, 'sync_minutes': 0, 'freeze': False,
+    'sync_daily': True, 'freeze': False,
     'duplicate': '自动编号', 'animation': False, 'short_view': '看图',
 }
 
@@ -40,7 +40,7 @@ def preferences(settings):
             if type(saved.get(key)) is type(default):
                 values[key] = saved[key]
     for key, low, high in (('width', 800, 4096), ('height', 550, 2400),
-                           ('input_height', 145, 550), ('sync_minutes', 0, 1440)):
+                           ('input_height', 145, 550)):
         values[key] = min(high, max(low, values[key]))
     return values
 

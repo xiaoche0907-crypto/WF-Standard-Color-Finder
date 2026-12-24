@@ -31,6 +31,7 @@ datas = [
     (SRC + r'\empty_cards.png', '.'),
     (SRC + r'\check_white.png', '.'),
     (SRC + r'\chevron_down.png', '.'),
+    (SRC + r'\feedback_recipient.cer', '.'),
     (SRC + r'\update_config.json', '.'),
     (SRC + r'\contact_xiaoche.png', '.'),
 ]

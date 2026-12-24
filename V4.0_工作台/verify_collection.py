@@ -9,6 +9,32 @@ ORDER = '''黑色-["大身:林胜纺织-B530-2#（AD5497-B）(WF007)/(黑色)"]
 卡其色-["大身:林胜纺织-B530-3#（AD5957-B）(WF006)/(卡其色)"]'''
 
 
+def check_named_wf(w):
+    text = '''瑞利纺织-彩棉拉架-26(灰色2-WF020)
+瑞利纺织-瑞利180g彩棉拉架-61(蓝灰色-WF045)
+瑞利纺织-瑞利180g彩棉拉架-28(咖色3-WF022)
+瑞利纺织-瑞利180g彩棉拉架-53(黄色2-WF038)
+瑞利纺织-瑞利180g彩棉拉架-33(珊瑚粉-WF069)
+瑞利纺织-瑞利180g彩棉拉架-T-36111-A 橘红(橘红色-WF067)
+瑞利纺织-瑞利180g彩棉拉架-89(军绿色2-WF060)
+瑞利纺织-瑞利180g彩棉拉架-A90-B(红色2-WF075)
+瑞利纺织-瑞利180g彩棉拉架-A88(棕色-WF074)"'''
+    expected = list(zip('26 61 28 53 33 T-36111-A 89 A90-B A88'.split(),
+                        '灰色2 蓝灰色 咖色3 黄色2 珊瑚粉 橘红色 军绿色2 红色2 棕色'.split(),
+                        'WF020 WF045 WF022 WF038 WF069 WF067 WF060 WF075 WF074'.split()))
+    for sample in (text, '"' + text.replace('(', '（').replace(')', '）').replace('\n', '\n\n')):
+        reqs = core.parse_requests(sample)
+        assert [(r.std_display, r.target, r.wf_code) for r in reqs] == expected
+        assert all(r.vendor == '瑞利纺织' and r.fabric_name == r.code == '彩棉拉架' for r in reqs)
+    w.editor.setPlainText(text)
+    w.update_parsed()
+    assert '9 条' in w.parsed_chip.text() and '9 个颜色' in w.parsed_chip.text()
+    w.editor._highlighter.rehighlight()
+    for i, line in enumerate(text.splitlines()):
+        spans = w.editor.document().findBlockByNumber(i).layout().formats()
+        assert [line[f.start:f.start + f.length] for f in spans] == [expected[i][0]]
+
+
 def check_sync():
     name, sid = dd.TEST_SHEET
     assert name == '标准色集合'
@@ -54,6 +80,7 @@ def verify(tmp):
         assert len(w.dd_records) == 2 and all(c['sheet'] == '标准色集合' for c in w.dd_records)
         assert not w.shared_chip.isChecked() and not w.use_shared and not w.rebuild_btn.isEnabled()
         cache.assert_not_called()
+        check_named_wf(w)
         w.shared_chip.click()
         assert w.use_shared and w.records
         w.shared_chip.click()
@@ -71,6 +98,22 @@ def verify(tmp):
             w.editor._highlighter.rehighlight()
             spans = w.editor.document().firstBlock().layout().formats()
             assert code in [line[f.start:f.start + f.length] for f in spans]
+        line = '中花灰：德永佳纺织 SC-SJ240841409-G（棉拉架平纹200g ）-BC14中花灰'
+        req, = core.parse_requests(line)
+        assert (req.code, req.std_display, req.seq, req.target) == (
+            'SJ240841409-G', 'BC14', 'BC14', '中花灰')
+        w.editor.setPlainText(line)
+        w.editor._highlighter.rehighlight()
+        spans = w.editor.document().firstBlock().layout().formats()
+        assert [line[f.start:f.start + f.length] for f in spans] == ['BC14']
+        card = dict(src='dd', code='BC14', is_std=True, color='中花灰',
+                    fabric=line.replace('200g ', '220g') + '.jpg')
+        assert ui.review_reason(req, [(180, card)]) == '克重待核'
+        assert not ui.can_auto_select(req, [(180, card)])
+        assert core.fabric_weight_conflict(req, dict(card, fabric=line)) is None
+        assert core.fabric_weight_conflict(req, dict(card, fabric='')) is None
+        other, = core.parse_requests(line.replace('BC14中花灰', 'F26123397-B红色'))
+        assert (other.code, other.std_display) == ('SJ240841409-G', 'F26123397-B')
         w.editor.setPlainText(ORDER)
         w.update_parsed()
         QtWidgets.QApplication.processEvents()

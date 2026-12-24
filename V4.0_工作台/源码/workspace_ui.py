@@ -167,7 +167,7 @@ class CardPicker(W.QDialog):
         self.choices.setCurrentRow(current)
         actions = W.QHBoxLayout()
         box.addLayout(actions)
-        hint = W.QLabel('选择一张后确认，复制前仍会提示核对。' if multiple else '点击结果中的色卡缩略图可查看大图。')
+        hint = W.QLabel('选择一张后确认，下载前仍会提示核对。' if multiple else '点击结果中的色卡缩略图可查看大图。')
         hint.setObjectName('recordMeta')
         actions.addWidget(hint)
         actions.addStretch()

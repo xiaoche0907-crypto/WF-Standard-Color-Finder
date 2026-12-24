@@ -1,5 +1,6 @@
 """V4.0 preference editor. Each editable field is read by the workbench."""
 from PySide6 import QtCore as C, QtWidgets as W
+from sync_schedule import TIMES
 from workspace_ui import fit_window
 
 WINDOW = [
@@ -27,16 +28,17 @@ QUERY = [
     ('remember_query', '记住上次查询范围', bool),
     ('auto_select', '自动勾选', ('可靠候选', '手动勾选')),
     ('default_order', '结果默认排序', ('原始顺序', '标准色号', '厂家', '状态')),
+    ('prefetch_original', '查询时预下载原图', bool),
     ('jump_review', '查询完成后定位首个异常', bool),
 ]
 EXPORT = [
     ('dest_default', '默认保存目录', 'directory'),
-    ('remember_dest', '记住上次目录', bool), ('ask_dest', '每次复制前选择目录', bool),
-    ('csv', '复制时生成 CSV', bool), ('filename', '文件命名', ('色单命名', '颜色与原图文件名')),
+    ('remember_dest', '记住上次目录', bool), ('ask_dest', '每次下载前选择目录', bool),
+    ('csv', '下载时生成 CSV', bool), ('filename', '文件命名', ('色单命名', '颜色与原图文件名')),
     ('duplicate', '同名文件', ('自动编号', '跳过同名')),
-    ('open_after_copy', '复制后打开文件夹', bool), ('copy_notice', '复制完成提醒', bool),
+    ('open_after_copy', '下载后打开文件夹', bool), ('copy_notice', '下载完成提醒', bool),
 ]
-SYNC = [('sync_startup', '启动时同步', bool), ('sync_minutes', '定时同步间隔 · 分钟，0 表示关闭', (0,1440))]
+SYNC = [('sync_daily', '每天定时同步钉钉色库', bool)]
 SHORTCUTS = (
     ('Ctrl + L', '编辑色单'), ('Ctrl + Enter', '执行查询'), ('Ctrl + N', '新建查询'),
     ('Ctrl + F', '搜索当前结果'), ('Ctrl + A', '表格中勾选当前结果'),
@@ -93,6 +95,10 @@ class SettingsDialog(W.QDialog):
                 control.setAccessibleName(label)
                 caption.setBuddy(control)
                 form.addRow(caption, control)
+            if fields is QUERY:
+                tip = W.QLabel('开启后会先下载每行首选色卡的原图，点击可放大查看。查询会稍慢，下载已选始终只保存原图。')
+                tip.setWordWrap(True)
+                form.addRow(tip)
             if fields is WINDOW:
                 presets = W.QHBoxLayout()
                 for text, width, height in (('紧凑', 960, 640), ('标准', 1200, 760), ('宽屏', 1440, 900)):
@@ -104,6 +110,11 @@ class SettingsDialog(W.QDialog):
                 reset.clicked.connect(self.reset_window)
                 form.addRow(reset)
             if fields is SYNC:
+
+                form.addRow('同步时间', W.QLabel(TIMES + '（电脑本地时间）'))
+                note = W.QLabel('请保持钉钉已登录、工作台打开或在托盘运行。错过时点不自动补跑，其他时间可手动同步。')
+                note.setWordWrap(True)
+                form.addRow(note)
                 form.addRow('本地记录', W.QLabel(f'{len(window.dd_records):,} 条'))
                 form.addRow('最后成功同步', W.QLabel(window._fmt_sync_time(window._last_sync_ts) or '暂未同步'))
                 for label, callback in (('同步色库', window.sync_dingtalk), ('查看本次同步状态', window.show_sync_details), ('打开运行日志', window.open_sync_log),
